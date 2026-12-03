@@ -6,6 +6,25 @@ dans l'écran Mises à jour de l'appli.
 
 ## [Non publié]
 
+## [0.14.0] - 2026-12-03
+
+Les chaînes françaises d'abord, dans l'ordre de leurs numéros, une seule fois chacune.
+
+### Ajouté
+- Rayon « Chaînes TNT » en tête de la TV, juste après Favoris et Récentes : TF1, France 2, France 3… dans l'ordre de
+  leur numéro TNT. Seules les chaînes françaises (ou d'un groupe sans pays) y vont ; elles restent aussi dans leur
+  rayon habituel.
+
+### Modifié
+- Les chaînes sont rangées par numéro, du plus petit au plus grand, même quand le fournisseur les envoie à l'envers
+  (4000 avant 1). En ordre TNT, les chaînes TNT passent d'abord, puis les autres par numéro ; en ordre Fournisseur,
+  toutes par numéro.
+- Une seule entrée par chaîne aussi dans les groupes du fournisseur : FHD, HD, SD… sont regroupées sur la meilleure,
+  et un appui long sur OK propose les autres qualités, comme dans les rayons.
+- Les groupes français passent avant les groupes sans pays indiqué, puis les autres pays. Le pays est aussi reconnu
+  derrière un mot comme « VIP », « 4K » ou « EU » (« VIP FR | Sport »).
+- TF1, France 2, Canal+… sont reconnues sous plus d'écritures (« France2 », « TF1 FHD BACKUP », « M6 (ORIGINAL) »).
+
 ## [0.13.0] - 2026-11-15
 
 ### Ajouté

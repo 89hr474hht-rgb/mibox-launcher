@@ -564,6 +564,16 @@ LaunchOS), 21 ms (catégories TV), 9 ms (sélecteurs et interrupteurs TV), 8 ms 
 | T13-01 | Identifiant seul | Compte : code du compte à code unique en identifiant, mot de passe vide | Connecté, compte enregistré | MANUEL | Test réussi (émulateur) |
 | T13-02 | Identifiant seul refusé | Identifiant inconnu, mot de passe vide | « Ce fournisseur refuse l'identifiant seul… », compte enregistré inchangé | MANUEL | Test réussi (émulateur) |
 | T13-03 | Avec le vrai fournisseur | Essayer l'identifiant seul | Selon le fournisseur : connecté, ou refus clair | MANUEL | Validation manuelle nécessaire |
+
+### LaunchOS TV 0.14.0 (tests unitaires, 03/12/2026)
+
+| ID | Test | Étapes | Attendu | Type | Statut |
+|---|---|---|---|---|---|
+| T14-01 | Rayon Chaînes TNT | Ouvrir la TV | « Chaînes TNT » juste après Favoris et Récentes : TF1, France 2, France 3… dans l'ordre | AUTO + MANUEL | Test réussi (tests unitaires) ; Validation manuelle nécessaire |
+| T14-02 | Ordre par numéro | Un rayon ou un groupe dont le fournisseur envoie 4000 avant 1 | 1, 2, 3… puis 4000 | AUTO + MANUEL | Test réussi (tests unitaires) ; Validation manuelle nécessaire |
+| T14-03 | Une entrée par chaîne | Groupe du fournisseur avec TF1 FHD, HD et SD ; appui long sur TF1 | Une seule TF1 ; l'appui long propose HD et SD | AUTO + MANUEL | Test réussi (tests unitaires) ; Validation manuelle nécessaire |
+| T14-04 | Groupes français d'abord | Groupes du fournisseur, ordre Intelligent | Groupes FR, puis sans pays, puis Belgique/Suisse…, puis le reste | AUTO + MANUEL | Test réussi (tests unitaires) ; Validation manuelle nécessaire |
+| T14-05 | Avec le vrai fournisseur | Chercher TF1, France 2, M6 dans la TV | Présentes dans Chaînes TNT | MANUEL | Validation manuelle nécessaire |
 | T10-01 | Réglages TV | Parcourir les 5 catégories | Sections titrées, une icône par fonction, valeurs côte à côte | MANUEL | Test réussi (émulateur) |
 | T10-02 | Ouvrir sur | Choisir Dernière chaîne, relancer depuis l'accueil | La dernière chaîne démarre ; Haut/Bas zappent 18 → 19 → 20 | MANUEL | Test réussi (émulateur) |
 | T10-03 | Ouvrir sur TV | Choisir TV, relancer | L'appli s'ouvre sur TV | MANUEL | Test réussi (émulateur) |
