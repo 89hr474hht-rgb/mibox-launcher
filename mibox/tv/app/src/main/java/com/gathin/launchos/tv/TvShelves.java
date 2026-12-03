@@ -11,8 +11,9 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 
 /**
- * How TV's channels are put on shelves for the screen: Favoris, Récentes, then one shelf per theme for the home
- * country (Généralistes, Info, Sport…), then one per other country. Presentation only: the panel's channels, ids,
+ * How TV's channels are put on shelves for the screen: Favoris, Récentes, Chaînes TNT (the French channels 1 to 27,
+ * by their number), then one shelf per theme for the home country (Généralistes, Info, Sport…), then one per other
+ * country. Presentation only: the panel's channels, ids,
  * names and groups are read, never changed, and the panel's own groups stay available as they are.
  *
  * <p>One channel offered in several versions (HD, SD, FHD, 4K, or the same one in two groups) is one entry on a
@@ -23,7 +24,7 @@ import java.util.function.Predicate;
  * Android, so it is tested on the computer.
  */
 final class TvShelves {
-    enum Kind { FAVOURITES, RECENT, THEME, COUNTRY }
+    enum Kind { FAVOURITES, RECENT, TNT, THEME, COUNTRY }
 
     /** One channel on a shelf: the version shown, and all its versions (the shown one included), best first. */
     static final class Entry {
@@ -105,6 +106,18 @@ final class TvShelves {
         List<Entry> recent = remembered(in.recent, entryOf, in);
         if (!recent.isEmpty()) out.add(new Shelf(Kind.RECENT, null, "", recent));
 
+        // Chaînes TNT: TF1, France 2… by their number, ahead of every other shelf. Only French ones (or of no said
+        // country): a "BE: TF1" stays on Belgium's shelf. They stay on their theme's shelf too.
+        List<Entry> tnt = new ArrayList<>();
+        for (Entry e : entries) {
+            if (Smart.tntFolded(e.main.key) <= 0) continue;
+            String c = country(e.main, in, countryOf);
+            if (!c.isEmpty() && !c.equals(Smart.HOME)) continue;
+            if (theme(e.main, in, themeOf) == Smart.Theme.ADULT && !in.showAdult) continue;
+            tnt.add(e);
+        }
+        if (!tnt.isEmpty()) out.add(new Shelf(Kind.TNT, null, "", ordered(tnt)));
+
         EnumMap<Smart.Theme, List<Entry>> themes = new EnumMap<>(Smart.Theme.class);
         TreeMap<String, List<Entry>> countries = new TreeMap<>((a, b) -> {
             int r = Integer.compare(nearRank(a), nearRank(b));
@@ -159,13 +172,18 @@ final class TvShelves {
         return out;
     }
 
-    /** The French TNT channels by number first, then A to Z, as the screen lists them. */
+    /**
+     * The French TNT channels by their number first, then every other channel by the panel's channel number, lowest
+     * first, then A to Z for channels without a number.
+     */
     private static List<Entry> ordered(List<Entry> l) {
         List<Entry> out = new ArrayList<>(l);
         out.sort((a, b) -> {
             int na = Smart.tntFolded(a.main.key), nb = Smart.tntFolded(b.main.key);
             if ((na > 0) != (nb > 0)) return na > 0 ? -1 : 1;
             if (na != nb) return Integer.compare(na, nb);
+            int n = Smart.byNumber(a.main, b.main);
+            if (n != 0) return n;
             return a.main.key.compareTo(b.main.key);
         });
         return out;

@@ -2,6 +2,7 @@
 <!-- TV's shelves (TvShelves): what they are called, the panel's own groups, the versions of a channel. -->
 <resources>
     <string name="shelf_recent">Récentes</string>
+    <string name="shelf_tnt">Chaînes TNT</string>
     <string name="shelf_providers">Groupes du fournisseur</string>
     <string name="shelf_back">Rayons</string>
     <string name="shelf_general">Généralistes</string>

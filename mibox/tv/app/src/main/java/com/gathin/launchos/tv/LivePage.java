@@ -217,14 +217,18 @@ final class LivePage {
         } else {
             if (providerMode) list.add(new Group(Kind.BACK, null, activity.getString(R.string.shelf_back), null));
             if (lib.all() != null && !lib.all().isEmpty()) {
-                list.add(new Group(Kind.ALL, null, activity.getString(R.string.group_all_channels), arranged(lib.all(), chs)));
+                Group all = new Group(Kind.ALL, null, activity.getString(R.string.group_all_channels), null);
+                all.channels = arranged(lib.all(), chs, all.versions);
+                list.add(all);
             }
             int shownGroups = 0;
             for (Xtream.Category c : g == null ? cats : g.ordered(Xtream.Section.LIVE, cats, false)) {
                 List<Item> items = lib.items(c.id);
                 if (!lib.partial() && (items == null || items.isEmpty())) continue;   // empty groups are left out
-                list.add(new Group(Kind.GROUP, c, g == null ? Groups.panelName(Xtream.Section.LIVE, c) : g.name(Xtream.Section.LIVE, c),
-                        items == null ? null : arranged(items, chs)));
+                Group one = new Group(Kind.GROUP, c, g == null ? Groups.panelName(Xtream.Section.LIVE, c)
+                        : g.name(Xtream.Section.LIVE, c), null);
+                if (items != null) one.channels = arranged(items, chs, one.versions);
+                list.add(one);
                 shownGroups++;
             }
             groupsCount.setText(activity.getResources().getQuantityString(R.plurals.count_groups, shownGroups, shownGroups));
@@ -263,6 +267,8 @@ final class LivePage {
                 return activity.getString(R.string.group_favourites);
             case RECENT:
                 return activity.getString(R.string.shelf_recent);
+            case TNT:
+                return activity.getString(R.string.shelf_tnt);
             case COUNTRY:
                 return countryName(sh.country);
             default:
@@ -298,9 +304,13 @@ final class LivePage {
     }
 
     /** A group's channels as they are shown: hidden ones out, doubles merged, in the order chosen in Réglages. */
-    private List<Item> arranged(List<Item> items, Channels chs) {
+    /**
+     * A panel's list in the chosen order. With duplicates grouped, versions receives every quality of each channel
+     * kept (by the kept one's id), so a long press offers the others, as on the shelves.
+     */
+    private List<Item> arranged(List<Item> items, Channels chs, Map<String, List<Item>> versions) {
         List<Item> l = chs == null ? items : chs.visible(items);
-        return Smart.arrange(l, Options.channelOrder(activity), Options.dedupe(activity));
+        return Smart.arrange(l, Options.channelOrder(activity), Options.dedupe(activity), versions);
     }
 
     private void status(String text) {
@@ -332,7 +342,7 @@ final class LivePage {
             status(activity.getString(R.string.loading));
             Library.of(Xtream.Section.LIVE).loadCategory(api, g.category.id, () -> {
                 List<Item> loaded = Library.of(Xtream.Section.LIVE).items(g.category.id);
-                g.channels = loaded == null ? new ArrayList<>() : arranged(loaded, Channels.get(activity));
+                g.channels = loaded == null ? new ArrayList<>() : arranged(loaded, Channels.get(activity), g.versions);
                 if (group == g) {
                     group = null;
                     pendingGroup = g;
@@ -744,6 +754,7 @@ final class LivePage {
             default:
                 if (g.shelf.kind == TvShelves.Kind.FAVOURITES) return R.drawable.ic_star;
                 if (g.shelf.kind == TvShelves.Kind.RECENT) return R.drawable.ic_history;
+                if (g.shelf.kind == TvShelves.Kind.TNT) return R.drawable.ic_live;
                 if (g.shelf.kind == TvShelves.Kind.COUNTRY) return R.drawable.ic_globe;
                 return themeIcon(g.shelf.theme);
         }

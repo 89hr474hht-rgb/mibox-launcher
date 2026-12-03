@@ -91,12 +91,14 @@ final class Smart {
 
     static {
         Object[][] t = {
-                {1, "tf1"}, {2, "france 2"}, {3, "france 3"}, {4, "canal", "canal plus"}, {5, "france 5"}, {6, "m6"},
-                {7, "arte"}, {8, "c8"}, {9, "w9"}, {10, "tmc"}, {11, "tfx"}, {12, "nrj 12", "nrj12"},
-                {13, "lcp", "lcp an", "public senat", "lcp public senat"}, {14, "france 4"},
-                {15, "bfm tv", "bfmtv"}, {16, "cnews"}, {17, "cstar"}, {18, "gulli"},
-                {20, "tf1 series films"}, {21, "l equipe", "lequipe"}, {22, "6ter"}, {23, "rmc story"},
-                {24, "rmc decouverte"}, {25, "cherie 25"}, {26, "lci"}, {27, "franceinfo", "france info"},
+                {1, "tf1", "tf 1"}, {2, "france 2", "france2"}, {3, "france 3", "france3"},
+                {4, "canal", "canal plus", "canalplus"}, {5, "france 5", "france5"}, {6, "m6", "m 6"},
+                {7, "arte", "arte fr"}, {8, "c8"}, {9, "w9", "w 9"}, {10, "tmc"}, {11, "tfx"}, {12, "nrj 12", "nrj12"},
+                {13, "lcp", "lcp an", "public senat", "lcp public senat"}, {14, "france 4", "france4"},
+                {15, "bfm tv", "bfmtv", "bfm"}, {16, "cnews"}, {17, "cstar", "c star"}, {18, "gulli"},
+                {20, "tf1 series films", "tf1 series", "tf1 series film"}, {21, "l equipe", "lequipe", "equipe"},
+                {22, "6ter", "6 ter"}, {23, "rmc story"}, {24, "rmc decouverte"}, {25, "cherie 25", "cherie25"},
+                {26, "lci"}, {27, "franceinfo", "france info"},
         };
         for (Object[] row : t) for (int i = 1; i < row.length; i++) TNT.put((String) row[i], (Integer) row[0]);
     }
@@ -125,20 +127,29 @@ final class Smart {
         String f = Names.fold(raw);
         if (f.isEmpty()) return "";
         String[] w = f.split(" ");
-        String one = COUNTRIES.get(w[0]);
-        if (one != null && (w.length > 1 || !w[0].equals("ca"))) return one;
-        if (w.length > 1) {
-            String two = COUNTRIES.get(w[0] + " " + w[1]);
+        // Panels often put a word before the country: "VIP FR | …", "4K FRANCE", "EU | FR …". Up to two of those go.
+        int s = 0;
+        while (s < 2 && s < w.length - 1 && NOISE.contains(w[s])) s++;
+        String one = COUNTRIES.get(w[s]);
+        if (one != null && (w.length > s + 1 || !w[s].equals("ca"))) return one;
+        if (w.length > s + 1) {
+            String two = COUNTRIES.get(w[s] + " " + w[s + 1]);
             if (two != null) return two;
         }
         return "";
     }
 
-    /** 0 for home (or no country said), 1 for countries close to home, 2 for the rest. */
+    /** Words panels put in front of a group's country, which say nothing about it. */
+    private static final java.util.Set<String> NOISE = new java.util.HashSet<>(java.util.Arrays.asList(
+            "vip", "premium", "eu", "europe", "4k", "uhd", "fhd", "hd", "sd", "hevc", "tv", "iptv", "live", "top", "new",
+            "chaines", "chaine", "channels", "canaux"));
+
+    /** 0 for home, 1 when no country is said, 2 for countries close to home, 3 for the rest. */
     static int countryRank(String raw) {
         String c = country(raw);
-        if (c.isEmpty() || c.equals(HOME)) return 0;
-        return NEAR.contains(c) ? 1 : 2;
+        if (c.equals(HOME)) return 0;
+        if (c.isEmpty()) return 1;
+        return NEAR.contains(c) ? 2 : 3;
     }
 
     /**
@@ -212,32 +223,64 @@ final class Smart {
 
     /** One entry per channel name: the best quality is kept, at the place of the first one. */
     static List<Item> dedupe(List<Item> items) {
-        LinkedHashMap<String, Item> best = new LinkedHashMap<>();
-        for (Item i : items) {
-            String k = i.key.isEmpty() ? i.id : i.key;
-            Item have = best.get(k);
-            if (have == null || qualityRank(i.tag) < qualityRank(have.tag)) {
-                if (have == null) best.put(k, i);
-                else best.replace(k, i);
-            }
-        }
-        return new ArrayList<>(best.values());
+        return dedupe(items, null);
     }
 
-    /** Channels in order, without their doubles when asked. TNT: numbered channels by number, then A to Z. */
+    /** The same; versionsOut (when given) receives every version of each kept channel, best first, by its id. */
+    static List<Item> dedupe(List<Item> items, Map<String, List<Item>> versionsOut) {
+        LinkedHashMap<String, List<Item>> byName = new LinkedHashMap<>();
+        for (Item i : items) byName.computeIfAbsent(i.key.isEmpty() ? "id:" + i.id : i.key, k -> new ArrayList<>()).add(i);
+        List<Item> out = new ArrayList<>(byName.size());
+        for (List<Item> versions : byName.values()) {
+            List<Item> sorted = new ArrayList<>(versions);
+            sorted.sort((a, b) -> Integer.compare(qualityRank(a.tag), qualityRank(b.tag)));   // stable: ties keep order
+            Item main = sorted.get(0);
+            out.add(main);
+            if (versionsOut != null && sorted.size() > 1) versionsOut.put(main.id, sorted);
+        }
+        return out;
+    }
+
+    /**
+     * Channels in order, without their doubles when asked. TNT: the French TNT channels by their number, then every
+     * other channel by the panel's channel number, lowest first, and those without a number A to Z. PANEL: by the
+     * panel's channel number, lowest first (panels that list them newest first come out right), those without a
+     * number in the panel's order after them. AZ: A to Z.
+     */
     static List<Item> arrange(List<Item> items, ChannelOrder mode, boolean dedupe) {
-        List<Item> out = dedupe ? dedupe(items) : new ArrayList<>(items);
-        if (mode == ChannelOrder.PANEL) return out;
-        Map<Item, Integer> numbers = new HashMap<>();
-        for (Item i : out) numbers.put(i, mode == ChannelOrder.TNT ? tntFolded(i.key) : 0);
+        return arrange(items, mode, dedupe, null);
+    }
+
+    /**
+     * The same; with dedupe, versionsOut (when given) receives every version of each channel kept, best first, by
+     * the kept one's id, so the screen can offer the other qualities on a long press.
+     */
+    static List<Item> arrange(List<Item> items, ChannelOrder mode, boolean dedupe, Map<String, List<Item>> versionsOut) {
+        List<Item> out = dedupe ? dedupe(items, versionsOut) : new ArrayList<>(items);
+        if (mode == ChannelOrder.AZ) {
+            out.sort((a, b) -> {
+                int k = a.key.compareTo(b.key);
+                return k != 0 ? k : Integer.compare(qualityRank(a.tag), qualityRank(b.tag));
+            });
+            return out;
+        }
+        Map<Item, Integer> tnt = new HashMap<>();
+        for (Item i : out) tnt.put(i, mode == ChannelOrder.TNT ? tntFolded(i.key) : 0);
         out.sort((a, b) -> {
-            int na = numbers.get(a), nb = numbers.get(b);
-            if ((na > 0) != (nb > 0)) return na > 0 ? -1 : 1;
-            if (na != nb) return Integer.compare(na, nb);
-            int k = a.key.compareTo(b.key);
-            return k != 0 ? k : Integer.compare(qualityRank(a.tag), qualityRank(b.tag));
+            int ta = tnt.get(a), tb = tnt.get(b);
+            if ((ta > 0) != (tb > 0)) return ta > 0 ? -1 : 1;
+            if (ta != tb) return Integer.compare(ta, tb);
+            int n = byNumber(a, b);
+            if (n != 0 || mode == ChannelOrder.PANEL) return n;
+            return a.key.compareTo(b.key);   // TNT: channels without a number A to Z, as before
         });
         return out;
+    }
+
+    /** The panel's channel number, lowest first; a channel without one after those that have one, in its place. */
+    static int byNumber(Item a, Item b) {
+        if ((a.num > 0) != (b.num > 0)) return a.num > 0 ? -1 : 1;
+        return Integer.compare(a.num, b.num);
     }
 
     /** "Action, Aventure" as "Action": a title's first genre, trimmed (empty when there is none). */

@@ -23,6 +23,9 @@ final class Names {
     /** A quality written at the end, alone or in brackets. */
     private static final Pattern QUALITY = Pattern.compile(
             "(?i)(?:[\\s\\-|]+[\\[(]?|[\\[(])\\s*(UHD|4K|FHD|HD\\+?|SD|HEVC|H\\.?265|1080P|720P|50FPS|HDR|RAW|LQ|HQ|VOSTFR|VOST|TRUEFRENCH|FRENCH|MULTI|VFF|VFQ|VF|VO)\\s*[\\])]?\\s*$");
+    /** A spare stream's mark at the end ("TF1 FHD BACKUP", "M6 (ORIGINAL)"): it is not part of the channel's name. */
+    private static final Pattern SPARE = Pattern.compile(
+            "(?i)(?:[\\s\\-|]+[\\[(]?|[\\[(])\\s*(BACK\\s?UP|BK|ORIG(?:INAL)?|\\d{2,3}\\s?FPS)\\s*[\\])]?\\s*$");
     private static final Pattern YEAR = Pattern.compile("\\s*(?:[(\\[]\\s*((?:19|20)\\d\\d)\\s*[)\\]]|-\\s*((?:19|20)\\d\\d))\\s*$");
     private static final Pattern MARKS = Pattern.compile("^[\\s\\p{So}\\p{Sk}*#|\\-_.:~•·]+|[\\s\\p{So}\\p{Sk}*#|\\-_.:~•·]+$");
     private static final Pattern EPISODE_CODE = Pattern.compile("^[\\s\\-–:|]*(?i:S\\d{1,2}\\s*E\\d{1,3})[\\s\\-–:|]*");
@@ -67,6 +70,8 @@ final class Names {
         if (!unmarked.isEmpty()) s = unmarked;
         String tag = "";
         int year = 0;
+        Matcher spare = SPARE.matcher(s);
+        if (spare.find() && spare.start() > 0) s = s.substring(0, spare.start()).trim();
         for (int i = 0; i < 3; i++) {
             Matcher q = QUALITY.matcher(s);
             if (q.find() && q.start() > 0) {

@@ -62,9 +62,15 @@ public class SmartTest {
         assertEquals("be", Smart.country("[BE] RTBF"));
         assertEquals("", Smart.country("Sport"));
         assertEquals("", Smart.country("Ma série préférée"));
-        assertEquals(0, Smart.countryRank("Sport"));
-        assertEquals(1, Smart.countryRank("CH | Info"));
-        assertEquals(2, Smart.countryRank("US | Movies"));
+        assertEquals(0, Smart.countryRank("FR | Info"));
+        assertEquals(1, Smart.countryRank("Sport"));
+        assertEquals(2, Smart.countryRank("CH | Info"));
+        assertEquals(3, Smart.countryRank("US | Movies"));
+        // A word in front of the country does not hide it.
+        assertEquals("fr", Smart.country("VIP FR | Sport"));
+        assertEquals("fr", Smart.country("4K FRANCE"));
+        assertEquals("uk", Smart.country("EU | UK | News"));
+        assertEquals("", Smart.country("VIP Sport"));
     }
 
     @Test
@@ -106,5 +112,33 @@ public class SmartTest {
         assertEquals(7, Smart.arrange(items, Smart.ChannelOrder.TNT, false).size());
         List<Item> panel = Smart.arrange(items, Smart.ChannelOrder.PANEL, true);
         assertEquals(Arrays.asList("Eurosport 1 HD", "M6 HD", "TF1 FHD", "Arte", "Ciné+ Frisson"), titles(panel));
+    }
+
+    private static Item num(String id, String name, int number) {
+        return Item.live(id, name, "", number, "");
+    }
+
+    @Test
+    public void channelsByNumberLowestFirstEvenWhenThePanelSendsThemBackwards() {
+        List<Item> items = Arrays.asList(num("a", "FR: Zeta 4000", 4000), num("b", "FR: Beta", 12),
+                num("c", "FR: Gamma", 1), num("d", "FR: TF1 HD", 300), num("e", "FR: Sans numéro", 0));
+        assertEquals(Arrays.asList("Gamma", "Beta", "TF1 HD", "Zeta 4000", "Sans numéro"),
+                titles(Smart.arrange(items, Smart.ChannelOrder.PANEL, true)));
+        // TNT: TF1 first by its TNT number, then the others by number.
+        assertEquals(Arrays.asList("TF1 HD", "Gamma", "Beta", "Zeta 4000", "Sans numéro"),
+                titles(Smart.arrange(items, Smart.ChannelOrder.TNT, true)));
+    }
+
+    @Test
+    public void oneEntryPerChannelWithEveryQualityKeptForTheLongPress() {
+        List<Item> items = Arrays.asList(num("sd", "FR: TF1 SD", 3), num("fhd", "FR: TF1 FHD", 1),
+                num("hd", "FR: TF1 HD", 2), num("m6", "FR: M6", 6));
+        java.util.Map<String, List<Item>> versions = new java.util.HashMap<>();
+        List<Item> out = Smart.arrange(items, Smart.ChannelOrder.TNT, true, versions);
+        assertEquals(Arrays.asList("TF1 FHD", "M6"), titles(out));
+        assertEquals(Arrays.asList("TF1 FHD", "TF1 HD", "TF1 SD"), titles(versions.get("fhd")));
+        assertEquals(null, versions.get("m6"));   // one version only: nothing to switch to
+        // Without grouping, every version is listed.
+        assertEquals(4, Smart.arrange(items, Smart.ChannelOrder.TNT, false, versions).size());
     }
 }

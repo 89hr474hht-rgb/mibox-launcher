@@ -187,8 +187,9 @@ public class TvShelvesTest {
         List<TvShelves.Shelf> l = TvShelves.build(in);
         assertEquals(TvShelves.Kind.RECENT, l.get(0).kind);
         assertEquals("b", l.get(0).entries.get(0).main.id);
-        assertEquals(Smart.Theme.GENERAL, l.get(1).theme);
-        assertEquals(Smart.Theme.SPORT, l.get(2).theme);
+        assertEquals(TvShelves.Kind.TNT, l.get(1).kind);
+        assertEquals(Smart.Theme.GENERAL, l.get(2).theme);
+        assertEquals(Smart.Theme.SPORT, l.get(3).theme);
     }
 
     @Test
@@ -215,5 +216,34 @@ public class TvShelvesTest {
         assertEquals("TF1 HD", a.name);
         assertEquals("1", b.categoryId);
         assertFalse(in.groupNames.isEmpty());
+    }
+
+    @Test
+    public void tntShelfComesFirstWithTheFrenchChannelsOnly() {
+        group("1", "FR | Généralistes");
+        group("2", "BE | Belgique");
+        group("3", "Sport");
+        ch("m6", "M6 HD", "1");
+        ch("tf1", "TF1 FHD", "1");
+        ch("tf1be", "TF1", "2");
+        ch("f2", "France 2", "3");   // a group that says no country: still French TNT
+        ch("x", "Zeta TV", "1");
+        List<TvShelves.Shelf> l = TvShelves.build(in);
+        assertEquals(TvShelves.Kind.TNT, l.get(0).kind);
+        List<String> order = new ArrayList<>();
+        for (TvShelves.Entry e : l.get(0).entries) order.add(e.main.id);
+        assertEquals(Arrays.asList("tf1", "f2", "m6"), order);
+    }
+
+    @Test
+    public void theRestComesByChannelNumberLowestFirst() {
+        group("1", "FR | Sport");
+        Item a = Item.live("a", "Sport 4000", "", 4000, "1");
+        Item b = Item.live("b", "Sport 7", "", 7, "1");
+        Item c = Item.live("c", "Sport 1", "", 1, "1");
+        in.all.addAll(Arrays.asList(a, b, c));
+        List<String> order = new ArrayList<>();
+        for (TvShelves.Entry e : theme(TvShelves.build(in), Smart.Theme.SPORT).entries) order.add(e.main.id);
+        assertEquals(Arrays.asList("c", "b", "a"), order);
     }
 }

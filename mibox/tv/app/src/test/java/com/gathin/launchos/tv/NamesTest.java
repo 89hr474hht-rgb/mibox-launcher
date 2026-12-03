@@ -101,4 +101,12 @@ public class NamesTest {
         assertEquals("F1", Names.uncap("F1"));
         assertEquals("beIN Sports", Names.uncap("beIN Sports"));
     }
+
+    @Test
+    public void spareStreamMarksAreNotPartOfTheName() {
+        assertEquals("TF1", c("FR: TF1 FHD BACKUP").title);
+        assertEquals("FHD", c("FR: TF1 FHD BACKUP").tag);
+        assertEquals("M6", c("FR: M6 HD (ORIGINAL)").title);
+        assertEquals("France 2", c("France 2 50FPS").title);
+    }
 }
