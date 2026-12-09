@@ -153,15 +153,17 @@ final class TvShelves {
 
     /**
      * Favoris and Récentes keep the exact channel remembered as the one shown (a favourite set on the SD version stays
-     * that version), with the other versions of that channel next to it. A remembered channel the panel no longer
-     * has, or that is hidden now, is left out.
+     * that version), with the other versions of that channel next to it. A channel remembered in several versions is
+     * shown once, as the first one in the list. A remembered channel the panel no longer has, or that is hidden now,
+     * is left out.
      */
     private static List<Entry> remembered(List<Item> items, Map<String, Entry> entryOf, Input in) {
         List<Entry> out = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.HashSet<>();
+        // One row per channel: a channel remembered in two qualities (TF1 HD, then TF1 FHD) keeps the first one met.
+        java.util.Set<Entry> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (Item r : items) {
             Entry e = entryOf.get(r.id);
-            if (e == null || !seen.add(r.id)) continue;
+            if (e == null || !seen.add(e)) continue;
             Item exact = r;
             for (Item v : e.versions) if (v.id.equals(r.id)) exact = v;
             List<Item> versions = new ArrayList<>(e.versions);

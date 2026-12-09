@@ -6,6 +6,10 @@ dans l'écran Mises à jour de l'appli.
 
 ## [Non publié]
 
+### Corrigé
+- Favoris et Récentes : une chaîne regardée dans deux qualités (TF1 HD puis TF1 FHD) n'y apparaît plus qu'une fois,
+  dans la qualité retenue en premier ; les autres restent au choix par l'appui long.
+
 ## [0.14.0] - 2026-12-03
 
 Les chaînes françaises d'abord, dans l'ordre de leurs numéros, une seule fois chacune.

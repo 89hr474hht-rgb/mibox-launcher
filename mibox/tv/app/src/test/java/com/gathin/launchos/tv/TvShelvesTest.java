@@ -246,4 +246,25 @@ public class TvShelvesTest {
         for (TvShelves.Entry e : theme(TvShelves.build(in), Smart.Theme.SPORT).entries) order.add(e.main.id);
         assertEquals(Arrays.asList("c", "b", "a"), order);
     }
+
+    @Test
+    public void aChannelRememberedInTwoQualitiesIsOneRow() {
+        group("1", "FR | Généralistes");
+        Item hd = ch("a", "FR: TF1 HD", "1");
+        Item fhd = ch("b", "FR: TF1 FHD", "1");
+        Item f2 = ch("c", "FR: France 2 HD", "1");
+        in.recent = new ArrayList<>(Arrays.asList(hd, f2, fhd));
+        in.favourites = new ArrayList<>(Arrays.asList(fhd, hd));
+        List<TvShelves.Shelf> l = TvShelves.build(in);
+        TvShelves.Shelf fav = l.get(0);
+        assertEquals(TvShelves.Kind.FAVOURITES, fav.kind);
+        assertEquals(1, fav.entries.size());
+        assertEquals("b", fav.entries.get(0).main.id);   // the first remembered version is the one shown
+        assertEquals(ids(Arrays.asList(hd, fhd)), ids(fav.entries.get(0).versions));
+        TvShelves.Shelf recent = l.get(1);
+        assertEquals(TvShelves.Kind.RECENT, recent.kind);
+        assertEquals(2, recent.entries.size());
+        assertEquals("a", recent.entries.get(0).main.id);
+        assertEquals("c", recent.entries.get(1).main.id);
+    }
 }
