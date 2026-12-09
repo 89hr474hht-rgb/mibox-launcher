@@ -6,6 +6,10 @@ dans l'écran Mises à jour de l'appli.
 
 ## [Non publié]
 
+## [0.14.1] - 2026-12-09
+
+Une seule fois chaque chaîne dans Favoris et Récentes.
+
 ### Corrigé
 - Favoris et Récentes : une chaîne regardée dans deux qualités (TF1 HD puis TF1 FHD) n'y apparaît plus qu'une fois,
   dans la qualité retenue en premier ; les autres restent au choix par l'appui long.
