@@ -5,7 +5,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.PorterDuff;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -17,20 +17,20 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.Interpolator;
-import android.view.animation.PathInterpolator;
+import android.util.TypedValue;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.gathin.launchos.design.Monogram;
 import com.gathin.launchos.design.Motion;
 
 /**
  * LaunchOS's start-up screen: once per boot, the first time the home screen comes up after the box starts (never when
- * coming back to Home). On true black, the "lo" monogram writes itself in one line, its gold dot settles in, then the
- * monogram steps aside for the name. While the launcher loads behind, only the dot breathes. It stays at least
- * {@link #MIN_MS}, then fades away while the home screen settles into place. It is its own full-screen window, so the
- * remote's keys do nothing until it is gone; with Android's animations off it is shown still, for the same time.
+ * coming back to Home). On true black, rings of light leave the centre once (WaveView) while "LaunchOS" comes in, in
+ * the middle, in a calm serif (a subset of Newsreader, see FONT-LICENSE-WORDMARK-OFL.txt). The wave takes about
+ * {@link #MIN_MS} on a 16:9 screen; the screen then fades away while the home screen settles into place. It is its
+ * own full-screen window, so the remote's keys do nothing until it is gone, and any key ends it. With Android's
+ * animations off, one still frame of the wave and the name are shown for the same time.
  */
 final class BootSplash extends Dialog {
     static final long MIN_MS = 3200;
@@ -39,8 +39,6 @@ final class BootSplash extends Dialog {
     private static final long LATE_START_MS = 10 * 60_000L;
     /** Ease out, the way things come to rest. */
     private static final Interpolator EASE = Motion.ENTER;
-    /** Ease in and out, for the line being written. */
-    private static final PathInterpolator WRITE = new PathInterpolator(0.55f, 0f, 0.25f, 1f);
 
     private static boolean shownThisProcess;
     private static BootSplash showing;
@@ -49,9 +47,8 @@ final class BootSplash extends Dialog {
     private final boolean still;
     private long start;
     private boolean begun, leaving;
-    private Monogram mark;
-    private ImageView name;
-    private LinearLayout lockup;
+    private WaveView wave;
+    private TextView title;
     private ValueAnimator clock;
     private Runnable onGone;
 
@@ -113,19 +110,18 @@ final class BootSplash extends Dialog {
         float dp = c.getResources().getDisplayMetrics().density;
 
         FrameLayout root = new FrameLayout(c);
-        lockup = new LinearLayout(c);
-        lockup.setOrientation(LinearLayout.HORIZONTAL);
-        lockup.setGravity(Gravity.CENTER_VERTICAL);
-        mark = new Monogram(c, c.getColor(R.color.lo_accent));
-        lockup.addView(mark, new LinearLayout.LayoutParams(Math.round(112 * dp), Math.round(112 * dp)));
-        name = new ImageView(c);
-        name.setImageResource(R.drawable.mibox_wordmark);
-        name.setColorFilter(Monogram.CREAM, PorterDuff.Mode.SRC_IN);
-        name.setAdjustViewBounds(true);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(40 * dp));
-        nl.setMarginStart(Math.round(-4 * dp));
-        lockup.addView(name, nl);
-        root.addView(lockup, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+        wave = new WaveView(c, still);
+        root.addView(wave, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        title = new TextView(c);
+        title.setText(R.string.mibox_splash_name);
+        title.setTextColor(Monogram.CREAM);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
+        title.setTypeface(wordmark(c));
+        title.setIncludeFontPadding(false);
+        // A soft shade under the letters keeps them clear while the rings pass behind.
+        title.setShadowLayer(28 * dp, 0, 0, 0xCC000000);
+        root.addView(title, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         setContentView(root);
 
@@ -139,14 +135,11 @@ final class BootSplash extends Dialog {
         setCancelable(false);
 
         if (still) {
-            mark.written = 1f;
-            mark.dot = 1f;
+            wave.start();
             home.getWindow().getDecorView().postDelayed(this::leave, MIN_MS);
             return;
         }
-        name.setAlpha(0f);
-        // The name is laid out but hidden: the monogram starts centred on the screen, then steps aside for it.
-        lockup.setVisibility(View.INVISIBLE);
+        title.setAlpha(0f);
         // The timeline starts once the screen is really shown: at boot the home screen can take seconds to draw
         // its first frame, and the start-up screen appears with it.
         home.getWindow().getDecorView().postDelayed(this::begin, 6000);
@@ -162,7 +155,7 @@ final class BootSplash extends Dialog {
         if (begun || leaving || still || !isShowing()) return;
         begun = true;
         start = SystemClock.uptimeMillis();
-        lockup.setVisibility(View.VISIBLE);
+        wave.start();
         clock = ValueAnimator.ofFloat(0f, 1f);
         clock.setDuration(MIN_MS);
         clock.setInterpolator(null);
@@ -179,24 +172,20 @@ final class BootSplash extends Dialog {
     /** One frame of the timeline, t ms after the start. */
     private void tick(long t) {
         float dp = getContext().getResources().getDisplayMetrics().density;
-        // 0.15 to 1.25 s: the line writes itself, down the L, along, and once round the o.
-        mark.written = WRITE.getInterpolation(clamp((t - 150) / 1100f));
-        // 1.1 to 1.6 s: the dot settles in, a touch past full size and back.
-        float d = clamp((t - 1100) / 500f);
-        mark.dot = d <= 0 ? 0 : (float) (1 + 0.18 * Math.sin(Math.PI * d) * (1 - d)) * EASE.getInterpolation(d);
-        // From 2.1 s, while it waits, the dot breathes.
-        if (t > 2100) mark.dot = 1f + 0.06f * (float) Math.sin((t - 2100) / 520.0 * Math.PI);
-        mark.invalidate();
-        // 1.45 to 2.25 s: the monogram steps aside and the name comes in beside it.
-        float s = EASE.getInterpolation(clamp((t - 1450) / 800f));
-        float shift = (name.getWidth() + nameMargin()) / 2f;
-        lockup.setTranslationX(shift * (1 - s));
-        name.setAlpha(s);
-        name.setTranslationX(-14 * dp * (1 - s));
+        // 0.3 to 1.4 s: the name comes in while the first rings pass behind it, its letters drawing together.
+        float s = EASE.getInterpolation(clamp((t - 300) / 1100f));
+        title.setAlpha(s);
+        title.setLetterSpacing(0.04f + 0.14f * (1 - s));
+        title.setTranslationY(10 * dp * (1 - s));
     }
 
-    private int nameMargin() {
-        return ((LinearLayout.LayoutParams) name.getLayoutParams()).getMarginStart();
+    /** The name's typeface: the wordmark cut, else the system serif if the font cannot be read. */
+    private static Typeface wordmark(Context c) {
+        try {
+            return c.getResources().getFont(R.font.launchos_wordmark);
+        } catch (RuntimeException e) {
+            return Typeface.SERIF;
+        }
     }
 
     /** Fades out while the home screen behind settles into place. */
@@ -215,13 +204,14 @@ final class BootSplash extends Dialog {
             content.setScaleY(1.04f);
             content.animate().scaleX(1f).scaleY(1f).setDuration(800).setInterpolator(EASE).start();
         }
-        lockup.animate().scaleX(1.03f).scaleY(1.03f).alpha(0f).setDuration(420).setInterpolator(EASE).start();
+        title.animate().scaleX(1.03f).scaleY(1.03f).alpha(0f).setDuration(420).setInterpolator(EASE).start();
         root.animate().alpha(0f).setStartDelay(120).setDuration(520).setInterpolator(EASE)
                 .withEndAction(this::dismiss).start();
     }
 
     @Override
     public void dismiss() {
+        if (wave != null) wave.stop();
         super.dismiss();
         if (showing == this) showing = null;
         Runnable r = onGone;

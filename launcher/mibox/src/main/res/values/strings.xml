@@ -241,4 +241,6 @@
     <string name="mibox_set_group_device">LaunchOS and the device</string>
     <string name="mibox_set_wifi">Wi-Fi and network</string>
     <string name="mibox_set_bluetooth">Bluetooth</string>
+    <!-- The name on the start-up screen, in the wordmark font: the same in every language. -->
+    <string name="mibox_splash_name" translatable="false">LaunchOS</string>
 </resources>
