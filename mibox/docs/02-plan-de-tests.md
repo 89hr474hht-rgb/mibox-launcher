@@ -529,6 +529,10 @@ LaunchOS), 21 ms (catégories TV), 9 ms (sélecteurs et interrupteurs TV), 8 ms 
 | M23-02 | Mi Box S 2e génération | Netflix, YouTube, Prime Video sur la vraie télécommande | Comme en 2.2.0 | MANUEL | Validation manuelle nécessaire |
 | M23-03 | Mi Box S (1re génération) | Netflix puis Live sur sa télécommande | Netflix ouvre Netflix, Live ouvre Mi TV+ | MANUEL | Validation manuelle nécessaire |
 | M23-04 | Touche Netflix, Mi Box S, Netflix désactivé | Bouton Netflix réglé sur une autre appli ; touche Netflix | L'appli choisie s'ouvre | MANUEL | Non testé |
+| M24-01 | Écran de démarrage | Redémarrer la box | Anneaux de lumière depuis le centre, « LaunchOS » au milieu, puis l'accueil | MANUEL | Test réussi (émulateur) |
+| M24-02 | Animations coupées | Échelles d'animation à 0, redémarrer | Une image fixe de l'onde et le nom, puis l'accueil | MANUEL | Test réussi (émulateur) |
+| M24-03 | Sur la Mi Box S 2e génération | Redémarrer la box | Onde fluide, pas d'écran noir ni de saccade | MANUEL | Validation manuelle nécessaire |
+| M24-04 | Sur la Mi Box S | Redémarrer la box | Onde (moins fine) ou le nom seul sur fond noir, jamais d'écran bloqué | MANUEL | Validation manuelle nécessaire |
 | T10-10 | Démarrage plus court | Ouvrir LaunchOS TV depuis l'accueil ; appuyer sur une touche pendant l'animation | Animation d'environ 1,5 s puis l'appli ; une touche l'affiche tout de suite et compte | MANUEL | Test réussi (émulateur) |
 | T10-11 | Lecture plus rapide | Lancer une chaîne et un film, zapper | L'image arrive plus vite, sans coupures nouvelles | MANUEL | Validation manuelle nécessaire |
 

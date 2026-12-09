@@ -5,6 +5,18 @@ Les changements de CleanYourTV lui-même sont dans son propre historique Git.
 
 ## [Non publié]
 
+## [2.4.0] - 2026-12-09
+
+Un nouvel écran de démarrage.
+
+### Modifié
+- Au démarrage de la box, des anneaux de lumière partent du centre de l'écran et le traversent une fois, pendant que
+  « LaunchOS » apparaît au milieu, dans une écriture à empattements calme. L'onde dure environ 3 secondes, puis
+  l'écran s'efface vers l'accueil, comme avant ; une touche le passe toujours.
+- Avec les animations d'Android coupées, une seule image fixe de l'onde s'affiche, le temps de l'écran.
+- Pour ménager le processeur graphique, l'onde est dessinée en résolution réduite (moitié sur la Mi Box S 2e
+  génération, un tiers sur la Mi Box S) ; si la box ne peut pas la dessiner, le nom reste seul sur fond noir.
+
 ## [2.3.1] - 2026-11-15
 
 ### Corrigé
