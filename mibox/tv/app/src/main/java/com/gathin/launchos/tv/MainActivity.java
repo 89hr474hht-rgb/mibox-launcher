@@ -31,6 +31,8 @@ import java.util.List;
  */
 public final class MainActivity extends Activity {
     static final String EXTRA_PLAY_CHANNEL = "play_channel";
+    /** How far back the start channel is looked for, past those that may not be shown. */
+    private static final int LAST = 20;
     private static final long SECTION_DELAY_MS = 320;
     private static final int NAV_SEARCH = 0, NAV_HOME = 1, NAV_LIVE = 2, NAV_MOVIES = 3, NAV_SERIES = 4, NAV_SETTINGS = 5;
     /** The login screen opens by itself once, when there is no account yet. */
@@ -206,22 +208,15 @@ public final class MainActivity extends Activity {
         String id = intent == null ? null : intent.getStringExtra(EXTRA_PLAY_CHANNEL);
         if (id == null) return;
         intent.removeExtra(EXTRA_PLAY_CHANNEL);
-        Item c = Library.of(Xtream.Section.LIVE).find(id);
-        if (c == null) return;
-        playChannel(c);
+        // Another app can send this too: only a channel the lists show is played.
+        Item c = Access.of(this).find(Xtream.Section.LIVE, id);
+        if (c != null) playChannel(c);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         player.resume();
-    }
-
-    /** Every screen of the app left the TV: content for adults hides again behind the parental code. */
-    @Override
-    public void onTrimMemory(int level) {
-        super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_UI_HIDDEN) Parental.lock();
     }
 
     @Override
@@ -281,20 +276,32 @@ public final class MainActivity extends Activity {
         if (home) showHome(first);
         else showSection(section, first);
         // Favoris: a favourite channel at random, and Up and Down through the favourites. None yet: TV, as it is.
-        if (open == Options.StartPage.FAVOURITES) root.post(live::playRandomFavourite);
+        if (open == Options.StartPage.FAVOURITES) root.post(() -> {
+            if (!live.playRandomFavourite()) whenListed(live::playRandomFavourite);
+        });
         if (open == Options.StartPage.LAST_CHANNEL) {
             // The channel watched last plays at once, from History, even before the list is read again.
-            History h = History.get(this);
-            List<Item> last = h == null ? null : h.recentChannels(1);
-            if (last != null && !last.isEmpty()) {
-                playChannel(last.get(0));
-                // Once the list is read, Up and Down zap through it from that channel.
-                Library lib = Library.of(Xtream.Section.LIVE);
-                lib.load(api, () -> {
-                    if (lib.all() != null) player.widen(lib.all(), getString(R.string.group_all_channels));
-                });
-            }
+            root.post(() -> {
+                if (playLast()) whenListed(live::widen);   // then Up and Down zap through the list, from that channel
+                else whenListed(this::playLast);
+            });
         }
+    }
+
+    /** The last channel watched that may be shown, full screen; false when there is none, or none known yet. */
+    private boolean playLast() {
+        History h = History.get(this);
+        List<Item> last = h == null ? new java.util.ArrayList<>() : Access.of(this).remembered(h.recentChannels(LAST));
+        if (last.isEmpty()) return false;
+        live.play(last.get(0));
+        return true;
+    }
+
+    /** Once the channels' list is there, if TV is still what is shown. */
+    private void whenListed(Runnable then) {
+        Library.of(Xtream.Section.LIVE).load(api, () -> {
+            if (resumed && !home && section == Xtream.Section.LIVE) then.run();
+        });
     }
 
     // ---- sections ----

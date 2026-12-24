@@ -35,7 +35,7 @@ public final class SearchActivity extends Activity {
     private LinearLayout results;
     private Xtream api;
     private final List<Xtream.Section> order = new ArrayList<>();
-    private int request;
+    private int request, shownGroups = -1;
     private final Runnable run = this::search;
 
     @Override
@@ -91,6 +91,18 @@ public final class SearchActivity extends Activity {
         }, 300);
     }
 
+    /** Back after the app left the screen: what was found then may be guarded now. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (shownGroups != Groups.version()) {
+            shownGroups = Groups.version();
+            request++;
+            results.removeAllViews();
+            if (query.length() > 0) schedule();
+        }
+    }
+
     private void hideKeyboard() {
         InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (im != null) im.hideSoftInputFromWindow(query.getWindowToken(), 0);
@@ -118,10 +130,9 @@ public final class SearchActivity extends Activity {
             status.setVisibility(View.VISIBLE);
             return;
         }
-        // The lists and hidden groups are read here, then matched off the main thread.
+        // What may be shown is worked out here, then matched off the main thread.
         List<List<Item>> pools = new ArrayList<>();
-        Groups g = Groups.get(this);
-        for (Xtream.Section s : order) pools.add(known(Library.of(s), s, g));
+        for (Xtream.Section s : order) pools.add(Access.of(this).known(s));
         Bg.run(() -> {
             List<List<Item>> out = new ArrayList<>();
             for (List<Item> p : pools) out.add(match(p, q, MAX));
@@ -130,24 +141,6 @@ public final class SearchActivity extends Activity {
             if (r != request || isDestroyed() || found == null) return;
             show(found);
         });
-    }
-
-    private static List<Item> known(Library lib, Xtream.Section s, Groups g) {
-        List<Item> all = lib.all();
-        if (all == null) {
-            all = new ArrayList<>(lib.recent());
-            if (lib.categories() != null) {
-                for (Xtream.Category c : lib.categories()) {
-                    List<Item> l = lib.items(c.id);
-                    if (l != null) all.addAll(l);
-                }
-            }
-        }
-        if (g == null) return all;
-        Channels chs = s == Xtream.Section.LIVE ? Channels.get(g.context()) : null;
-        List<Item> out = new ArrayList<>(all.size());
-        for (Item i : all) if (!g.hidden(s, i.categoryId) && (chs == null || !chs.hidden(i.id))) out.add(i);
-        return out;
     }
 
     /** The best matches: names starting with the query, then a word starting with it, then the rest. */

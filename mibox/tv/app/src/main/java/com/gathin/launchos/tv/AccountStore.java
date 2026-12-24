@@ -32,7 +32,7 @@ final class AccountStore {
     private AccountStore() {
     }
 
-    /** Changes each time the account is saved or removed, so screens know to reload. */
+    /** Changes each time another account is saved, or it is removed, so screens know to reload. */
     static int version() {
         return version;
     }
@@ -67,6 +67,8 @@ final class AccountStore {
     }
 
     static synchronized boolean save(Context context, Account a) {
+        // Connecting again with the same account drops nothing: the lists read with it stay.
+        boolean same = a.same(load(context));
         try {
             JSONObject o = new JSONObject().put("server", a.server).put("user", a.user).put("password", a.password);
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
@@ -77,7 +79,7 @@ final class AccountStore {
                     .putString("iv", Base64.encodeToString(c.getIV(), Base64.NO_WRAP))
                     .apply();
             cached = a;
-            version++;
+            if (!same) version++;
             return true;
         } catch (GeneralSecurityException | JSONException | java.io.IOException e) {
             return false;

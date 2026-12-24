@@ -566,7 +566,7 @@ public final class SettingsActivity extends Activity implements SyncStore.Listen
     /** Also after coming back from Compte, Mises à jour or the hidden channels. */
     private void states() {
         Account a = AccountStore.load(this);
-        account.sub(a == null ? getString(R.string.settings_account_none) : getString(R.string.settings_account_user, a.user));
+        account.sub(a == null ? R.string.settings_account_none : R.string.settings_account_saved);
         UpdateState u = new UpdateState(this);
         Release r = u.available();
         boolean newer = r != null && r.version.isNewerThan(UpdateState.installed(this));

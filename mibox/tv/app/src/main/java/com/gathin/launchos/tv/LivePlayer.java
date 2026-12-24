@@ -26,7 +26,7 @@ import java.util.List;
  * grow back without stopping. Full screen: Up/Down (or CH+/CH−) zap inside the list it was started from, OK shows
  * what is on, Back shrinks it (or stops it when the mini player is off). A stream that drops is tried twice again,
  * then in the other format (MPEG-TS or HLS); the format that played is remembered for the account (Options), so the
- * next channel asks for it first. The time spent on each channel feeds the favourites. Main thread only.
+ * next channel asks for it first. A channel the parental code guards never starts here, whatever asked for it. The time spent on each channel feeds the favourites. Main thread only.
  */
 final class LivePlayer {
     enum Mode { HIDDEN, FULL, MINI }
@@ -128,6 +128,7 @@ final class LivePlayer {
     void play(List<Item> list, int i, String groupName) {
         if (api == null || list.isEmpty()) return;
         Item wanted = list.get(i);
+        if (refused(wanted)) return;
         Item now = current();
         channels = new ArrayList<>(list);
         group = groupName;
@@ -145,17 +146,34 @@ final class LivePlayer {
      * The whole list arrived while a channel played alone (started from History before the list was read): Up and
      * Down now go through it, from that channel, and the stream goes on untouched.
      */
-    void widen(List<Item> list, String groupName) {
+    void widen(ZapList list, String groupName) {
         Item now = current();
-        if (now == null || channels.size() > 1) return;
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).id.equals(now.id)) {
-                channels = new ArrayList<>(list);
-                index = i;
-                group = groupName;
-                return;
-            }
+        if (now == null || channels.size() > 1 || !list.channels.get(list.index).id.equals(now.id)) return;
+        channels = new ArrayList<>(list.channels);
+        index = list.index;
+        group = groupName;
+    }
+
+    /** The parental code guards this channel: it does not start, and the screen says why. */
+    private boolean refused(Item c) {
+        if (!Access.of(activity).guarded(c)) return false;
+        Notice.show(activity, activity.getString(R.string.play_guarded), false);
+        return true;
+    }
+
+    /** After the app left the screen, the code may be needed again: the channels it guards leave the list. */
+    private void dropGuarded() {
+        Access access = Access.of(activity);
+        List<Item> left = new ArrayList<>();
+        int at = 0;
+        for (int i = 0; i < channels.size(); i++) {
+            Item c = channels.get(i);
+            if (access.guarded(c)) continue;
+            if (i <= index) at = left.size();
+            left.add(c);
         }
+        channels = left;
+        index = at;
     }
 
     /**
@@ -164,6 +182,7 @@ final class LivePlayer {
      */
     void playInWindow(List<Item> list, int i, String groupName) {
         if (mode != Mode.MINI || api == null || list.isEmpty() || i < 0 || i >= list.size()) return;
+        if (refused(list.get(i))) return;
         Item now = current();
         channels = new ArrayList<>(list);
         group = groupName;
@@ -202,6 +221,13 @@ final class LivePlayer {
     void resume() {
         Players.picture(video, activity);
         if (mode == Mode.HIDDEN || channels.isEmpty() || api == null) return;
+        if (refused(channels.get(index))) {
+            channels = new ArrayList<>();
+            index = 0;
+            setMode(Mode.HIDDEN, false);
+            return;
+        }
+        dropGuarded();
         if (mode == Mode.MINI && host.miniBounds() == null) {
             setMode(Mode.HIDDEN, false);
             return;
@@ -292,6 +318,8 @@ final class LivePlayer {
                     error.setVisibility(View.GONE);
                     caption();
                 }
+                // A live channel has no end: a stream that says so was cut, like one that fails.
+                if (state == Player.STATE_ENDED) failed(null);
             }
 
             @Override
@@ -310,6 +338,7 @@ final class LivePlayer {
     private void release() {
         layer.removeCallbacks(flush);
         layer.removeCallbacks(steady);
+        layer.removeCallbacks(again);
         if (player != null) {
             video.setPlayer(null);
             player.release();
@@ -329,7 +358,8 @@ final class LivePlayer {
         hls = Options.liveHls(activity, api.accountKey());
         Item c = channels.get(i);
         start(c);
-        infoNumber.setText(c.num > 0 ? String.valueOf(c.num) : "");
+        int number = LivePage.number(activity, c);
+        infoNumber.setText(number > 0 ? String.valueOf(number) : "");
         infoTitle.setText(LivePage.display(activity, c));
         infoSub.setText(group);
         infoInitials.setText(Ui.initials(c.title));
@@ -351,6 +381,9 @@ final class LivePlayer {
 
     /** Asks for the channel in the current format (hls or MPEG-TS). */
     private void start(Item c) {
+        // Whatever was planned for the channel before this one no longer applies.
+        layer.removeCallbacks(again);
+        layer.removeCallbacks(steady);
         error.setVisibility(View.GONE);
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(api.liveUrl(c, hls)))
                 .setMimeType(hls ? MimeTypes.APPLICATION_M3U8 : MimeTypes.VIDEO_MP2T)
@@ -361,6 +394,12 @@ final class LivePlayer {
 
     private final Runnable steady = () -> retries = 0;
 
+    /** Asks again for the channel on now, from the live edge. */
+    private final Runnable again = () -> {
+        if (player != null && !channels.isEmpty()) start(channels.get(index));
+    };
+
+    /** e is null when the stream ended without an error. */
     private void failed(PlaybackException e) {
         layer.removeCallbacks(steady);
         // A live stream that drops is tried twice again, then asked for once in the other format.
@@ -368,12 +407,8 @@ final class LivePlayer {
             retries++;
             infoSub.setText(R.string.retrying);
             if (mode == Mode.FULL) showInfo();
-            layer.postDelayed(() -> {
-                if (player != null) {
-                    player.seekToDefaultPosition();
-                    player.prepare();
-                }
-            }, 1200);
+            layer.removeCallbacks(again);
+            layer.postDelayed(again, 1200);
             return;
         }
         if (!triedOther) {
@@ -385,7 +420,7 @@ final class LivePlayer {
             start(channels.get(index));
             return;
         }
-        errorText.setText(Players.describe(activity, e));
+        errorText.setText(e == null ? activity.getString(R.string.play_err_ended) : Players.describe(activity, e));
         error.setVisibility(mode == Mode.FULL ? View.VISIBLE : View.GONE);
         caption.setText(activity.getString(R.string.play_failed));
     }

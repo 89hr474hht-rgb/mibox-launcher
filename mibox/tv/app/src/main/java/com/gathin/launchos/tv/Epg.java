@@ -171,6 +171,11 @@ final class Epg {
         return out;
     }
 
+    /** Changes whenever the programmes are dropped, so the guide drops its own copy too. */
+    static int epoch() {
+        return epoch;
+    }
+
     /** Main thread. Drops every listing; answers still on their way are thrown away. */
     static void clear() {
         CACHE.clear();

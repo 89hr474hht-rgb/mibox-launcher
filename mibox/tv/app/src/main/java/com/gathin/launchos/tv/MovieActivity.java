@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
@@ -17,9 +16,9 @@ import com.gathin.launchos.design.Focus;
  * genre, summary and people, on the right the poster and Regarder or Reprendre, Depuis le début, and the trailer when
  * the panel gives a YouTube one ({@link Trailers}). The sheet comes from {@link Details}.
  */
-public final class MovieActivity extends Activity {
+public final class MovieActivity extends GuardedActivity {
     private static final String EXTRA_ID = "id", EXTRA_NAME = "name", EXTRA_IMAGE = "image", EXTRA_EXT = "ext",
-            EXTRA_CATEGORY = "category";
+            EXTRA_CATEGORY = "category", EXTRA_ADULT = "adult";
 
     private Xtream api;
     private Item film;
@@ -31,7 +30,8 @@ public final class MovieActivity extends Activity {
 
     static Intent intent(Context c, Item film) {
         return new Intent(c, MovieActivity.class).putExtra(EXTRA_ID, film.id).putExtra(EXTRA_NAME, film.name)
-                .putExtra(EXTRA_IMAGE, film.image).putExtra(EXTRA_EXT, film.ext).putExtra(EXTRA_CATEGORY, film.categoryId);
+                .putExtra(EXTRA_IMAGE, film.image).putExtra(EXTRA_EXT, film.ext).putExtra(EXTRA_CATEGORY, film.categoryId)
+                .putExtra(EXTRA_ADULT, film.adult);
     }
 
     @Override
@@ -45,10 +45,11 @@ public final class MovieActivity extends Activity {
         }
         api = new Xtream(a);
         Intent in = getIntent();
+        // Judged by GuardedActivity at each start.
         film = Library.of(Xtream.Section.MOVIES).find(in.getStringExtra(EXTRA_ID));
         if (film == null) {
             film = Item.movie(in.getStringExtra(EXTRA_ID), in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_IMAGE),
-                    in.getStringExtra(EXTRA_EXT), in.getStringExtra(EXTRA_CATEGORY));
+                    in.getStringExtra(EXTRA_EXT), in.getStringExtra(EXTRA_CATEGORY), in.getBooleanExtra(EXTRA_ADULT, false));
         }
         blur = findViewById(R.id.blur);
         poster = findViewById(R.id.poster);
@@ -74,6 +75,11 @@ public final class MovieActivity extends Activity {
         Focus.lift(restart);
         Focus.lift(trailer);
         play.requestFocus();
+    }
+
+    @Override
+    Item subject() {
+        return film;
     }
 
     private String groupName() {
@@ -144,6 +150,6 @@ public final class MovieActivity extends Activity {
     }
 
     private void start(long at) {
-        startActivity(PlayerActivity.film(this, api, film, at));
+        startActivity(PlayerActivity.film(this, film, at));
     }
 }

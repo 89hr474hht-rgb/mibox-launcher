@@ -13,6 +13,8 @@
     <string name="account_hint">Gardé sur cette box, chiffré. Astuce : un lien M3U complet collé dans Serveur remplit aussi l\'identifiant et le mot de passe. Pour un compte à code unique, mets le code en identifiant et laisse le mot de passe vide.</string>
     <string name="field_server">Serveur (http://adresse:port)</string>
     <string name="field_user">Identifiant</string>
+    <string name="field_saved">Enregistré : laisser vide pour le garder</string>
+    <string name="login_retype">Nouveau serveur : saisissez de nouveau l\'identifiant et le mot de passe.</string>
     <string name="field_password">Mot de passe (facultatif)</string>
     <string name="remove">Supprimer le compte</string>
     <string name="testing">Connexion au serveur…</string>
@@ -52,6 +54,7 @@
     <string name="play_err_gone">Ce contenu n\'existe plus chez le fournisseur.</string>
     <string name="play_err_format">Le format de ce flux n\'est pas reconnu.</string>
     <string name="play_err_decoder">La box ne sait pas lire ce format vidéo ou audio.</string>
+    <string name="play_err_ended">La chaîne a coupé son flux.</string>
     <string name="play_err_other">La lecture s\'est arrêtée sur une erreur.</string>
 
     <!-- The account once the server accepted it. -->

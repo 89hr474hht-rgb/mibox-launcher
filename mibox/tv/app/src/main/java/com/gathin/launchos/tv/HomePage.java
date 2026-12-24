@@ -169,14 +169,14 @@ final class HomePage {
         List<Item> out = new ArrayList<>();
         if (h == null) return out;
         List<Object[]> dated = new ArrayList<>();
-        Library films = Library.of(Xtream.Section.MOVIES), series = Library.of(Xtream.Section.SERIES);
+        Access access = Access.of(activity);
         for (History.Entry e : h.films(SHELF)) {
-            Item known = films.find(e.id);
-            dated.add(new Object[]{e.at, known != null ? known : Item.movie(e.id, e.name, e.image, e.ext, "")});
+            Item film = access.remembered(e.film());
+            if (film != null) dated.add(new Object[]{e.at, film});
         }
         for (Item s : h.recentSeries(SHELF)) {
-            Item known = series.find(s.id);
-            dated.add(new Object[]{s.added * 1000, known != null ? known : s});
+            Item known = access.remembered(s);
+            if (known != null) dated.add(new Object[]{s.added * 1000, known});
         }
         dated.sort((x, y) -> Long.compare((Long) y[0], (Long) x[0]));
         for (Object[] d : dated) if (out.size() < SHELF) out.add((Item) d[1]);
@@ -192,25 +192,16 @@ final class HomePage {
         List<Item> picked = new ArrayList<>();
         if (chs != null) picked.addAll(chs.starredItems());
         if (h != null) picked.addAll(h.favourites(CHANNELS));
-        Library live = Library.of(Xtream.Section.LIVE);
-        for (Item c : picked) {
-            if (out.size() >= CHANNELS || !seen.add(c.id) || (chs != null && chs.hidden(c.id))) continue;
-            Item known = live.find(c.id);
-            out.add(known != null ? known : c);
+        for (Item c : Access.of(activity).remembered(picked)) {
+            if (out.size() < CHANNELS && seen.add(c.id)) out.add(c);
         }
         return out;
     }
 
-    /** A section's newest titles, outside hidden groups. */
+    /** A section's newest titles that may be shown. */
     private List<Item> recent(Xtream.Section s) {
-        Library lib = Library.of(s);
-        Groups g = Groups.get(activity);
-        List<Item> out = new ArrayList<>();
-        for (Item i : lib.recent()) {
-            if (out.size() >= SHELF) break;
-            if (g == null || !g.hidden(s, i.categoryId)) out.add(i);
-        }
-        return out;
+        List<Item> l = Access.of(activity).recent(s);
+        return new ArrayList<>(l.subList(0, Math.min(SHELF, l.size())));
     }
 
     // ---- the hero ----
@@ -306,7 +297,7 @@ final class HomePage {
             activity.startActivity(SeriesActivity.intent(activity, i, true));
         } else if (api != null) {
             History h = History.get(activity);
-            activity.startActivity(PlayerActivity.film(activity, api, i, h == null ? 0 : h.position(Item.Kind.MOVIE, i.id)));
+            activity.startActivity(PlayerActivity.film(activity, i, h == null ? 0 : h.position(Item.Kind.MOVIE, i.id)));
         }
     }
 

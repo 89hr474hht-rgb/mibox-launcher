@@ -21,6 +21,8 @@ import java.util.Locale;
  * Connexion. The owner types the server, user name and password with the remote; the eye shows or hides the password.
  * The password may stay empty for a code-only account: the identifier is then sent as the password too, the form
  * such providers use (an Xtream stream address carries the password, so an empty one cannot work).
+ * What is saved is never shown again: its fields stay empty and say so, and empty means unchanged ({@link
+ * Account#merge}); the eye only shows what was just typed.
  * Se connecter tests the account with the server first (on {@link Bg#run}, the button a spinner meanwhile); only an
  * account the server accepts is kept (AccountStore), and the button then says Continuer. Supprimer le compte asks a
  * second OK ({@link Confirm}), then deletes the account and everything kept for it (AccountStore.forget).
@@ -51,9 +53,12 @@ public final class AccountActivity extends Activity {
         Account a = AccountStore.load(this);
         if (a != null) {
             server.setText(a.server);
-            user.setText(a.user);
-            password.setText(a.password);
         }
+        // Nothing typed here goes into the screen's saved state, which Android writes outside the app's keystore.
+        server.setSaveEnabled(false);
+        user.setSaveEnabled(false);
+        password.setSaveEnabled(false);
+        hints(a != null);
         TextWatcher edited = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence t, int start, int count, int after) {
@@ -85,6 +90,7 @@ public final class AccountActivity extends Activity {
             server.setText("");
             user.setText("");
             password.setText("");
+            hints(false);
             show(getString(R.string.removed), false);
         });
         (a == null ? server : findViewById(R.id.save)).requestFocus();
@@ -100,16 +106,15 @@ public final class AccountActivity extends Activity {
             password.setText(fromLink[1]);
         }
         String base = Account.normalizeServer(typed);
-        String u = user.getText().toString().trim(), p = password.getText().toString();
-        if (base == null || u.isEmpty()) {
-            show(getString(R.string.missing_fields), true);
+        Account saved = AccountStore.load(this);
+        Account account = Account.merge(saved, base, user.getText().toString(), password.getText().toString());
+        if (account == null) {
+            show(getString(base != null && saved != null ? R.string.login_retype : R.string.missing_fields), true);
             return;
         }
-        boolean codeOnly = p.isEmpty();
-        if (codeOnly) p = u;
+        boolean codeOnly = account.password.equals(account.user);
         busy = true;
         server.setText(base);
-        Account account = new Account(base, u, p);
         loading(true);
         show(getString(R.string.testing), false);
         Bg.run(() -> new Xtream(account).login(), (info, error) -> {
@@ -128,6 +133,10 @@ public final class AccountActivity extends Activity {
             String expires = info.expires > 0
                     ? new SimpleDateFormat("d MMMM yyyy", Locale.FRANCE).format(new Date(info.expires * 1000))
                     : getString(R.string.login_no_end);
+            user.setText("");
+            password.setText("");
+            if (shown) reveal(false);
+            hints(true);
             connected = true;
             // A panel that only offers HLS for live channels: ask for it first.
             if (info.m3u8 && !info.ts) Options.setLiveHls(this, AccountStore.key(account), true);
@@ -140,6 +149,12 @@ public final class AccountActivity extends Activity {
                     + getResources().getQuantityString(R.plurals.login_connections, allowed, info.activeConnections, allowed)
                     + "\n" + getString(R.string.login_formats, formats), false);
         });
+    }
+
+    /** The identifier and password fields say when something is saved for them. */
+    private void hints(boolean saved) {
+        user.setHint(saved ? R.string.field_saved : R.string.field_user);
+        password.setHint(saved ? R.string.field_saved : R.string.field_password);
     }
 
     /** Back while the deletion waits for its second OK only puts the button back. */

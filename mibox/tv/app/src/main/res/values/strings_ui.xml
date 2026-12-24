@@ -92,7 +92,7 @@
     <string name="group_options_hint">Appui long sur OK : options du groupe ou de la chaîne</string>
     <string name="nav_settings_update">Réglages · mise à jour</string>
     <string name="settings_account_none">Aucun compte : à remplir pour commencer</string>
-    <string name="settings_account_user">Connecté en tant que %1$s</string>
+    <string name="settings_account_saved">Compte enregistré</string>
     <string name="settings_group_order">Rangement des groupes</string>
     <string name="settings_channel_order">Ordre des chaînes</string>
     <string name="settings_dedupe">Regrouper les doublons</string>

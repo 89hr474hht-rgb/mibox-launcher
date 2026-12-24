@@ -27,7 +27,8 @@ final class Smart {
     static final String HOME = "fr";
 
     private static final Pattern ADULT = Pattern.compile(
-            "(?i)(?:\\bxxx\\b|\\badult[eo]?s?\\b|\\bporn\\w*|\\+\\s?18\\b|\\b18\\s?\\+|\\bfor adults\\b|\\bcharme\\b)");
+            "(?i)(?:\\bxxx\\b|\\badult[eo]?s?\\b(?!\\s+swim)|\\bporn\\w*|\\+\\s?18\\b|\\b18\\s?\\+|(?<!\\w)-18\\b"
+                    + "|\\bcharme\\b|[eéÉ]roti(?:que|c)|\\bdorcel\\b|\\bplayboy\\b|\\bbrazzers\\b|\\bhustler\\b|\\bhentai\\b)");
 
     /** Words (folded) that tell the theme; the first theme with a word in the name wins, in this order. */
     private static final Object[][] THEMES = {
@@ -86,19 +87,29 @@ final class Smart {
         for (String[] row : c) for (int i = 1; i < row.length; i++) COUNTRIES.put(row[i], row[0]);
     }
 
-    /** French TNT channels and their numbers, by folded name. */
+    /**
+     * The national TNT channels and their numbers, by folded name: Arcom's list, 1 to 26, as renumbered on 6 June
+     * 2025 (Chérie 25 became RMC Life on 1 October 2025; Paris Première, 26, is the one pay channel). Former names
+     * are kept for panels that have not followed.
+     */
     private static final Map<String, Integer> TNT = new HashMap<>();
+    /** Well-known general channels that have no TNT number any more: Généralistes, without a number. */
+    private static final java.util.Set<String> GENERAL = new java.util.HashSet<>(java.util.Arrays.asList(
+            "canal", "canal plus", "canalplus", "c8", "nrj 12", "nrj12"));
 
     static {
         Object[][] t = {
                 {1, "tf1", "tf 1"}, {2, "france 2", "france2"}, {3, "france 3", "france3"},
-                {4, "canal", "canal plus", "canalplus"}, {5, "france 5", "france5"}, {6, "m6", "m 6"},
-                {7, "arte", "arte fr"}, {8, "c8"}, {9, "w9", "w 9"}, {10, "tmc"}, {11, "tfx"}, {12, "nrj 12", "nrj12"},
-                {13, "lcp", "lcp an", "public senat", "lcp public senat"}, {14, "france 4", "france4"},
-                {15, "bfm tv", "bfmtv", "bfm"}, {16, "cnews"}, {17, "cstar", "c star"}, {18, "gulli"},
-                {20, "tf1 series films", "tf1 series", "tf1 series film"}, {21, "l equipe", "lequipe", "equipe"},
-                {22, "6ter", "6 ter"}, {23, "rmc story"}, {24, "rmc decouverte"}, {25, "cherie 25", "cherie25"},
-                {26, "lci"}, {27, "franceinfo", "france info"},
+                {4, "france 4", "france4"}, {5, "france 5", "france5"}, {6, "m6", "m 6"}, {7, "arte", "arte fr"},
+                {8, "lcp", "lcp an", "lcp assemblee nationale", "la chaine parlementaire", "public senat",
+                        "lcp public senat", "lcp an public senat", "lcp assemblee nationale public senat"},
+                {9, "w9", "w 9"}, {10, "tmc"}, {11, "tfx"}, {12, "gulli"}, {13, "bfm tv", "bfmtv", "bfm"},
+                {14, "cnews", "c news"}, {15, "lci"}, {16, "franceinfo", "france info", "franceinfo tv", "france info tv"},
+                {17, "cstar", "c star"}, {18, "t18", "t 18", "cmi tv"}, {19, "novo19", "novo 19", "oftv"},
+                {20, "tf1 series films", "tf1 series", "tf1 series film"}, {21, "l equipe", "lequipe", "equipe",
+                        "la chaine l equipe", "l equipe tv", "l equipe 21"},
+                {22, "6ter", "6 ter"}, {23, "rmc story"}, {24, "rmc decouverte"},
+                {25, "rmc life", "cherie 25", "cherie25"}, {26, "paris premiere"},
         };
         for (Object[] row : t) for (int i = 1; i < row.length; i++) TNT.put((String) row[i], (Integer) row[0]);
     }
@@ -195,6 +206,11 @@ final class Smart {
         if (n != null) return n;
         if (f.startsWith("france 3 ")) return 3;   // France 3's regional editions
         return 0;
+    }
+
+    /** A general channel by its folded name: on the TNT, or one of those that left it. */
+    static boolean general(String f) {
+        return tntFolded(f) > 0 || GENERAL.contains(f);
     }
 
     /** Lower is better: the quality kept when the same channel comes several times. Full HD first, it is steady. */

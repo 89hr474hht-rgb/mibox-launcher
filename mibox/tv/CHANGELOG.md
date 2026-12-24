@@ -6,6 +6,38 @@ dans l'écran Mises à jour de l'appli.
 
 ## [Non publié]
 
+Le contrôle parental tient partout, les identifiants circulent moins, et le zapping suit l'ordre affiché.
+
+### Ajouté
+- Code parental : après cinq codes faux de suite, une minute d'attente.
+
+### Modifié
+- Numéros TNT de la liste nationale de l'Arcom, de 1 à 26 : France 4 au 4, LCP au 8, Gulli au 12, BFM TV au 13, CNEWS
+  au 14, LCI au 15, franceinfo: au 16, T18, NOVO19, RMC Life au 25, Paris Première au 26. Canal+, C8 et NRJ 12 n'ont
+  plus de numéro TNT ; elles restent dans Généralistes.
+- Le même numéro partout : liste, bandeau du lecteur, détail et guide. Le guide range les chaînes comme la TV et ne
+  montre qu'une fois chacune.
+- Compte : l'identifiant et le mot de passe enregistrés ne sont plus affichés. Un champ laissé vide garde ce qui est
+  enregistré, pour le même serveur seulement ; vers un autre serveur, ou de https vers http, il faut tout ressaisir.
+- Réglages n'affiche plus l'identifiant du compte.
+
+### Corrigé
+- Contrôle parental : tant que le code est demandé, les contenus adultes n'apparaissent plus dans Reprendre, Favoris,
+  Récentes, le guide, les grilles, la recherche, la liste des groupes ni celle des chaînes masquées, et ne se lancent
+  plus au démarrage, par un raccourci ou en revenant sur une fiche ou une lecture laissée ouverte. Un contenu dont le
+  groupe n'est pas encore connu est protégé aussi. Le code est redemandé dès que l'appli quitte l'écran, quel que soit
+  l'écran ouvert.
+- Zapping depuis Accueil, Recherche, le guide ou la dernière chaîne : Haut et Bas suivent l'ordre de la TV (TNT d'abord,
+  sans doublons ni chaînes masquées) au lieu de l'ordre du fournisseur.
+- Un flux de chaîne qui se termine est relancé, comme un flux en erreur ; une relance prévue pour une chaîne ne
+  s'applique plus à la suivante.
+- Actualiser : les listes affichées restent en place pendant la lecture et ne sont remplacées que par une liste
+  complète. Si le serveur échoue ou répond vide, les anciennes sont gardées et l'écran le dit.
+- Se reconnecter avec le même compte ne vide plus les listes. Une liste reçue vide au démarrage est relue au bout de
+  5 minutes au lieu de 6 heures.
+- Actualiser vide aussi le guide des programmes déjà ouvert.
+- L'adresse d'un film ou d'un épisode, qui contient le compte, ne passe plus d'un écran à l'autre.
+
 ## [0.14.1] - 2026-12-09
 
 Une seule fois chaque chaîne dans Favoris et Récentes.

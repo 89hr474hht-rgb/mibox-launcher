@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -24,9 +23,9 @@ import java.util.List;
  * Reprendre where it was left), the seasons as chips, and the chosen season's episodes side by side. The episodes
  * come from get_series_info on {@link Bg#run}; a failure shows Réessayer.
  */
-public final class SeriesActivity extends Activity {
+public final class SeriesActivity extends GuardedActivity {
     private static final String EXTRA_ID = "series_id", EXTRA_NAME = "series_name", EXTRA_COVER = "series_cover",
-            EXTRA_PLAY = "play";
+            EXTRA_CATEGORY = "series_category", EXTRA_ADULT = "series_adult", EXTRA_PLAY = "play";
 
     private Xtream api;
     private Item series;
@@ -43,7 +42,8 @@ public final class SeriesActivity extends Activity {
 
     static Intent intent(Context c, Item s, boolean play) {
         return new Intent(c, SeriesActivity.class).putExtra(EXTRA_ID, s.id).putExtra(EXTRA_NAME, s.name)
-                .putExtra(EXTRA_COVER, s.image).putExtra(EXTRA_PLAY, play);
+                .putExtra(EXTRA_COVER, s.image).putExtra(EXTRA_CATEGORY, s.categoryId).putExtra(EXTRA_ADULT, s.adult)
+                .putExtra(EXTRA_PLAY, play);
     }
 
     @Override
@@ -58,9 +58,11 @@ public final class SeriesActivity extends Activity {
         api = new Xtream(a);
         Intent in = getIntent();
         String id = in.getStringExtra(EXTRA_ID);
+        // Judged by GuardedActivity at each start.
         series = Library.of(Xtream.Section.SERIES).find(id);
         if (series == null) {
-            series = Item.series(id, in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_COVER), 0);
+            series = Item.series(id, in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_COVER), 0,
+                    in.getStringExtra(EXTRA_CATEGORY), in.getBooleanExtra(EXTRA_ADULT, false));
         }
         blur = findViewById(R.id.blur);
         Blur.into(blur, !series.backdrop.isEmpty() ? series.backdrop : series.image, 0.85f);
@@ -89,6 +91,11 @@ public final class SeriesActivity extends Activity {
 
         autoplay = in.getBooleanExtra(EXTRA_PLAY, false);
         load();
+    }
+
+    @Override
+    Item subject() {
+        return series;
     }
 
     /** Asks the panel for the seasons and episodes; on failure, the reason and Réessayer (which takes the focus). */
@@ -193,8 +200,8 @@ public final class SeriesActivity extends Activity {
         History h = History.get(this);
         long pos = h == null ? 0 : h.position(Item.Kind.EPISODE, ep.id);
         String cover = info != null && !info.cover.isEmpty() ? info.cover : series.image;
-        startActivity(PlayerActivity.episode(this, api, series.id, series.name, cover, sea.number, sea.episodes,
-                sea.episodes.indexOf(ep), pos));
+        Item of = Item.series(series.id, series.name, cover, 0, series.categoryId, series.adult);
+        startActivity(PlayerActivity.episode(this, of, sea.number, sea.episodes, sea.episodes.indexOf(ep), pos));
     }
 
     private void showSeason(int index) {

@@ -62,6 +62,8 @@
     <string name="pin_new_sub">Choisissez 4 chiffres</string>
     <string name="pin_confirm">Confirmez le code</string>
     <string name="pin_confirm_sub">Entrez les mêmes 4 chiffres</string>
+    <string name="pin_wait">Trop d\'essais : attendez une minute</string>
+    <string name="play_guarded">Contenu protégé par le code parental</string>
     <string name="pin_wrong">Code incorrect, réessayez</string>
     <string name="pin_mismatch">Les deux codes ne correspondent pas, réessayez</string>
     <string name="pin_keys">Haut et Bas : chiffre · Gauche et Droite : case · OK : valider</string>

@@ -319,7 +319,7 @@ final class Xtream {
     private static Item readItem(JsonStream r, Item.Kind kind) throws java.io.IOException {
         String id = "", name = "", image = "", ext = "", plot = "", cat = "", cats = "", genre = "", backdrop = "";
         String rating = "", rating5 = "", added = "", modified = "", release = "", num = "";
-        boolean series = kind == Item.Kind.SERIES;
+        boolean series = kind == Item.Kind.SERIES, adult = false;
         r.beginObject();
         while (r.hasNext()) {
             String k = r.nextName();
@@ -354,6 +354,10 @@ final class Xtream {
                     break;
                 case "category_id":
                     cat = r.nextString();
+                    break;
+                case "is_adult":
+                    String mark = r.nextString();
+                    adult = "1".equals(mark) || "true".equalsIgnoreCase(mark);
                     break;
                 case "category_ids":
                     cats = r.nextFirstString();
@@ -390,7 +394,7 @@ final class Xtream {
         if (id.isEmpty() || id.equals("null")) return null;
         long when = parseLong(series && !modified.isEmpty() ? modified : added);
         return Item.listed(kind, id, name, image, ext, (int) parseLong(num), plot, cat.isEmpty() ? cats : cat, when,
-                rating(rating, rating5), genre, backdrop, year(release));
+                rating(rating, rating5), genre, backdrop, year(release), adult);
     }
 
     /** A rating out of 10 from "7.2" or, failing that, from rating_5based. */

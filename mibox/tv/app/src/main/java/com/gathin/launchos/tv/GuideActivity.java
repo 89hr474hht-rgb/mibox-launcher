@@ -52,7 +52,7 @@ public final class GuideActivity extends Activity {
 
     private static final Map<String, List<Epg.Programme>> CACHE = new HashMap<>();
     private static final Map<String, Long> FETCHED = new HashMap<>();
-    private static int cacheAccount = -1;
+    private static int cacheEpoch = -1;
 
     private static final class Group {
         final String name;
@@ -67,6 +67,7 @@ public final class GuideActivity extends Activity {
     }
 
     private Xtream api;
+    private String shownFor;
     private final List<Group> groups = new ArrayList<>();
     private final List<TextView> groupViews = new ArrayList<>();
     private Group group;
@@ -113,8 +114,8 @@ public final class GuideActivity extends Activity {
             return;
         }
         api = new Xtream(a);
-        if (cacheAccount != AccountStore.version()) {
-            cacheAccount = AccountStore.version();
+        if (cacheEpoch != Epg.epoch()) {
+            cacheEpoch = Epg.epoch();
             CACHE.clear();
             FETCHED.clear();
         }
@@ -139,7 +140,17 @@ public final class GuideActivity extends Activity {
             adapter.strips();
             focusFirstWhenLaid();
         });
+    }
+
+    /** The channels, read again when what may be shown changed while the guide was away. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (api == null) return;
         Library.forAccount(AccountStore.version());
+        String now = Groups.version() + "|" + Channels.version() + "|" + Library.generation();
+        if (now.equals(shownFor)) return;
+        shownFor = now;
         load();
     }
 
@@ -185,7 +196,7 @@ public final class GuideActivity extends Activity {
         Groups g = Groups.get(this);
         groups.clear();
         if (!favourites().isEmpty()) groups.add(new Group(getString(R.string.guide_favourites), null, true));
-        if (lib.all() != null) groups.add(new Group(getString(R.string.guide_all), null, false));
+        if (Access.of(this).all(Xtream.Section.LIVE) != null) groups.add(new Group(getString(R.string.guide_all), null, false));
         List<Xtream.Category> cats = lib.categories() == null ? new ArrayList<>() : lib.categories();
         for (Xtream.Category c : g == null ? cats : g.ordered(Xtream.Section.LIVE, cats, false)) {
             groups.add(new Group(g == null ? Groups.panelName(Xtream.Section.LIVE, c) : g.name(Xtream.Section.LIVE, c), c, false));
@@ -216,13 +227,13 @@ public final class GuideActivity extends Activity {
         List<Item> picked = new ArrayList<>();
         if (chs != null) picked.addAll(chs.starredItems());
         if (h != null) picked.addAll(h.favourites(FAVOURITES));
-        Library live = Library.of(Xtream.Section.LIVE);
-        for (Item c : picked) {
-            if (!seen.add(c.id) || (chs != null && chs.hidden(c.id))) continue;
-            Item known = live.find(c.id);
-            out.add(known != null ? known : c);
-        }
+        for (Item c : Access.of(this).remembered(picked)) if (seen.add(c.id)) out.add(c);
         return out;
+    }
+
+    /** A list as TV shows it: the same order, the same doubles merged. */
+    private List<Item> arranged(List<Item> l) {
+        return l == null ? new ArrayList<>() : Smart.arrange(l, Options.channelOrder(this), Options.dedupe(this));
     }
 
     private void choose(Group g) {
@@ -231,24 +242,19 @@ public final class GuideActivity extends Activity {
             groupViews.get(i).setSelected(groups.get(i) == g);
             groupViews.get(i).setActivated(groups.get(i) == g);   // the chosen group in the accent
         }
-        Library lib = Library.of(Xtream.Section.LIVE);
-        Channels chs = Channels.get(this);
         if (g.favourites) {
             show(favourites());
         } else if (g.category == null) {
-            List<Item> all = lib.all() == null ? new ArrayList<>() : lib.all();
-            show(chs == null ? all : chs.visible(all));
+            show(arranged(Access.of(this).all(Xtream.Section.LIVE)));
         } else {
-            List<Item> l = lib.items(g.category.id);
+            List<Item> l = Access.of(this).items(Xtream.Section.LIVE, g.category.id);
             if (l != null) {
-                show(chs == null ? l : chs.visible(l));
+                show(arranged(l));
             } else {
                 status(getString(R.string.loading));
-                lib.loadCategory(api, g.category.id, () -> {
+                Library.of(Xtream.Section.LIVE).loadCategory(api, g.category.id, () -> {
                     if (isDestroyed() || group != g) return;
-                    List<Item> got = lib.items(g.category.id);
-                    List<Item> list = got == null ? new ArrayList<>() : got;
-                    show(chs == null ? list : chs.visible(list));
+                    show(arranged(Access.of(this).items(Xtream.Section.LIVE, g.category.id)));
                 });
             }
         }
@@ -526,7 +532,8 @@ public final class GuideActivity extends Activity {
             Item c = channels.get(position);
             h.item = c;
             String display = LivePage.display(GuideActivity.this, c);
-            h.name.setText(c.num > 0 ? c.num + "  " + display : display);
+            int number = LivePage.number(GuideActivity.this, c);
+            h.name.setText(number > 0 ? number + "  " + display : display);
             h.initials.setText(Ui.initials(display));
             Images.load(h.logo, c.image, Ui.dp(GuideActivity.this, 56), h.initials, h.skeleton);
             bindStrip(h, c);

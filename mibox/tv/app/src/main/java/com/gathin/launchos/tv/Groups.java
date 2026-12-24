@@ -40,6 +40,8 @@ final class Groups {
     /** Forgets every renamed, hidden or pinned group, for every account (the account was deleted). */
     static void forgetAll(Context c) {
         c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
+        c.getApplicationContext().getSharedPreferences(ADULT_PREFS, Context.MODE_PRIVATE).edit().clear().apply();
+        safeFrom.clear();
         version++;
     }
 
@@ -72,40 +74,67 @@ final class Groups {
         return prefs.contains(key(s, id, "n"));
     }
 
-    /** Hidden by the owner, or a group for adults while Réglages keeps those out of sight (the owner can show one). */
+    /** Hidden by the owner, or a group for adults that Réglages or the parental code keep out of sight. */
     boolean hidden(Xtream.Section s, String id) {
-        String k = key(s, id, "h");
-        // Behind the parental code, a group for adults stays hidden even if it was shown one by one.
-        if (Parental.locked(context) && adult(s, id)) return true;
-        if (prefs.contains(k)) return prefs.getBoolean(k, false);
-        return Options.hideAdult(context) && adult(s, id);
+        return Access.hidden(false, adult(s, id), Parental.locked(context), Options.hideAdult(context), choice(s, id));
     }
 
-    /** A group for adults, as told by its name. */
+    /** What the owner chose for this group: hidden, shown, or null when nothing was chosen. */
+    Boolean choice(Xtream.Section s, String id) {
+        String k = key(s, id, "h");
+        return prefs.contains(k) ? (Boolean) prefs.getBoolean(k, false) : null;
+    }
+
+    /** A group for adults, or one that cannot be told apart from those. */
     boolean forAdults(Xtream.Section s, String id) {
-        return adult(s, id);
+        return adult(s, id) != Access.Adult.NO;
     }
 
     /** Hidden only because it is for adults. */
     boolean hiddenAsAdult(Xtream.Section s, String id) {
-        return !prefs.contains(key(s, id, "h")) && Options.hideAdult(context) && adult(s, id);
+        return choice(s, id) == null && Options.hideAdult(context) && adult(s, id) == Access.Adult.YES;
     }
 
-    /** Per section: the categories list last looked at, and which of its groups are for adults. */
-    private static final java.util.Map<Xtream.Section, Object> adultFrom = new java.util.EnumMap<>(Xtream.Section.class);
-    private static final java.util.Map<Xtream.Section, java.util.Set<String>> adultIds =
+    /**
+     * The groups known not to be for adults, per account and section, kept on the box: a channel or a film remembered
+     * from before can then be judged before the panel's lists are read (the start channel, Reprendre).
+     */
+    private static final String ADULT_PREFS = "groups_adult";
+    /** Per section: what {@link #safeIds} was made from (the categories list, or the account's key), and the ids. */
+    private static final java.util.Map<Xtream.Section, Object> safeFrom = new java.util.EnumMap<>(Xtream.Section.class);
+    private static final java.util.Map<Xtream.Section, java.util.Set<String>> safeIds =
             new java.util.EnumMap<>(Xtream.Section.class);
 
-    private static synchronized boolean adult(Xtream.Section s, String id) {
+    /** Whether a group is for adults, from the panel's own name for it; UNKNOWN when the group is not known. */
+    Access.Adult adult(Xtream.Section s, String id) {
         java.util.List<Xtream.Category> cats = Library.of(s).categories();
-        if (cats == null || id == null) return false;
-        if (adultFrom.get(s) != cats) {
-            java.util.Set<String> ids = new java.util.HashSet<>();
-            for (Xtream.Category c : cats) if (Smart.adult(c.name)) ids.add(c.id);
-            adultFrom.put(s, cats);
-            adultIds.put(s, ids);
+        if (id == null || id.isEmpty()) return Access.Adult.UNKNOWN;
+        Object from = safeFrom.get(s);
+        if (cats != null ? from != cats : !account.equals(from)) {
+            SharedPreferences kept = context.getSharedPreferences(ADULT_PREFS, Context.MODE_PRIVATE);
+            String k = account + "|" + s.name();
+            java.util.Set<String> safe;
+            if (cats != null) {
+                safe = safe(cats);
+                kept.edit().putStringSet(k, safe).apply();
+            } else {
+                safe = kept.getStringSet(k, java.util.Collections.emptySet());
+            }
+            safeFrom.put(s, cats != null ? cats : account);
+            safeIds.put(s, safe);
         }
-        return adultIds.get(s).contains(id);
+        if (safeIds.get(s).contains(id)) return Access.Adult.NO;
+        if (cats != null) for (Xtream.Category c : cats) if (c.id.equals(id)) return Access.Adult.YES;
+        return Access.Adult.UNKNOWN;
+    }
+
+    /** The ids of the groups whose name does not say they are for adults. */
+    static java.util.Set<String> safe(List<Xtream.Category> cats) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Xtream.Category c : cats) if (!Smart.adult(c.name)) ids.add(c.id);
+        // The same id twice under two names: one name for adults is enough.
+        for (Xtream.Category c : cats) if (Smart.adult(c.name)) ids.remove(c.id);
+        return ids;
     }
 
     boolean pinned(Xtream.Section s, String id) {
@@ -126,7 +155,7 @@ final class Groups {
     void setHidden(Xtream.Section s, String id, boolean hidden) {
         SharedPreferences.Editor e = prefs.edit();
         if (hidden) e.putBoolean(key(s, id, "h"), true);
-        else if (adult(s, id)) e.putBoolean(key(s, id, "h"), false);
+        else if (adult(s, id) == Access.Adult.YES) e.putBoolean(key(s, id, "h"), false);
         else e.remove(key(s, id, "h"));
         e.apply();
         version++;
@@ -149,10 +178,16 @@ final class Groups {
         version++;
     }
 
-    /** The groups in the order they are shown, hidden ones left out unless asked for. */
+    /**
+     * The groups in the order they are shown, hidden ones left out unless asked for. Those the parental code guards
+     * are left out either way while it is asked for: their names are part of what it hides.
+     */
     List<Xtream.Category> ordered(Xtream.Section s, List<Xtream.Category> cats, boolean withHidden) {
         List<Xtream.Category> shown = new ArrayList<>();
-        for (Xtream.Category c : cats) if (withHidden || !hidden(s, c.id)) shown.add(c);
+        boolean locked = Parental.locked(context);
+        for (Xtream.Category c : cats) {
+            if (withHidden ? !(locked && Access.needsCode(false, adult(s, c.id))) : !hidden(s, c.id)) shown.add(c);
+        }
         return Smart.orderGroups(shown, Options.groupOrder(context), c -> name(s, c),
                 c -> prefs.getLong(key(s, c.id, "p"), 0));
     }

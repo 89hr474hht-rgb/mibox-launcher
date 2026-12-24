@@ -108,8 +108,6 @@ final class SyncStore {
             return;
         }
         Library.forAccount(AccountStore.version());
-        Library lib = Library.of(s);
-        lib.forget();
         Meter meter = new Meter(estimate(s));
         set(new Job(s, Phase.RUNNING, START, 0, null));
         Runnable frame = new Runnable() {
@@ -121,16 +119,20 @@ final class SyncStore {
             }
         };
         Bg.MAIN.postDelayed(frame, FRAME_MS);
-        lib.load(new Xtream(a), () -> {
+        // The lists on screen stay until the new ones are complete; what this read gave decides, not what is there.
+        Library.of(s).refresh(new Xtream(a), meter, (replaced, e, superseded) -> {
             Bg.MAIN.removeCallbacks(frame);
-            if (lib.ready()) {
+            if (replaced) {
                 if (meter.read > 0) prefs().edit().putLong(key(s), meter.read).apply();
                 set(new Job(s, Phase.DONE, 1f, meter.read, null));
+            } else if (superseded) {
+                set(new Job(s, Phase.IDLE, 0, 0, null));
             } else {
-                XtreamException e = lib.error();
-                set(new Job(s, Phase.FAILED, 0, meter.read, e == null ? app.getString(R.string.sync_failed) : e.text(app)));
+                String why = e == null ? app.getString(R.string.sync_failed) : e.text(app);
+                boolean kept = Library.of(s).categories() != null;
+                set(new Job(s, Phase.FAILED, 0, meter.read, kept ? app.getString(R.string.sync_failed_kept, why) : why));
             }
-        }, meter);
+        });
     }
 
     private void set(Job j) {

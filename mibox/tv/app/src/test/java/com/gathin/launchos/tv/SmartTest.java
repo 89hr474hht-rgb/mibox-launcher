@@ -49,6 +49,13 @@ public class SmartTest {
         assertTrue(Smart.adult("Adultes +18"));
         assertTrue(Smart.adult("FOR ADULTS"));
         assertTrue(Smart.adult("XXX Movies"));
+        assertTrue(Smart.adult("Films -18"));
+        assertTrue(Smart.adult("FR | Érotique"));
+        assertTrue(Smart.adult("Dorcel TV"));
+        assertTrue(Smart.adult("Hentai"));
+        assertFalse(Smart.adult("Adult Swim"));
+        assertFalse(Smart.adult("Saison 2017-18"));
+        assertFalse(Smart.adult("Les 18 ans"));
         assertFalse(Smart.adult("Sport"));
         assertFalse(Smart.adult("Ligue 1 2018"));
         assertFalse(Smart.adult("Le XXe siècle"));
@@ -92,15 +99,39 @@ public class SmartTest {
         assertEquals(Arrays.asList("A", "B", "C"), names(az));
     }
 
+    /** Arcom's national list since 6 June 2025, with RMC Life (1 October 2025) and the pay channel, 26. */
     @Test
     public void tntNumbers() {
-        assertEquals(1, Smart.tnt("TF1"));
-        assertEquals(2, Smart.tnt("France 2"));
-        assertEquals(4, Smart.tnt("Canal+"));
+        String[] list = {"TF1", "France 2", "France 3", "France 4", "France 5", "M6", "Arte", "LCP", "W9", "TMC", "TFX",
+                "Gulli", "BFM TV", "CNEWS", "LCI", "franceinfo:", "CSTAR", "T18", "NOVO19", "TF1 Séries Films",
+                "L'Équipe", "6ter", "RMC Story", "RMC Découverte", "RMC Life", "Paris Première"};
+        assertEquals(26, list.length);
+        for (int i = 0; i < list.length; i++) {
+            assertEquals(list[i], i + 1, Smart.tnt(list[i]));
+            Item asSent = ch("x", "FR | " + list[i] + " HD");
+            assertEquals(asSent.name, i + 1, Smart.tntFolded(asSent.key));
+        }
+    }
+
+    @Test
+    public void tntOtherNames() {
         assertEquals(3, Smart.tnt("France 3 Paris"));
-        assertEquals(21, Smart.tnt("L'Équipe"));
-        assertEquals(27, Smart.tnt("franceinfo:"));
-        assertEquals(0, Smart.tnt("Eurosport 1"));
+        assertEquals(8, Smart.tnt("LCP Public Sénat"));
+        assertEquals(8, Smart.tnt("Public Sénat"));
+        assertEquals(13, Smart.tnt("BFMTV"));
+        assertEquals(16, Smart.tnt("France Info"));
+        assertEquals("its former name", 25, Smart.tnt("Chérie 25"));
+    }
+
+    @Test
+    public void notOnTheTnt() {
+        for (String s : new String[]{"Canal+", "C8", "NRJ 12", "Eurosport 1", "France 24", "RMC Sport 1", "Paris"}) {
+            assertEquals(s, 0, Smart.tnt(s));
+        }
+        assertTrue("still a general channel", Smart.general(Names.fold("Canal+")));
+        assertTrue(Smart.general(Names.fold("C8")));
+        assertTrue(Smart.general(Names.fold("TF1")));
+        assertFalse(Smart.general(Names.fold("Eurosport 1")));
     }
 
     @Test

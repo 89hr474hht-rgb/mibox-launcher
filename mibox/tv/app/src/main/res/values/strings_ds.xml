@@ -20,7 +20,8 @@
     <string name="sync_all_running">Actualisation en cours…</string>
     <string name="sync_connecting">Connexion au fournisseur…</string>
     <string name="sync_received">%1$s reçus</string>
-    <string name="sync_failed">La liste n\'a pas pu être lue</string>
+    <string name="sync_failed_kept">Listes précédentes gardées. %1$s</string>
+    <string name="sync_failed">La liste n\'a pas pu être lue.</string>
     <string name="sync_loaded">%1$s · %2$s</string>
     <plurals name="sync_count_live">
         <item quantity="one">%1$s chaîne</item>

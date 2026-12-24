@@ -11,8 +11,10 @@ import java.util.Map;
  * One section's catalogue (channels, films or series), kept for the whole app: the categories, then every item
  * at once, read as it arrives, so the home pages can show the newest films, rows by group and search across
  * everything. A panel that refuses the whole list is read one category at a time instead ({@link #partial}).
- * Everything is kept for {@link #MAX_AGE_MS} (or what Réglages chose, {@link #keepHours}); SyncStore drops it to read it again. Main thread only; the whole list is
- * read on {@link Bg#sync}, a single category on {@link Bg#run}.
+ * The lists are read again once they are {@link #MAX_AGE_MS} old (or what Réglages chose, {@link #keepHours}), or when
+ * asked ({@link #refresh}). What was there stays on screen meanwhile, and is replaced in one go only by a complete
+ * new list: a failed refresh changes nothing. Screens take what they show from {@link Access}, not from here. Main
+ * thread only; the whole list is read on {@link Bg#sync}, a single category on {@link Bg#run}.
  */
 final class Library {
     static final long MAX_AGE_MS = 6 * 60 * 60 * 1000L;
@@ -20,6 +22,14 @@ final class Library {
     private static long maxAgeMs = MAX_AGE_MS;
     /** How many of the newest items the home page and its hero use. */
     private static final int RECENT = 60;
+    /** After a refresh that failed, how long the older lists are shown before one is tried again by itself. */
+    private static final long RETRY_MS = 5 * 60 * 1000L;
+
+    /** How a refresh ended. */
+    interface Outcome {
+        /** error is null when the lists were replaced, or when the refresh was dropped (superseded: another account). */
+        void ended(boolean replaced, XtreamException error, boolean superseded);
+    }
 
     private static final Map<Xtream.Section, Library> ALL = new HashMap<>();
     private static int accountVersion = -1;
@@ -35,10 +45,13 @@ final class Library {
     private List<Item> recent = Collections.emptyList();
     private boolean partial;
     private XtreamException error;
-    private long loadedAt;
+    private long loadedAt, failedAt;
     private boolean loading;
+    /** Told how much of the list being read has arrived; written here, read by the download thread. */
+    private volatile Http.Progress progress;
     private int epoch;
     private final List<Runnable> waiting = new ArrayList<>();
+    private final List<Outcome> outcomes = new ArrayList<>();
     private final Map<String, List<Runnable>> categoryWaiting = new HashMap<>();
 
     private Library(Xtream.Section section) {
@@ -62,22 +75,23 @@ final class Library {
         generation++;
     }
 
-    /** Changes whenever something is dropped, so a screen knows to show it again. */
+    /** Changes whenever something is dropped or replaced, so a screen knows to show it again. */
     static int generation() {
         return generation;
     }
 
     // ---- state ----
 
+    /** The lists are there and nothing needs doing: recent enough, being read again, or just tried in vain. */
     boolean ready() {
-        return categories != null && fresh();
+        return categories != null && (fresh() || loading || since(failedAt) < RETRY_MS);
     }
 
     boolean loading() {
         return loading;
     }
 
-    /** The last failure, when nothing could be read. */
+    /** The last failure, when nothing could be read (null when older lists are still there). */
     XtreamException error() {
         return error;
     }
@@ -129,22 +143,37 @@ final class Library {
 
     // ---- loading ----
 
-    /** Calls done on the main thread once the section is read (or failed); at once when it already is. */
+    /**
+     * Calls done on the main thread once the section can be shown (or failed): at once when lists are there, even old
+     * ones, which are then read again behind.
+     */
     void load(Xtream api, Runnable done) {
-        load(api, done, null);
-    }
-
-    /** The same, telling progress how much of the whole list has arrived (background thread). */
-    void load(Xtream api, Runnable done, Http.Progress progress) {
         if (ready()) {
             done.run();
             return;
         }
-        if (done != null) waiting.add(done);
-        if (loading || api == null) {
-            if (api == null) flush();
+        if (categories != null) {
+            if (api != null) read(api);
+            done.run();
             return;
         }
+        waiting.add(done);
+        if (loading) return;
+        if (api == null) flush();
+        else read(api);
+    }
+
+    /**
+     * Reads the section again whatever its age, joining a read already under way. The lists on screen are replaced
+     * when the new ones are complete, and kept when they are not.
+     */
+    void refresh(Xtream api, Http.Progress progress, Outcome outcome) {
+        this.progress = progress;
+        outcomes.add(outcome);
+        if (!loading) read(api);
+    }
+
+    private void read(Xtream api) {
         loading = true;
         int e = epoch;
         Xtream.Section s = section;
@@ -152,45 +181,71 @@ final class Library {
         Bg.sync(() -> {
             List<Xtream.Category> cats = api.categories(s);
             List<Item> list = null;
+            XtreamException refused = null;
             try {
-                list = api.items(s, null, progress);
+                list = api.items(s, null, (read, total) -> {
+                    Http.Progress p = progress;
+                    if (p != null) p.bytes(read, total);
+                });
             } catch (XtreamException failed) {
                 // Too big, or a panel that wants a category: read the categories one by one when they are shown.
+                refused = failed;
             }
-            return new Object[]{cats, list, list == null ? null : index(list)};
+            return new Object[]{cats, list, list == null ? null : index(list), refused};
         }, (result, failure) -> {
             if (e != epoch) return;
             loading = false;
-            if (failure != null) {
-                error = failure;
-            } else {
+            progress = null;
+            XtreamException failed = failure;
+            if (failed == null) {
                 @SuppressWarnings("unchecked") List<Xtream.Category> cats = (List<Xtream.Category>) result[0];
                 @SuppressWarnings("unchecked") List<Item> list = (List<Item>) result[1];
-                error = null;
-                categories = cats;
-                loadedAt = System.currentTimeMillis();
-                if (list != null) {
-                    Index index = (Index) result[2];
-                    items = list;
-                    partial = false;
-                    byCategory = index.byCategory;
-                    byId = index.byId;
-                    recent = index.recent;
+                if (keepOld(size(categories), size(items), cats.size(), list == null ? -1 : list.size())) {
+                    failed = result[3] != null ? (XtreamException) result[3]
+                            : new XtreamException(XtreamException.Kind.BAD_ANSWER, 0);
                 } else {
-                    items = null;
-                    partial = true;
-                    byCategory = new HashMap<>();
-                    byId = new HashMap<>();
-                    recent = Collections.emptyList();
+                    replace(cats, list, (Index) result[2]);
                 }
             }
+            if (failed != null) {
+                failedAt = System.currentTimeMillis();
+                error = categories == null ? failed : null;
+            }
             flush();
+            ended(failed == null, failed, false);
         });
+    }
+
+    private static int size(List<?> l) {
+        return l == null ? -1 : l.size();
+    }
+
+    /**
+     * Whether an answer is to be dropped in favour of the lists already there: nothing at all where there was
+     * something, or categories without the whole list that could be read before. Sizes, -1 for a list that is not
+     * there. Pure, tested on the JVM.
+     */
+    static boolean keepOld(int oldCategories, int oldItems, int newCategories, int newItems) {
+        if (oldCategories > 0 && newCategories <= 0) return true;
+        return oldItems > 0 && newItems <= 0;
+    }
+
+    private void replace(List<Xtream.Category> cats, List<Item> list, Index index) {
+        if (categories != null) generation++;
+        error = null;
+        failedAt = 0;
+        categories = cats;
+        loadedAt = System.currentTimeMillis();
+        items = list;
+        partial = list == null;
+        byCategory = partial ? new HashMap<>() : index.byCategory;
+        byId = partial ? new HashMap<>() : index.byId;
+        recent = partial ? Collections.emptyList() : index.recent;
     }
 
     /** When the whole list could not be read: reads one category, then calls done (main thread). */
     void loadCategory(Xtream api, String categoryId, Runnable done) {
-        if (byCategory.containsKey(categoryId) || api == null) {
+        if (!partial || byCategory.containsKey(categoryId) || api == null) {
             done.run();
             return;
         }
@@ -207,6 +262,7 @@ final class Library {
         // One category, for a row on screen: interactive work, not a catalogue download.
         Bg.run(() -> api.items(s, categoryId), (list, failure) -> {
             if (e != epoch) return;
+            // Read against lists replaced in the meantime: still that category's items.
             List<Runnable> all = categoryWaiting.remove(categoryId);
             if (list != null) {
                 byCategory.put(categoryId, list);
@@ -219,12 +275,6 @@ final class Library {
         });
     }
 
-    /** Drops everything; the next screen that shows the section reads it again. */
-    void forget() {
-        forgetQuietly();
-        generation++;
-    }
-
     private void forgetQuietly() {
         epoch++;
         categories = null;
@@ -235,9 +285,18 @@ final class Library {
         partial = false;
         error = null;
         loadedAt = 0;
+        failedAt = 0;
         loading = false;
+        progress = null;
         categoryWaiting.clear();
         flush();
+        ended(false, null, true);
+    }
+
+    private void ended(boolean replaced, XtreamException failed, boolean superseded) {
+        List<Outcome> all = new ArrayList<>(outcomes);
+        outcomes.clear();
+        for (Outcome o : all) o.ended(replaced, failed, superseded);
     }
 
     private void flush() {
@@ -251,9 +310,16 @@ final class Library {
         maxAgeMs = Math.max(1, hours) * 60 * 60 * 1000L;
     }
 
+    /** Groups without a single item are more likely a panel in trouble than its list: not kept for hours. */
     private boolean fresh() {
-        long age = System.currentTimeMillis() - loadedAt;
-        return age >= 0 && age < maxAgeMs;
+        boolean hollow = items != null && items.isEmpty() && !categories.isEmpty();
+        return since(loadedAt) < (hollow ? RETRY_MS : maxAgeMs);
+    }
+
+    /** Time gone since then; a clock set back counts as long ago. */
+    private static long since(long at) {
+        long age = System.currentTimeMillis() - at;
+        return age >= 0 ? age : Long.MAX_VALUE;
     }
 
     // ---- indexing (background thread) ----

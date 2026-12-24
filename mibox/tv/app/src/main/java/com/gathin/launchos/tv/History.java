@@ -32,11 +32,12 @@ final class History {
     static final String WATCH = "watch", RESUME = "resume", SERIES = "series";
 
     // Field names of a channel (watch), a film or episode (resume) and a series.
-    static final String W_MS = "ms", W_AT = "at", W_NAME = "name", W_IMAGE = "image", W_NUM = "num", W_CAT = "cat";
+    static final String W_MS = "ms", W_AT = "at", W_NAME = "name", W_IMAGE = "image", W_NUM = "num", W_CAT = "cat",
+            W_ADULT = "adult";
     static final String R_POS = "pos", R_DUR = "dur", R_AT = "at", R_NAME = "name", R_IMAGE = "image", R_EXT = "ext",
-            R_SERIES = "series";
+            R_SERIES = "series", R_CAT = "cat", R_ADULT = "adult";
     static final String S_EPISODE = "episode", S_SEASON = "season", S_AT = "at", S_NAME = "name", S_COVER = "cover",
-            S_NUM = "num", S_DONE = "done";
+            S_NUM = "num", S_DONE = "done", S_CAT = "cat", S_ADULT = "adult";
     /** The old positional order of each kind, for {@link #migrate}. */
     private static final String[] OLD_WATCH = {W_MS, W_AT, W_NAME, W_IMAGE, W_NUM, W_CAT};
     private static final String[] OLD_RESUME = {R_POS, R_DUR, R_AT, R_NAME, R_IMAGE, R_EXT, R_SERIES};
@@ -54,8 +55,12 @@ final class History {
         final String id;
         final long position, duration, at;
         final String name, image, ext, extra;
+        /** Its group ("" for what was kept before 0.15), and whether the panel marks it for adults. */
+        final String category;
+        final boolean adult;
 
-        Entry(String id, long position, long duration, long at, String name, String image, String ext, String extra) {
+        Entry(String id, long position, long duration, long at, String name, String image, String ext, String extra,
+              String category, boolean adult) {
             this.id = id;
             this.position = position;
             this.duration = duration;
@@ -64,6 +69,13 @@ final class History {
             this.image = image;
             this.ext = ext;
             this.extra = extra;
+            this.category = category;
+            this.adult = adult;
+        }
+
+        /** A film stopped part way, as an item that can be shown before the lists are read. */
+        Item film() {
+            return Item.movie(id, name, image, ext, category, adult);
         }
     }
 
@@ -149,7 +161,7 @@ final class History {
         try {
             watch.put(channel.id, new JSONObject().put(W_MS, total).put(W_AT, System.currentTimeMillis())
                     .put(W_NAME, channel.name).put(W_IMAGE, channel.image).put(W_NUM, channel.num)
-                    .put(W_CAT, channel.categoryId));
+                    .put(W_CAT, channel.categoryId).put(W_ADULT, channel.adult));
         } catch (JSONException ignored) {
             return;
         }
@@ -189,7 +201,8 @@ final class History {
 
     /** A remembered channel as an item. Pure. */
     static Item channel(String id, JSONObject o) {
-        return Item.live(id, o.optString(W_NAME), o.optString(W_IMAGE), o.optInt(W_NUM), o.optString(W_CAT));
+        return Item.live(id, o.optString(W_NAME), o.optString(W_IMAGE), o.optInt(W_NUM), o.optString(W_CAT),
+                o.optBoolean(W_ADULT));
     }
 
     /** The ids with the most time, at least min, most first. */
@@ -226,7 +239,8 @@ final class History {
         try {
             resume.put(k, new JSONObject().put(R_POS, positionMs).put(R_DUR, durationMs)
                     .put(R_AT, System.currentTimeMillis()).put(R_NAME, item.name).put(R_IMAGE, item.image)
-                    .put(R_EXT, item.ext).put(R_SERIES, seriesId == null ? "" : seriesId));
+                    .put(R_EXT, item.ext).put(R_SERIES, seriesId == null ? "" : seriesId)
+                    .put(R_CAT, item.categoryId).put(R_ADULT, item.adult));
         } catch (JSONException ignored) {
             return;
         }
@@ -271,17 +285,18 @@ final class History {
     /** A remembered film or episode. Pure. */
     static Entry entry(String id, JSONObject o) {
         return new Entry(id, o.optLong(R_POS), o.optLong(R_DUR), o.optLong(R_AT), o.optString(R_NAME),
-                o.optString(R_IMAGE), o.optString(R_EXT), o.optString(R_SERIES));
+                o.optString(R_IMAGE), o.optString(R_EXT), o.optString(R_SERIES), o.optString(R_CAT),
+                o.optBoolean(R_ADULT));
     }
 
     // ---- series ----
 
     /** The episode last played in a series, with what is needed to show the series in Reprendre. */
-    void episode(String seriesId, String seriesName, String cover, Item episode, int season) {
+    void episode(Item of, Item episode, int season) {
         try {
-            series.put(seriesId, new JSONObject().put(S_EPISODE, episode.id).put(S_SEASON, season)
-                    .put(S_AT, System.currentTimeMillis()).put(S_NAME, seriesName).put(S_COVER, cover == null ? "" : cover)
-                    .put(S_NUM, episode.num));
+            series.put(of.id, new JSONObject().put(S_EPISODE, episode.id).put(S_SEASON, season)
+                    .put(S_AT, System.currentTimeMillis()).put(S_NAME, of.name).put(S_COVER, of.image)
+                    .put(S_NUM, episode.num).put(S_CAT, of.categoryId).put(S_ADULT, of.adult));
         } catch (JSONException ignored) {
             return;
         }
@@ -328,7 +343,8 @@ final class History {
 
     /** A remembered series as an item (its "added" is when it was last watched, in seconds). Pure. */
     static Item seriesItem(String id, JSONObject o) {
-        return Item.series(id, o.optString(S_NAME), o.optString(S_COVER), o.optLong(S_AT) / 1000);
+        return Item.series(id, o.optString(S_NAME), o.optString(S_COVER), o.optLong(S_AT) / 1000,
+                o.optString(S_CAT), o.optBoolean(S_ADULT));
     }
 
     void clearPlayback() {

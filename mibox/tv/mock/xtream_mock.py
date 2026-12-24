@@ -2,6 +2,7 @@
 """A fake Xtream Codes server, so LaunchOS TV can be built and tested without anyone's real account.
 
 Usage:  python3 -I mibox/tv/mock/xtream_mock.py [--port 8080] [--episodes-as-list] [--redirect]
+        [--extra] [--faults FILE]
 
 It listens on 127.0.0.1 only. The Android emulator reaches it at http://10.0.2.2:<port>. The account is
 demo / demo, and code1234 alone (a code-only account: the code is also its password); any other pair gets the
@@ -21,6 +22,10 @@ The media (a test pattern with a tone) is made once with ffmpeg into mock/media/
 --episodes-as-list sends get_series_info's episodes as a list, as some panels do.
 --redirect answers every stream with a 302 to the same server, as many panels do.
 --plain-epg sends the guide's titles as plain text instead of base64, as some panels do.
+--extra adds what the parental code and the TNT order are tested with: a group for adults in each section, a channel
+marked is_adult in an ordinary group, and the French TNT channels under their real names, out of order, with doubles.
+--faults FILE reads a word from FILE at every request, so a running server can be made to misbehave: "lists" (the
+whole lists answer 500), "empty" (they come back empty), "cut" (live streams end after a few seconds), "" (none).
 Channels whose number is a multiple of 7 have no guide.
 Names and groups look like a real panel's ("FR: TF-Un FHD", "|FR| SPORT ★", unsorted, one empty group), so the
 app's tidying and A to Z order can be seen. All titles are invented.
@@ -152,6 +157,36 @@ def build_catalogue():
 
 LIVE, VOD, SERIES, EPISODES = build_catalogue()
 
+TNT = ["TF1", "France 2", "France 3", "France 4", "France 5", "M6", "Arte", "LCP", "W9", "TMC", "TFX", "Gulli",
+       "BFM TV", "CNEWS", "LCI", "franceinfo:", "CSTAR", "T18", "NOVO19", "TF1 Séries Films", "L'Équipe", "6ter",
+       "RMC Story", "RMC Découverte", "RMC Life", "Paris Première"]
+
+
+def add_extra():
+    LIVE_CATEGORIES.extend([("90", "FR | Adultes +18"), ("93", "FR | TNT")])
+    VOD_CATEGORIES.append(("91", "VOD | XXX"))
+    SERIES_CATEGORIES.append(("92", "Séries Adultes"))
+
+    def channel(sid, name, cat, **more):
+        LIVE.append(dict({"num": sid, "name": name, "stream_type": "live", "stream_id": sid, "stream_icon": "",
+                          "epg_channel_id": "", "added": "1700000000", "category_id": cat}, **more))
+    for i in range(1, 4):
+        channel(300 + i, f"FR: Interdit {i} HD", "90")
+    channel(304, "FR: Marquee Nuit HD", "1", is_adult="1")
+    order = sorted(range(len(TNT)), key=lambda i: (i * 7) % len(TNT))
+    for k, i in enumerate(order):
+        channel(401 + k, f"FR: {TNT[i]} HD", "93")
+    for k, name in enumerate(["FR: Canal+ HD", "FR: C8 HD", "FR: TF1 SD", "FR: M6 4K"]):
+        channel(451 + k, name, "93")
+    now = int(time.time())
+    for i in range(1, 4):
+        film = dict(VOD[0], num=900 + i, stream_id=5900 + i, name=f"FR: Film interdit {i} (2024)", category_id="91",
+                    added=str(now - i))
+        VOD.append(film)
+    show = dict(SERIES[0], num=99, series_id=851, name="FR: Série interdite", category_id="92", last_modified=str(now))
+    SERIES.append(show)
+    EPISODES[851] = {"1": [dict(e, id=str(99000 + n)) for n, e in enumerate(EPISODES[801]["1"])]}
+
 
 def make_media():
     """Test clips and images, made once: a live-style TS, a seekable MP4, and coloured PNGs."""
@@ -214,6 +249,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def fault(self):
+        try:
+            with open(self.faults) as f:
+                return f.read().strip()
+        except (OSError, TypeError):
+            return ""
+
     def base(self):
         return "http://" + (self.headers.get("Host") or "127.0.0.1")
 
@@ -264,6 +306,13 @@ class Handler(BaseHTTPRequestHandler):
         if action == "get_series_categories":
             return self.send_json([{"category_id": i, "category_name": n, "parent_id": 0}
                                    for i, n in SERIES_CATEGORIES])
+        if action in ("get_live_streams", "get_vod_streams", "get_series"):
+            fault = self.fault()
+            if fault == "lists":
+                self.send_error(500)
+                return
+            if fault == "empty":
+                return self.send_json([])
         if action == "get_live_streams":
             return self.send_json([absolute(base, s, ["stream_icon"]) for s in LIVE if cat in (None, s["category_id"])])
         if action == "get_vod_streams":
@@ -354,6 +403,8 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "rb") as f:
                 f.seek(start)
                 left = end - start + 1
+                if live and self.fault() == "cut":
+                    left = min(left, 60_000)
                 while left > 0:
                     chunk = f.read(min(65536, left))
                     if not chunk:
@@ -372,8 +423,13 @@ def main():
     p.add_argument("--episodes-as-list", action="store_true")
     p.add_argument("--redirect", action="store_true")
     p.add_argument("--plain-epg", action="store_true")
+    p.add_argument("--extra", action="store_true")
+    p.add_argument("--faults")
     a = p.parse_args()
     make_media()
+    if a.extra:
+        add_extra()
+    Handler.faults = a.faults
     Handler.episodes_as_list = a.episodes_as_list
     Handler.redirect = a.redirect
     Handler.plain_epg = a.plain_epg

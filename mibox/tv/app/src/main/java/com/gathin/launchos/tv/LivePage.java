@@ -93,6 +93,9 @@ final class LivePage {
     private Runnable zapInWindow;
     private String groupKey;
     private int lastChannel;
+    /** What {@link #zapList} last arranged, for which list and choices. */
+    private List<Item> zapFrom, zapShown;
+    private String zapStamp;
     private int shownGroupsVersion = -1, shownHistory = -1;
     private String shownStamp = "";
     private final Runnable applyGroup = this::showGroup;
@@ -147,6 +150,12 @@ final class LivePage {
         return Options.tidyNames(c) ? channel.title : channel.name;
     }
 
+    /** The number to show for a channel: its TNT number when they are in that order, else the panel's; 0 for none. */
+    static int number(Context c, Item channel) {
+        int tnt = Options.channelOrder(c) == Smart.ChannelOrder.TNT ? Smart.tntFolded(channel.key) : 0;
+        return tnt > 0 ? tnt : channel.num;
+    }
+
     // ---- showing ----
 
     void show(Xtream api) {
@@ -186,18 +195,19 @@ final class LivePage {
         Groups g = Groups.get(activity);
         History h = History.get(activity);
         Channels chs = Channels.get(activity);
+        Access access = Access.of(activity);
+        List<Item> everything = access.all(Xtream.Section.LIVE);
         shownGroupsVersion = Groups.version();
         shownHistory = History.version();
         shownStamp = stamp();
         List<Group> list = new ArrayList<>();
         List<Xtream.Category> cats = lib.categories() == null ? new ArrayList<>() : lib.categories();
         // The shelves need the whole list; while only some groups are read, the panel's groups are shown.
-        boolean shelves = !providerMode && lib.all() != null && !lib.all().isEmpty();
+        boolean shelves = !providerMode && everything != null && !everything.isEmpty();
         if (shelves) {
             TvShelves.Input in = new TvShelves.Input();
-            in.all = lib.all();
+            in.all = everything;
             for (Xtream.Category c : cats) in.groupNames.put(c.id, c.name);
-            in.hidden = i -> (chs != null && chs.hidden(i.id)) || (g != null && g.hidden(Xtream.Section.LIVE, i.categoryId));
             in.showAdult = !Options.hideAdult(activity);
             // Favoris: the channels added by hand, in that order, then the most watched ones.
             if (chs != null) in.favourites.addAll(chs.starredItems());
@@ -208,7 +218,7 @@ final class LivePage {
             for (TvShelves.Shelf sh : TvShelves.build(in)) list.add(new Group(sh, shelfName(sh)));
             Group providers = new Group(Kind.PROVIDERS, null, activity.getString(R.string.shelf_providers), null);
             for (Xtream.Category c : g == null ? cats : g.ordered(Xtream.Section.LIVE, cats, false)) {
-                List<Item> items = lib.items(c.id);
+                List<Item> items = access.items(Xtream.Section.LIVE, c.id);
                 if (items != null && !items.isEmpty()) providers.count++;
             }
             list.add(providers);
@@ -216,18 +226,18 @@ final class LivePage {
                     list.size() - 1));
         } else {
             if (providerMode) list.add(new Group(Kind.BACK, null, activity.getString(R.string.shelf_back), null));
-            if (lib.all() != null && !lib.all().isEmpty()) {
+            if (everything != null && !everything.isEmpty()) {
                 Group all = new Group(Kind.ALL, null, activity.getString(R.string.group_all_channels), null);
-                all.channels = arranged(lib.all(), chs, all.versions);
+                all.channels = arranged(everything, all.versions);
                 list.add(all);
             }
             int shownGroups = 0;
             for (Xtream.Category c : g == null ? cats : g.ordered(Xtream.Section.LIVE, cats, false)) {
-                List<Item> items = lib.items(c.id);
+                List<Item> items = access.items(Xtream.Section.LIVE, c.id);
                 if (!lib.partial() && (items == null || items.isEmpty())) continue;   // empty groups are left out
                 Group one = new Group(Kind.GROUP, c, g == null ? Groups.panelName(Xtream.Section.LIVE, c)
                         : g.name(Xtream.Section.LIVE, c), null);
-                if (items != null) one.channels = arranged(items, chs, one.versions);
+                if (items != null) one.channels = arranged(items, one.versions);
                 list.add(one);
                 shownGroups++;
             }
@@ -257,7 +267,7 @@ final class LivePage {
     private String stamp() {
         return Options.tidyNames(activity) + "|" + Options.channelOrder(activity) + "|" + Options.dedupe(activity) + "|"
                 + Options.hideAdult(activity) + "|" + Options.groupOrder(activity) + "|" + Channels.version() + "|"
-                + Options.favouritesByHand(activity);
+                + Library.generation() + "|" + Options.favouritesByHand(activity);
     }
 
     /** A shelf's name: Favoris, Récentes, the theme, or the country. */
@@ -303,14 +313,12 @@ final class LivePage {
         return code.toUpperCase(java.util.Locale.ROOT);
     }
 
-    /** A group's channels as they are shown: hidden ones out, doubles merged, in the order chosen in Réglages. */
     /**
-     * A panel's list in the chosen order. With duplicates grouped, versions receives every quality of each channel
+     * Channels in the order chosen in Réglages (those that may not be shown are out already, see Access). With duplicates grouped, versions receives every quality of each channel
      * kept (by the kept one's id), so a long press offers the others, as on the shelves.
      */
-    private List<Item> arranged(List<Item> items, Channels chs, Map<String, List<Item>> versions) {
-        List<Item> l = chs == null ? items : chs.visible(items);
-        return Smart.arrange(l, Options.channelOrder(activity), Options.dedupe(activity), versions);
+    private List<Item> arranged(List<Item> items, Map<String, List<Item>> versions) {
+        return Smart.arrange(items, Options.channelOrder(activity), Options.dedupe(activity), versions);
     }
 
     private void status(String text) {
@@ -341,8 +349,8 @@ final class LivePage {
             groupCount.setText("");
             status(activity.getString(R.string.loading));
             Library.of(Xtream.Section.LIVE).loadCategory(api, g.category.id, () -> {
-                List<Item> loaded = Library.of(Xtream.Section.LIVE).items(g.category.id);
-                g.channels = loaded == null ? new ArrayList<>() : arranged(loaded, Channels.get(activity), g.versions);
+                List<Item> loaded = Access.of(activity).items(Xtream.Section.LIVE, g.category.id);
+                g.channels = loaded == null ? new ArrayList<>() : arranged(loaded, g.versions);
                 if (group == g) {
                     group = null;
                     pendingGroup = g;
@@ -422,7 +430,8 @@ final class LivePage {
     /**
      * Opening on Favoris (Réglages › Général): one of the favourite channels, picked at random, plays full screen, and
      * Up and Down zap through the favourites; Back lands on the Favoris shelf. Works before the panel's lists are read,
-     * from the channels added by hand and the most watched ones. False when there is no favourite yet.
+     * from the channels added by hand and the most watched ones. False when there is no favourite yet, or none that may
+     * be shown.
      */
     boolean playRandomFavourite() {
         Channels chs = Channels.get(activity);
@@ -432,25 +441,37 @@ final class LivePage {
         List<Item> found = new ArrayList<>();
         if (chs != null) found.addAll(chs.starredItems());
         if (h != null && !Options.favouritesByHand(activity)) found.addAll(h.favourites(FAVOURITES));
-        for (Item i : found) {
-            if (chs != null && chs.hidden(i.id)) continue;
-            if (seen.add(i.id)) list.add(i);
-        }
+        for (Item i : Access.of(activity).remembered(found)) if (seen.add(i.id)) list.add(i);
         if (list.isEmpty()) return false;
         groupKey = "s:" + TvShelves.Kind.FAVOURITES.name();
         player.play(list, new java.util.Random().nextInt(list.size()), activity.getString(R.string.group_favourites));
         return true;
     }
 
-    /** Plays a channel found by search, inside Toutes les chaînes (or its group). */
+    /** Plays a channel chosen elsewhere (Accueil, Recherche, the guide), among all channels in TV's own order. */
     void play(Item channel) {
-        Library lib = Library.of(Xtream.Section.LIVE);
-        List<Item> list = lib.all() != null ? lib.all() : lib.items(channel.categoryId);
-        if (list == null || !list.contains(channel)) {
-            list = new ArrayList<>();
-            list.add(channel);
+        ZapList zap = zapList(channel);
+        player.play(zap.channels, zap.index, activity.getString(R.string.group_all_channels));
+    }
+
+    /** The list arrived behind a channel that was playing alone. */
+    void widen() {
+        if (player.current() != null) player.widen(zapList(player.current()), activity.getString(R.string.group_all_channels));
+    }
+
+    /** All channels as TV lists them (those of its group when only some groups are read), worked out once per list. */
+    private ZapList zapList(Item channel) {
+        Access access = Access.of(activity);
+        List<Item> from = access.all(Xtream.Section.LIVE);
+        if (from == null) from = access.items(Xtream.Section.LIVE, channel.categoryId);
+        if (from == null) from = new ArrayList<>();
+        String stamp = stamp();
+        if (zapFrom != from || !stamp.equals(zapStamp)) {
+            zapFrom = from;
+            zapStamp = stamp;
+            zapShown = arranged(from, null);
         }
-        player.play(list, list.indexOf(channel), activity.getString(R.string.group_all_channels));
+        return ZapList.of(zapShown, channel);
     }
 
     // ---- focus ----
@@ -618,7 +639,7 @@ final class LivePage {
             History h = History.get(activity);
             long ms = h == null ? 0 : h.watchedMs(c.id);
             watched.setText(ms >= 60_000 ? activity.getString(R.string.live_watched, Players.duration(ms))
-                    : c.num > 0 ? activity.getString(R.string.live_number, c.num) : "");
+                    : number(activity, c) > 0 ? activity.getString(R.string.live_number, number(activity, c)) : "");
             initials.setText(Ui.initials(c.title));
             Images.load(logo, c.image, Ui.dp(activity, 150), initials);
             guide.setVisibility(View.INVISIBLE);
@@ -884,8 +905,7 @@ final class LivePage {
         @Override
         public void onBindViewHolder(Holder h, int position) {
             Item item = items.get(position);
-            int tnt = Options.channelOrder(activity) == Smart.ChannelOrder.TNT ? Smart.tntFolded(item.key) : 0;
-            int number = tnt > 0 ? tnt : item.num;
+            int number = number(activity, item);
             h.num.setText(number > 0 ? String.valueOf(number) : "");
             Channels chs = Channels.get(activity);
             List<Item> all = versionsOf(item);

@@ -230,12 +230,9 @@ final class BrowsePage {
         statusBox.setVisibility(View.GONE);
         spotlight.setVisibility(View.VISIBLE);
 
-        // Hidden groups stay out of the hero, the newest row and search.
-        java.util.Set<String> hidden = new java.util.HashSet<>();
+        Access access = Access.of(activity);
         List<Xtream.Category> cats = lib.categories() == null ? new ArrayList<>() : lib.categories();
-        if (g != null) for (Xtream.Category c : cats) if (g.hidden(section, c.id)) hidden.add(c.id);
-        List<Item> recent = new ArrayList<>();
-        for (Item i : lib.recent()) if (!hidden.contains(i.categoryId)) recent.add(i);
+        List<Item> recent = access.recent(section);
 
         hero = new ArrayList<>();
         for (Item i : recent) {
@@ -253,7 +250,7 @@ final class BrowsePage {
                     null, cap(recent), -1));
         }
         for (Xtream.Category c : g == null ? cats : g.ordered(section, cats, false)) {
-            List<Item> items = lib.items(c.id);
+            List<Item> items = access.items(section, c.id);
             if (!lib.partial() && (items == null || items.isEmpty())) continue;
             String name = g == null ? Groups.panelName(section, c) : g.name(section, c);
             rows.add(new Row(RowKind.GROUP, name, c, items == null ? null : newestFirst(items),
@@ -275,19 +272,10 @@ final class BrowsePage {
     private Row continueRow() {
         History h = History.get(activity);
         if (h == null) return null;
-        Library lib = Library.of(section);
-        List<Item> items = new ArrayList<>();
-        if (movies) {
-            for (History.Entry e : h.films(20)) {
-                Item known = lib.find(e.id);
-                items.add(known != null ? known : Item.movie(e.id, e.name, e.image, e.ext, ""));
-            }
-        } else {
-            for (Item stored : h.recentSeries(20)) {
-                Item known = lib.find(stored.id);
-                items.add(known != null ? known : stored);
-            }
-        }
+        List<Item> stored = new ArrayList<>();
+        if (movies) for (History.Entry e : h.films(20)) stored.add(e.film());
+        else stored.addAll(h.recentSeries(20));
+        List<Item> items = Access.of(activity).remembered(stored);
         return items.isEmpty() ? null
                 : new Row(RowKind.CONTINUE, activity.getString(R.string.row_continue), null, items, -1);
     }
@@ -561,7 +549,7 @@ final class BrowsePage {
         if (api == null) return;
         History h = History.get(activity);
         long at = h == null ? 0 : h.position(Item.Kind.MOVIE, i.id);
-        activity.startActivity(PlayerActivity.film(activity, api, i, at));
+        activity.startActivity(PlayerActivity.film(activity, i, at));
     }
 
     private void openGrid(Xtream.Category c, String name) {
@@ -702,9 +690,8 @@ final class BrowsePage {
             if (r.items == null && r.kind == RowKind.GROUP) {
                 h.cards.set(new ArrayList<>(), -1);
                 h.count.setText(R.string.row_loading);
-                Library lib = Library.of(section);
-                lib.loadCategory(api, r.category.id, () -> {
-                    List<Item> items = lib.items(r.category.id);
+                Library.of(section).loadCategory(api, r.category.id, () -> {
+                    List<Item> items = Access.of(activity).items(section, r.category.id);
                     r.items = items == null ? new ArrayList<>() : newestFirst(items);
                     r.total = items == null ? 0 : items.size();
                     int p = rows.indexOf(r);

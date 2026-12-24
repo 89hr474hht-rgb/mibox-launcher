@@ -29,7 +29,7 @@ public final class GridActivity extends Activity {
     private enum Sort { RECENT, AZ, RATING, YEAR }
 
     private Xtream.Section section;
-    private String categoryId;
+    private String categoryId, shownFor;
     private List<Item> items = new ArrayList<>();
     private Sort sort = Sort.RECENT;
     private RecyclerView grid;
@@ -87,6 +87,15 @@ public final class GridActivity extends Activity {
             sorts.addView(t);
             sortViews[s.ordinal()] = t;
         }
+    }
+
+    /** The titles, read again when what may be shown changed while the grid was away (the parental code, a refresh). */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        String now = Groups.version() + "|" + Library.generation();
+        if (now.equals(shownFor)) return;
+        shownFor = now;
         Account a = AccountStore.load(this);
         Library lib = Library.of(section);
         status.setText(R.string.loading);
@@ -94,37 +103,19 @@ public final class GridActivity extends Activity {
         lib.load(a == null ? null : new Xtream(a), () -> {
             if (isDestroyed()) return;
             if (categoryId == null) {
-                items = visible(lib);
+                items = new ArrayList<>(Access.of(this).known(section));
                 genres();
                 apply();
             } else {
                 lib.loadCategory(a == null ? null : new Xtream(a), categoryId, () -> {
                     if (isDestroyed()) return;
-                    List<Item> l = lib.items(categoryId);
+                    List<Item> l = Access.of(this).items(section, categoryId);
                     items = l == null ? new ArrayList<>() : new ArrayList<>(l);
                     genres();
                     apply();
                 });
             }
         });
-    }
-
-    /** Every item outside hidden groups. */
-    private List<Item> visible(Library lib) {
-        Groups g = Groups.get(this);
-        List<Item> out = new ArrayList<>();
-        List<Item> all = lib.all();
-        if (all == null) {
-            all = new ArrayList<>();
-            if (lib.categories() != null) {
-                for (Xtream.Category c : lib.categories()) {
-                    List<Item> l = lib.items(c.id);
-                    if (l != null) all.addAll(l);
-                }
-            }
-        }
-        for (Item i : all) if (g == null || !g.hidden(section, i.categoryId)) out.add(i);
-        return out;
     }
 
     /** How many posters fit across: the grid's width over a card's (poster plus its margins). */

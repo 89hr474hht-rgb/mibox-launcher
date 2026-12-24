@@ -22,12 +22,12 @@ final class PinDialog {
     private PinDialog() {
     }
 
-    static void ask(Activity a, String title, String sub, Predicate<String> accept) {
-        ask(a, title, sub, R.string.pin_wrong, accept);
+    static Dialog ask(Activity a, String title, String sub, Predicate<String> accept) {
+        return ask(a, title, sub, R.string.pin_wrong, accept);
     }
 
     /** wrong: what is said when accept refuses the code. */
-    static void ask(Activity a, String title, String sub, int wrong, Predicate<String> accept) {
+    static Dialog ask(Activity a, String title, String sub, int wrong, Predicate<String> accept) {
         Dialog d = GroupOptions.dialog(a, R.layout.dialog_group);
         ((TextView) d.findViewById(R.id.dialog_title)).setText(title);
         TextView subView = d.findViewById(R.id.dialog_sub);
@@ -77,7 +77,7 @@ final class PinDialog {
                 d.dismiss();
                 return;
             }
-            subView.setText(wrong);
+            subView.setText(Parental.waiting() ? R.string.pin_wait : wrong);
             subView.setTextColor(a.getColor(R.color.lo_accent));
             java.util.Arrays.fill(digits, 0);
             at[0] = 0;
@@ -126,5 +126,6 @@ final class PinDialog {
         });
         paint.run();
         d.show();
+        return d;
     }
 }

@@ -11,7 +11,27 @@ Google services, no analytics.
   with a key held by the Android Keystore; backups are off. They are never in this repo, in an APK or on the Mac.
 - Nothing in the app logs, and R8 strips `android.util.Log` from the release build: every Xtream address carries
   the user name and password.
+- They are never shown again once saved (an empty field means unchanged), never sent to another host or down to http
+  (`Account.merge`), and never put in an Intent: the players build each stream address when they start it.
 - The Xtream protocol itself sends them in every request, often over plain http. That is the provider's design.
+
+## The parental code
+
+`Access` holds the one rule for what may be shown and played. Screens take their lists from it, never from `Library`;
+`LivePlayer` and the screens about one title (`GuardedActivity`) ask it again at each start. While a code is set and
+not given, what cannot be judged (a group not known yet) is guarded too. A group is for adults by its name, an item by
+the panel's `is_adult` mark, a channel also by its own name. `AccessGuardTest` reads the sources to keep it so.
+
+## Upgrading and going back
+
+- Upgrading keeps everything. Preference files and keys are the same; what is new is added beside them: the
+  `groups_adult` file (ids of groups known not to be for adults), and `cat` / `adult` fields in the history and the
+  channels chosen by hand. Entries written before have no group: with a parental code set, films and series in
+  Reprendre show once the lists are read.
+- An older version reads these files as they are and ignores what was added.
+- Android refuses to install an older version over a newer one (`versionCode`). To go back, publish the older code
+  under a higher version. Uninstalling first also works, but erases the account, favourites, history and settings:
+  backups are off, so nothing brings them back.
 
 ## Build
 
@@ -30,7 +50,8 @@ python3 -I mibox/tv/mock/xtream_mock.py --port 8080
 ```
 
 A fake Xtream server on 127.0.0.1 (account demo / demo), with test-pattern streams made by ffmpeg. The emulator
-reaches it at `http://10.0.2.2:8080`. `--redirect`, `--episodes-as-list` and `--plain-epg` mimic panels that answer that way.
+reaches it at `http://10.0.2.2:8080`. `--redirect`, `--episodes-as-list` and `--plain-epg` mimic panels that answer that way;
+`--extra` adds content for adults and the TNT channels, `--faults FILE` makes the lists fail or the live streams end.
 
 Updates: the same updater as LaunchOS, reading this repository's `tv-vX.Y.Z` releases (published by
 `.github/workflows/release-tv.yml`; notes from `CHANGELOG.md`). Bump `VERSION` and the changelog, then push the tag.

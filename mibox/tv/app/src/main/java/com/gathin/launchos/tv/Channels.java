@@ -70,7 +70,7 @@ final class Channels {
         SharedPreferences.Editor e = prefs.edit();
         if (on) {
             JSONArray a = new JSONArray();
-            a.put(System.currentTimeMillis()).put(i.name).put(i.image).put(i.num).put(i.categoryId);
+            a.put(System.currentTimeMillis()).put(i.name).put(i.image).put(i.num).put(i.categoryId).put(i.adult);
             e.putString(key(what, i.id), a.toString());
         } else {
             e.remove(key(what, i.id));
@@ -132,7 +132,8 @@ final class Channels {
             try {
                 JSONArray a = new JSONArray((String) e.getValue());
                 String id = e.getKey().substring(prefix.length());
-                found.add(Item.live(id, a.optString(1), a.optString(2), a.optInt(3), a.optString(4)));
+                found.add(Item.live(id, a.optString(1), a.optString(2), a.optInt(3), a.optString(4),
+                        a.optBoolean(5)));
                 order.add(new long[]{a.optLong(0), found.size() - 1});
             } catch (JSONException ignored) {
                 // A damaged entry is left out.
@@ -144,11 +145,11 @@ final class Channels {
         return out;
     }
 
-    /** The list without its hidden channels. */
-    List<Item> visible(List<Item> items) {
-        if (items == null) return null;
-        List<Item> out = new ArrayList<>(items.size());
-        for (Item i : items) if (!hidden(i.id)) out.add(i);
+    /** The ids of the hidden channels, for lists to leave them out in one go ({@link Access}). */
+    java.util.Set<String> hiddenIds() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        String prefix = account + "|" + HIDE;
+        for (String k : prefs.getAll().keySet()) if (k.startsWith(prefix)) out.add(k.substring(prefix.length()));
         return out;
     }
 

@@ -16,6 +16,10 @@ final class Account {
         this.password = password;
     }
 
+    boolean same(Account o) {
+        return o != null && server.equals(o.server) && user.equals(o.user) && password.equals(o.password);
+    }
+
     /**
      * The base address from what the owner typed: adds http:// when missing, and drops a path such as
      * /player_api.php or /get.php. Null when it is not an address.
@@ -32,6 +36,35 @@ final class Account {
             return scheme + "://" + u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "");
         } catch (java.net.URISyntaxException e) {
             return null;
+        }
+    }
+
+    /**
+     * The account to try from what was typed, the fields being empty for what is saved and unchanged. What is saved
+     * is only ever sent again to the server it was saved for, and never in clear when it was not before: elsewhere
+     * everything must be typed. An identifier alone is a code-only account (it is its own password). Null when
+     * something is missing. Pure, tested on the JVM.
+     */
+    static Account merge(Account saved, String base, String user, String password) {
+        if (base == null) return null;
+        String u = user == null ? "" : user.trim(), p = password == null ? "" : password;
+        boolean reuse = saved != null && sameServer(saved.server, base);
+        if (u.isEmpty()) {
+            if (!reuse) return null;
+            return new Account(base, saved.user, p.isEmpty() ? saved.password : p);
+        }
+        if (p.isEmpty() && reuse && u.equals(saved.user)) p = saved.password;
+        return new Account(base, u, p.isEmpty() ? u : p);
+    }
+
+    /** The same host, without going down from https to http. */
+    static boolean sameServer(String saved, String base) {
+        try {
+            URI a = new URI(saved), b = new URI(base);
+            if (a.getHost() == null || !a.getHost().equalsIgnoreCase(b.getHost())) return false;
+            return !"https".equalsIgnoreCase(a.getScheme()) || "https".equalsIgnoreCase(b.getScheme());
+        } catch (java.net.URISyntaxException e) {
+            return false;
         }
     }
 

@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Context;
 import android.content.Intent;
@@ -27,18 +26,20 @@ import java.util.List;
 /**
  * Films and episodes, full screen, with the app's own display ({@link Osd}): OK is play/pause, Left and Right seek
  * 10 s back or 30 s on. The position is saved every {@link #SAVE_MS} and on stop (History, for Reprendre); at the
- * end of an episode the next one of the season starts (Réglages). Everything it needs comes in the Intent, the
- * season's episodes included, so it survives the process being killed. The player lives from onStart to onStop.
+ * end of an episode the next one of the season starts (Réglages). What to play comes in the Intent, the season's
+ * episodes included, so it survives the process being killed; the stream's address never does, as it holds the
+ * account: it is made here, from the saved account, when the player starts. The player lives from onStart to onStop.
  * Live channels play in the main screen instead ({@link LivePlayer}).
  */
-public final class PlayerActivity extends Activity {
-    private static final String EXTRA_URL = "url";
+public final class PlayerActivity extends GuardedActivity {
     private static final String EXTRA_START = "start_ms";
     private static final String EXTRA_KIND = "kind";
     private static final String EXTRA_ID = "id";
     private static final String EXTRA_NAME = "name";
     private static final String EXTRA_IMAGE = "image";
     private static final String EXTRA_EXT = "ext";
+    /** The film's group, or the episode's series', and whether the panel marks it for adults: for the parental code. */
+    private static final String EXTRA_CATEGORY = "category", EXTRA_ADULT = "adult";
     private static final String EXTRA_SERIES = "series_id";
     private static final String EXTRA_SERIES_NAME = "series_name";
     private static final String EXTRA_COVER = "cover";
@@ -58,10 +59,10 @@ public final class PlayerActivity extends Activity {
     private Xtream api;
     private Osd osd;
     private Item item;
-    private String seriesId, seriesName, cover;
+    /** The series of the episode, null for a film. */
+    private Item series;
     private int season, episodeIndex = -1;
     private long startAt;
-    private String url;
     private final Runnable save = new Runnable() {
         @Override
         public void run() {
@@ -70,12 +71,11 @@ public final class PlayerActivity extends Activity {
         }
     };
 
-    static Intent film(Context c, Xtream api, Item film, long startMs) {
-        return base(c, film, api.movieUrl(film), startMs);
+    static Intent film(Context c, Item film, long startMs) {
+        return base(c, film, film, startMs);
     }
 
-    static Intent episode(Context c, Xtream api, String seriesId, String seriesName, String cover, int season,
-                          List<Item> episodes, int index, long startMs) {
+    static Intent episode(Context c, Item series, int season, List<Item> episodes, int index, long startMs) {
         Item e = episodes.get(index);
         int n = episodes.size();
         String[] ids = new String[n], names = new String[n], images = new String[n], exts = new String[n];
@@ -88,15 +88,18 @@ public final class PlayerActivity extends Activity {
             exts[i] = x.ext;
             nums[i] = x.num;
         }
-        return base(c, e, api.episodeUrl(e), startMs)
-                .putExtra(EXTRA_SERIES, seriesId).putExtra(EXTRA_SERIES_NAME, seriesName).putExtra(EXTRA_COVER, cover)
+        return base(c, e, series, startMs)
+                .putExtra(EXTRA_SERIES, series.id).putExtra(EXTRA_SERIES_NAME, series.name)
+                .putExtra(EXTRA_COVER, series.image)
                 .putExtra(EXTRA_SEASON, season).putExtra(EXTRA_EPISODE_INDEX, index)
                 .putExtra(EXTRA_EP_IDS, ids).putExtra(EXTRA_EP_NAMES, names).putExtra(EXTRA_EP_IMAGES, images)
                 .putExtra(EXTRA_EP_EXTS, exts).putExtra(EXTRA_EP_NUMS, nums);
     }
 
-    private static Intent base(Context c, Item i, String url, long startMs) {
-        return new Intent(c, PlayerActivity.class).putExtra(EXTRA_URL, url)
+    /** judged: what the parental code goes by, the film itself or the episode's series. */
+    private static Intent base(Context c, Item i, Item judged, long startMs) {
+        return new Intent(c, PlayerActivity.class)
+                .putExtra(EXTRA_CATEGORY, judged.categoryId).putExtra(EXTRA_ADULT, judged.adult)
                 .putExtra(EXTRA_START, startMs).putExtra(EXTRA_KIND, i.kind.name()).putExtra(EXTRA_ID, i.id)
                 .putExtra(EXTRA_NAME, i.name).putExtra(EXTRA_IMAGE, i.image).putExtra(EXTRA_EXT, i.ext);
     }
@@ -124,36 +127,36 @@ public final class PlayerActivity extends Activity {
         toast = findViewById(R.id.toast);
         Account a = AccountStore.load(this);
         Intent in = getIntent();
-        if (a == null || in.getStringExtra(EXTRA_URL) == null) {
+        if (a == null || in.getStringExtra(EXTRA_ID) == null || in.getStringExtra(EXTRA_KIND) == null) {
             finish();
             return;
         }
         api = new Xtream(a);
-        seriesId = in.getStringExtra(EXTRA_SERIES);
-        seriesName = in.getStringExtra(EXTRA_SERIES_NAME);
-        cover = in.getStringExtra(EXTRA_COVER);
+        String category = in.getStringExtra(EXTRA_CATEGORY);
+        boolean adult = in.getBooleanExtra(EXTRA_ADULT, false);
+        String seriesId = in.getStringExtra(EXTRA_SERIES);
+        if (seriesId != null) {
+            series = Item.series(seriesId, text(in, EXTRA_SERIES_NAME), text(in, EXTRA_COVER), 0, category, adult);
+        }
         season = in.getIntExtra(EXTRA_SEASON, 0);
         episodes.addAll(episodes(in));
         episodeIndex = state != null ? state.getInt(EXTRA_EPISODE_INDEX, -1) : in.getIntExtra(EXTRA_EPISODE_INDEX, -1);
-        if (seriesId != null && episodeIndex >= 0 && episodeIndex < episodes.size()) {
+        if (series != null && episodeIndex >= 0 && episodeIndex < episodes.size()) {
             // An episode: the one the season list says (after the next one started, the saved index).
             item = episodes.get(episodeIndex);
-            url = api.episodeUrl(item);
         } else {
             Item.Kind kind = Item.Kind.valueOf(in.getStringExtra(EXTRA_KIND));
             item = kind == Item.Kind.EPISODE
                     ? Item.episode(in.getStringExtra(EXTRA_ID), in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_IMAGE),
                     in.getStringExtra(EXTRA_EXT), 0, "", 0)
                     : Item.movie(in.getStringExtra(EXTRA_ID), in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_IMAGE),
-                    in.getStringExtra(EXTRA_EXT), "");
-            url = in.getStringExtra(EXTRA_URL);
+                    in.getStringExtra(EXTRA_EXT), category, adult);
         }
         startAt = state != null ? state.getLong(EXTRA_START) : in.getLongExtra(EXTRA_START, 0);
-        if (seriesId != null) remember();
         osd = new Osd(this, new Osd.Host() {
             @Override
             public boolean hasNext() {
-                return seriesId != null && episodeIndex >= 0 && episodeIndex + 1 < episodes.size();
+                return series != null && episodeIndex >= 0 && episodeIndex + 1 < episodes.size();
             }
 
             @Override
@@ -179,12 +182,22 @@ public final class PlayerActivity extends Activity {
         titles();
     }
 
+    private static String text(Intent in, String extra) {
+        String s = in.getStringExtra(extra);
+        return s == null ? "" : s;
+    }
+
+    @Override
+    Item subject() {
+        return api == null ? null : series != null ? series : item;
+    }
+
     /** The display's title: the film, or the series with the episode under it. */
     private void titles() {
-        if (seriesId == null) {
+        if (series == null) {
             osd.setTitle(item.title, "");
         } else {
-            osd.setTitle(seriesName, getString(R.string.osd_episode, season, Ui.episodeTitle(this, item)));
+            osd.setTitle(series.name, getString(R.string.osd_episode, season, Ui.episodeTitle(this, item)));
         }
     }
 
@@ -203,9 +216,8 @@ public final class PlayerActivity extends Activity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        if (api == null) return;
+    void allowed() {
+        if (series != null) remember();
         player = Players.build(this);
         view.setPlayer(player);
         Players.picture(view, this);
@@ -222,7 +234,7 @@ public final class PlayerActivity extends Activity {
                 if (state == Player.STATE_ENDED) ended();
             }
         });
-        play(url, startAt);
+        play(startAt);
         osd.attach(player);
         view.postDelayed(save, SAVE_MS);
     }
@@ -241,8 +253,9 @@ public final class PlayerActivity extends Activity {
         }
     }
 
-    private void play(String url, long at) {
+    private void play(long at) {
         error.setVisibility(View.GONE);
+        String url = series != null || item.kind == Item.Kind.EPISODE ? api.episodeUrl(item) : api.movieUrl(item);
         player.setMediaItem(new MediaItem.Builder().setUri(Uri.parse(url)).build(), Math.max(0, at));
         player.prepare();
     }
@@ -253,25 +266,25 @@ public final class PlayerActivity extends Activity {
         if (pos <= 0) return;
         History h = History.get(this);
         if (h == null) return;
-        h.position(item, pos, dur > 0 ? dur : 0, seriesId);
-        if (seriesId != null && dur > 0 && pos >= History.RESUME_MIN_MS && !History.worthResuming(pos, dur)) {
-            h.episodeDone(seriesId, item.id);
+        h.position(item, pos, dur > 0 ? dur : 0, series == null ? null : series.id);
+        if (series != null && dur > 0 && pos >= History.RESUME_MIN_MS && !History.worthResuming(pos, dur)) {
+            h.episodeDone(series.id, item.id);
         }
     }
 
     /** The series remembers this episode, for Reprendre. */
     private void remember() {
         History h = History.get(this);
-        if (h != null) h.episode(seriesId, seriesName, cover, item, season);
+        if (h != null) h.episode(series, item, season);
     }
 
     private void ended() {
         History h = History.get(this);
         if (h != null) {
             h.finished(item);   // no Reprendre for it
-            if (seriesId != null) h.episodeDone(seriesId, item.id);
+            if (series != null) h.episodeDone(series.id, item.id);
         }
-        if (seriesId == null || !Options.nextEpisode(this) || episodeIndex < 0 || episodeIndex + 1 >= episodes.size()) {
+        if (series == null || !Options.nextEpisode(this) || episodeIndex < 0 || episodeIndex + 1 >= episodes.size()) {
             finish();
             return;
         }
@@ -284,7 +297,6 @@ public final class PlayerActivity extends Activity {
         episodeIndex++;
         Item next = episodes.get(episodeIndex);
         item = next;
-        url = api.episodeUrl(next);
         remember();
         toast.setText(getString(R.string.next_episode, Ui.episodeTitle(this, next)));
         toast.setVisibility(View.VISIBLE);
@@ -293,7 +305,7 @@ public final class PlayerActivity extends Activity {
         toast.postDelayed(() -> toast.animate().alpha(0f).setDuration(400)
                 .withEndAction(() -> toast.setVisibility(View.GONE)).start(), 4000);
         startAt = 0;
-        play(url, 0);
+        play(0);
         titles();
     }
 

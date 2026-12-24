@@ -136,7 +136,7 @@ public class XtreamTest {
         Item ch = Item.live("5", "c", "", 1, "");
         assertEquals("http://h.example:8080/live/u/p%20w/5.ts", x.liveUrl(ch, false));
         assertEquals("http://h.example:8080/live/u/p%20w/5.m3u8", x.liveUrl(ch, true));
-        Item film = Item.movie("9", "f", "", "mkv", "");
+        Item film = Item.movie("9", "f", "", "mkv", "", false);
         assertEquals("http://h.example:8080/movie/u/p%20w/9.mkv", x.movieUrl(film));
     }
 

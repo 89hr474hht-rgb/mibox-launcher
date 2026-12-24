@@ -19,13 +19,20 @@ public final class HiddenChannelsActivity extends Activity {
         Rows.header(this, R.drawable.ic_hide, R.string.settings_hidden_channels, R.string.hidden_hint);
         column = findViewById(R.id.column);
         fixedChildren = column.getChildCount();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
         fill();
     }
 
     private void fill() {
         while (column.getChildCount() > fixedChildren) column.removeViewAt(fixedChildren);
         Channels chs = Channels.get(this);
-        List<Item> hidden = chs == null ? java.util.Collections.emptyList() : chs.hiddenItems();
+        List<Item> hidden = new java.util.ArrayList<>();
+        // Those the parental code guards are left out while it is asked for, their names included.
+        if (chs != null) for (Item i : chs.hiddenItems()) if (!Access.of(this).guarded(i)) hidden.add(i);
         if (hidden.isEmpty()) {
             Rows.Row none = Rows.add(column, R.drawable.ic_check_circle, R.string.settings_hidden_none)
                     .sub(R.string.hidden_empty_sub);

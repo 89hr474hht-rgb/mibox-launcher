@@ -11,7 +11,7 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 
 /**
- * How TV's channels are put on shelves for the screen: Favoris, Récentes, Chaînes TNT (the French channels 1 to 27,
+ * How TV's channels are put on shelves for the screen: Favoris, Récentes, Chaînes TNT (the French channels 1 to 26,
  * by their number), then one shelf per theme for the home country (Généralistes, Info, Sport…), then one per other
  * country. Presentation only: the panel's channels, ids,
  * names and groups are read, never changed, and the panel's own groups stay available as they are.
@@ -206,7 +206,7 @@ final class TvShelves {
 
     /**
      * A channel's theme: its group's; a group that says nothing leaves it to the channel's own name; a channel with
-     * a French TNT number is a Généraliste when nothing else is said.
+     * a French TNT number, or one that left the TNT, is a Généraliste when nothing else is said.
      */
     static Smart.Theme theme(Item i, Input in, Map<String, Smart.Theme> cache) {
         String group = i.categoryId == null ? "" : i.categoryId;
@@ -218,7 +218,7 @@ final class TvShelves {
         if (t != Smart.Theme.OTHER) return t;
         Smart.Theme own = Smart.theme(i.title);
         if (own != Smart.Theme.OTHER) return own;
-        return Smart.tntFolded(i.key) > 0 ? Smart.Theme.GENERAL : Smart.Theme.OTHER;
+        return Smart.general(i.key) ? Smart.Theme.GENERAL : Smart.Theme.OTHER;
     }
 
     /** Countries close to home come first among the other countries. */

@@ -20,6 +20,7 @@ public final class GroupsActivity extends Activity {
 
     private Xtream.Section section;
     private RecyclerView list;
+    private int shownGroups = -1;
     private final Adapter adapter = new Adapter();
     private List<Xtream.Category> cats = new ArrayList<>();
 
@@ -37,6 +38,14 @@ public final class GroupsActivity extends Activity {
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
         list.setItemAnimator(null);
+    }
+
+    /** The groups, listed again when what may be shown changed while the screen was away. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (shownGroups == Groups.version()) return;
+        shownGroups = Groups.version();
         Account a = AccountStore.load(this);
         Library lib = Library.of(section);
         lib.load(a == null ? null : new Xtream(a), () -> {
@@ -48,6 +57,7 @@ public final class GroupsActivity extends Activity {
 
     /** Lists the groups again, keeping the focus on position. */
     private void show(int position) {
+        shownGroups = Groups.version();
         Groups g = Groups.get(this);
         adapter.set(g == null ? cats : g.ordered(section, cats, true));
         list.post(() -> {
@@ -105,7 +115,7 @@ public final class GroupsActivity extends Activity {
             Groups g = Groups.get(GroupsActivity.this);
             name.setText(g == null ? Groups.panelName(section, c) : g.name(section, c));
             Library lib = Library.of(section);
-            List<Item> l = lib.items(c.id);
+            List<Item> l = lib.items(c.id);   // only counted
             String count = l == null ? "" : getResources().getQuantityString(section == Xtream.Section.LIVE
                     ? R.plurals.count_channels : R.plurals.count_titles, l.size(), l.size());
             boolean renamed = g != null && g.renamed(section, c.id);

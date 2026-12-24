@@ -28,6 +28,8 @@ final class Players {
 
     @OptIn(markerClass = UnstableApi.class)
     static ExoPlayer build(Context c) {
+        // Media3 writes what fails, address included, to the system's log: the address holds the account.
+        androidx.media3.common.util.Log.setLogLevel(androidx.media3.common.util.Log.LOG_LEVEL_OFF);
         HttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(Http.USER_AGENT)
                 // Panels redirect streams to another host, often to another scheme. Media3 allows a change of scheme
