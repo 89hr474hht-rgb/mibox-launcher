@@ -594,6 +594,23 @@ LaunchOS), 21 ms (catégories TV), 9 ms (sélecteurs et interrupteurs TV), 8 ms 
 | T10-08 | Actualiser les listes | 12 h ou 24 h | Les listes ne se rechargent qu'après ce délai | MANUEL | Non testé (délai trop long pour l'émulateur) |
 | T10-09 | Réglages conservés | Mise à jour 0.9.0 → 0.10.0 sur la box | Tous les choix d'avant gardés | MANUEL | Validation manuelle nécessaire |
 
+### LaunchOS TV, prochaine version (non publiée) : à faire sur la box
+
+Préparé le 24/12/2026. Rien n'est installé sur la box.
+
+| ID | Test | Étapes | Attendu | Type | Statut |
+|---|---|---|---|---|---|
+| L1-01 | Mise à jour par-dessus 0.14.1 | Installer la nouvelle version sur l'ancienne | Compte, favoris, historique, groupes, réglages et code parental gardés | MANUEL | Non testé |
+| L1-02 | Contenus adultes, code verrouillé | Parcourir Accueil, TV, Films, Séries, Recherche, Guide, Groupes, Chaînes masquées | Aucun titre ni groupe pour adultes | MANUEL | Non testé |
+| L1-03 | Démarrage sur Dernière chaîne, code verrouillé | Regarder une chaîne protégée, quitter, rouvrir | La dernière chaîne permise démarre, pas la chaîne protégée | MANUEL | Non testé |
+| L1-04 | Verrou en quittant l'appli | Donner le code, ouvrir une fiche protégée, Home, revenir | Le code est redemandé avant d'afficher la fiche | MANUEL | Non testé |
+| L1-05 | Cinq codes faux | Taper cinq codes faux | Attente d'une minute, puis nouvel essai possible | MANUEL | Non testé |
+| L1-06 | Compte enregistré | Réglages › Compte | Ni identifiant ni mot de passe affichés ; Se connecter fonctionne avec les champs vides | MANUEL | Non testé |
+| L1-07 | Numéros TNT | TV › Chaînes TNT | 1 TF1 à 26 Paris Première, pour les chaînes que propose le fournisseur ; aucune chaîne étrangère mal numérotée | MANUEL | Non testé |
+| L1-08 | Ordre du zapping | Lancer une chaîne depuis Accueil, Recherche et Guide, puis Haut et Bas | Même ordre que la liste TV, sans doublon | MANUEL | Non testé |
+| L1-09 | Coupure du flux | Débrancher le réseau 10 s pendant une chaîne | « Nouvelle tentative… », puis reprise ou message clair | MANUEL | Non testé |
+| L1-10 | Actualiser avec le vrai catalogue | Réglages › Données › Tout actualiser | Les listes restent affichées, puis sont remplacées ; pas de ralentissement ni de plantage | MANUEL | Non testé |
+
 ## D. Applications
 
 La liste est à ajuster après l'audit, selon les applications réellement installées et celles que vous utilisez.

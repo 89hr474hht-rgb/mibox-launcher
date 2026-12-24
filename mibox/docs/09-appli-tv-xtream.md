@@ -62,8 +62,24 @@ Même logique que LaunchOS, avec le même code adapté :
 | Dans les journaux Android | Rien de l'appli : elle n'écrit aucun journal, et la version publiée retire aussi ceux du moteur vidéo. |
 | Moi | Je ne lis pas les journaux ni les écrans de cette appli sur la box, comme pour le reste de ce que vous regardez. |
 
+Depuis la prochaine version (non publiée) : une fois enregistrés, l'identifiant et le mot de passe ne sont plus jamais
+affichés, ne partent que vers le serveur pour lequel ils ont été enregistrés, et ne passent plus d'un écran à l'autre.
+
 Une limite qu'aucune appli ne peut lever : le protocole Xtream met l'identifiant et le mot de passe dans chaque
 adresse de flux, souvent en `http` non chiffré. Ton fournisseur et ton réseau les voient.
+
+## Mise à jour et retour arrière
+
+- **Mettre à jour** garde tout : compte, favoris, historique, groupes, réglages, code parental. Les nouvelles données
+  s'ajoutent à côté des anciennes, rien n'est converti ni effacé.
+- **Effet visible une seule fois**, si un code parental est défini : les films et séries de Reprendre d'avant la mise à
+  jour n'ont pas de groupe connu. Ils restent cachés le temps que les listes soient lues (quelques secondes), puis
+  reviennent.
+- **Revenir en arrière** : Android refuse d'installer une version plus ancienne par-dessus une plus récente. Deux voies :
+  1. publier l'ancien code sous un numéro plus élevé (recommandé : rien n'est perdu, l'ancienne version ignore les
+     données ajoutées) ;
+  2. désinstaller puis réinstaller l'ancien APK : le compte, les favoris, l'historique et les réglages sont **effacés**,
+     sans sauvegarde possible.
 
 ## Comment c'est construit
 

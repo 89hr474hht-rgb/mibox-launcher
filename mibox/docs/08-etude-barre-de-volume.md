@@ -10,6 +10,9 @@ quelques lignes filtrées de `dumpsys audio` et `dumpsys hdmi_control`. Le code 
 Cette étude fait suite au premier essai décrit dans `mibox/docs/06-barre-de-volume.md`, sur la branche
 `volume-hud`. Cet essai interceptait les touches de volume, et Android TV ne le permet pas.
 
+> **Constat du propriétaire (24/12/2026)** : avec la JBL active, **aucune barre Android n'apparaît** sur Volume +. Le cas
+> « JBL » ci-dessous supposait le contraire : il n'y a rien à recouvrir, la barre LaunchOS serait la seule à l'écran.
+
 ## En bref
 
 Il y a deux barres différentes selon d'où sort le son.
