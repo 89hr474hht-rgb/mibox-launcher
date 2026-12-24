@@ -14,6 +14,6 @@ public final class OledDream extends DreamService {
         setInteractive(false);
         setFullscreen(true);
         setScreenBright(false);
-        setContentView(new OledClockView(this));
+        setContentView(new AmbientView(this));
     }
 }

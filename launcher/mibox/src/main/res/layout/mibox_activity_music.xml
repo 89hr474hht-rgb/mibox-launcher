@@ -108,6 +108,7 @@
                         android:id="@+id/music_empty"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:breakStrategy="balanced"
                         android:lineSpacingMultiplier="1.25"
                         android:textColor="@color/lo_text_2"
                         android:textSize="@dimen/lo_text_body" />
@@ -443,6 +444,7 @@
             android:layout_marginStart="12dp"
             android:layout_marginTop="10dp"
             android:layout_marginEnd="12dp"
+            android:breakStrategy="balanced"
             android:lineSpacingMultiplier="1.2"
             android:text="@string/mibox_music_opt_hint"
             android:textColor="@color/lo_text_3"

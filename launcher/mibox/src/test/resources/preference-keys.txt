@@ -11,6 +11,7 @@ boot
 bubble
 cancelled
 changed
+cinema_mode
 clock_format
 collection
 collection_name
@@ -26,10 +27,12 @@ com.google.android.youtube.tv
 com.mitv.tvhome.mitvplus
 com.netflix.ninja
 config.json
+crashes
 dock_opacity
 end
 failed
 favorites
+favorites_v
 glass
 guard
 history
@@ -42,6 +45,7 @@ last_check
 last_error
 last_opened
 launcher_settings
+launchos-sauvegarde.json
 live_tv_boot
 lyrics_offset
 lyrics_size
@@ -54,6 +58,7 @@ mibox_remote_keys
 mibox_sleep_timer
 mibox_splash
 mibox_updates
+migrated
 night
 none
 off_in_standby
@@ -78,6 +83,7 @@ theme_signature
 title
 unknown
 uri
+vision
 wallpaper.jpg
 wallpaper_choice
 wallpaper_rotation

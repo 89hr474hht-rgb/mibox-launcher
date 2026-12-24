@@ -109,7 +109,16 @@
                 <TextView style="@style/MiboxSetPaneTitle" android:text="@string/mibox_set_section_home" />
                 <TextView style="@style/MiboxSetPaneHint" android:text="@string/mibox_set_hint_home" />
 
-                <TextView style="@style/MiboxSetSectionFirst" android:text="@string/mibox_set_group_layout" />
+                <!-- The way back to the Vision settings, first so it is under the remote at once (MiboxInit). -->
+                <LinearLayout style="@style/MiboxSetGroup">
+                    <TextView
+                        android:id="@+id/miboxVisionChoice"
+                        style="@style/MiboxSetRow"
+                        android:drawableStart="@drawable/mibox_tile_eye"
+                        android:text="@string/mibox_vision_row" />
+                </LinearLayout>
+
+                <TextView style="@style/MiboxSetSection" android:text="@string/mibox_set_group_layout" />
                 <!-- The layout's three choices, and next to them a live picture of the home screen that follows the
                      focus (HomePreview, wired by SettingsPanes). -->
                 <LinearLayout

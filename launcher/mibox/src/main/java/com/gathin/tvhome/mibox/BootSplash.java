@@ -26,14 +26,14 @@ import com.gathin.launchos.design.Motion;
 
 /**
  * LaunchOS's start-up screen: once per boot, the first time the home screen comes up after the box starts (never when
- * coming back to Home). On true black, rings of light leave the centre once (WaveView) while "LaunchOS" comes in, in
- * the middle, in a calm serif (a subset of Newsreader, see FONT-LICENSE-WORDMARK-OFL.txt). The wave takes about
- * {@link #MIN_MS} on a 16:9 screen; the screen then fades away while the home screen settles into place. It is its
- * own full-screen window, so the remote's keys do nothing until it is gone, and any key ends it. With Android's
- * animations off, one still frame of the wave and the name are shown for the same time.
+ * coming back to Home). On true black, a line of light goes through a lens (OpeningView) while "LaunchOS" comes in
+ * under it, in a calm serif (a subset of Newsreader, see FONT-LICENSE-WORDMARK-OFL.txt), with the opening's sound
+ * when it is on. It takes {@link #MIN_MS}; the screen then fades away while the home screen settles into place. It is
+ * its own full-screen window, so the remote's keys do nothing until it is gone, and any key ends it. With Android's
+ * animations off, the finished mark and the name are shown for the same time.
  */
 final class BootSplash extends Dialog {
-    static final long MIN_MS = 3200;
+    static final long MIN_MS = OpeningView.LENGTH_MS;
     private static final String PREFS = "mibox_splash", KEY_BOOT = "boot";
     /** A first run of this version long after the box started (an update, say) is not a boot. */
     private static final long LATE_START_MS = 10 * 60_000L;
@@ -47,7 +47,8 @@ final class BootSplash extends Dialog {
     private final boolean still;
     private long start;
     private boolean begun, leaving;
-    private WaveView wave;
+    private OpeningView opening;
+    private android.media.MediaPlayer sound;
     private TextView title;
     private ValueAnimator clock;
     private Runnable onGone;
@@ -110,19 +111,21 @@ final class BootSplash extends Dialog {
         float dp = c.getResources().getDisplayMetrics().density;
 
         FrameLayout root = new FrameLayout(c);
-        wave = new WaveView(c, still);
-        root.addView(wave, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        opening = new OpeningView(c);
+        root.addView(opening, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         title = new TextView(c);
         title.setText(R.string.mibox_splash_name);
         title.setTextColor(Monogram.CREAM);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 64);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 56);
         title.setTypeface(wordmark(c));
         title.setIncludeFontPadding(false);
-        // A soft shade under the letters keeps them clear while the rings pass behind.
+        // A soft shade under the letters keeps them clear of the line of light.
         title.setShadowLayer(28 * dp, 0, 0, 0xCC000000);
-        root.addView(title, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        under.topMargin = Math.round(c.getResources().getDisplayMetrics().heightPixels * 0.64f);
+        root.addView(title, under);
         setContentView(root);
 
         Window w = getWindow();
@@ -135,7 +138,8 @@ final class BootSplash extends Dialog {
         setCancelable(false);
 
         if (still) {
-            wave.start();
+            if (Vision.on(home, Vision.START_SOUND)) sound = sound(home);
+            opening.at(1);
             home.getWindow().getDecorView().postDelayed(this::leave, MIN_MS);
             return;
         }
@@ -155,7 +159,7 @@ final class BootSplash extends Dialog {
         if (begun || leaving || still || !isShowing()) return;
         begun = true;
         start = SystemClock.uptimeMillis();
-        wave.start();
+        if (Vision.on(home, Vision.START_SOUND)) sound = sound(home);
         clock = ValueAnimator.ofFloat(0f, 1f);
         clock.setDuration(MIN_MS);
         clock.setInterpolator(null);
@@ -172,8 +176,9 @@ final class BootSplash extends Dialog {
     /** One frame of the timeline, t ms after the start. */
     private void tick(long t) {
         float dp = getContext().getResources().getDisplayMetrics().density;
-        // 0.3 to 1.4 s: the name comes in while the first rings pass behind it, its letters drawing together.
-        float s = EASE.getInterpolation(clamp((t - 300) / 1100f));
+        opening.at(Math.min(1f, (float) t / MIN_MS));
+        // The name comes in once the light has been through the lens, its letters drawing together.
+        float s = EASE.getInterpolation(clamp((t - 1500) / 900f));
         title.setAlpha(s);
         title.setLetterSpacing(0.04f + 0.14f * (1 - s));
         title.setTranslationY(10 * dp * (1 - s));
@@ -211,7 +216,8 @@ final class BootSplash extends Dialog {
 
     @Override
     public void dismiss() {
-        if (wave != null) wave.stop();
+        soften(sound);
+        sound = null;
         super.dismiss();
         if (showing == this) showing = null;
         Runnable r = onGone;
@@ -225,6 +231,58 @@ final class BootSplash extends Dialog {
         // Keys do nothing else while it shows; any key lets the home screen through at once.
         if (event.getAction() == KeyEvent.ACTION_UP) leave();
         return true;
+    }
+
+    // ---- the opening's sound ----
+
+    /** Plays the opening's sound at the chosen level; null at night, or when Android will not. */
+    static android.media.MediaPlayer sound(Context c) {
+        if (Vision.night(Vision.hour(), 22, 7)) return null;
+        try {
+            android.media.MediaPlayer m = new android.media.MediaPlayer();
+            m.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            try (android.content.res.AssetFileDescriptor f = c.getResources().openRawResourceFd(R.raw.vision_opening)) {
+                m.setDataSource(f);
+            }
+            float v = Vision.number(c, Vision.START_VOLUME) / 100f;
+            m.setVolume(v, v);
+            m.setOnPreparedListener(android.media.MediaPlayer::start);
+            m.setOnCompletionListener(android.media.MediaPlayer::release);
+            m.prepareAsync();
+            return m;
+        } catch (java.io.IOException | RuntimeException e) {
+            Logs.failed("BootSplash.sound", e);
+            return null;
+        }
+    }
+
+    /** The opening without its picture: only the sound, for whoever turned the animation off. */
+    static void soundOnly(Activity home) {
+        shownThisProcess = true;
+        if (Vision.on(home, Vision.START_SOUND)) sound(home);
+    }
+
+    /** Skipped before its end, the sound leaves in a third of a second rather than being cut. */
+    private static void soften(android.media.MediaPlayer m) {
+        if (m == null) return;
+        try {
+            if (!m.isPlaying()) return;
+        } catch (IllegalStateException e) {
+            return;   // finished and released
+        }
+        if (m.getCurrentPosition() > MIN_MS - 200) return;   // played to its end: the tail rings on over the home
+        ValueAnimator a = ValueAnimator.ofFloat(1f, 0f).setDuration(320);
+        a.addUpdateListener(x -> {
+            float v = (float) x.getAnimatedValue();
+            try {
+                m.setVolume(v * 0.5f, v * 0.5f);
+                if (v == 0f) m.release();
+            } catch (IllegalStateException ignored) {
+                a.cancel();   // it ended on its own meanwhile
+            }
+        });
+        a.start();
     }
 
     private static float clamp(float v) {

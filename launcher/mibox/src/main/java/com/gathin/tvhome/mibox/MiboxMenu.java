@@ -44,6 +44,7 @@ final class MiboxMenu {
     private final float density;
     /** Which row had the focus before clearRows(), so a list rebuilt while open keeps the remote's place. */
     private int keptFocus = -1;
+    private boolean above, edged;
 
     @SuppressLint("InflateParams") // a PopupWindow's content has no parent to inflate into
     MiboxMenu(Activity home, View anchor, int title) {
@@ -116,6 +117,18 @@ final class MiboxMenu {
         actions.addView(row);
     }
 
+    /** The Vision home's look: the app's name as the title, and the coloured edge rather than the white line. */
+    void edged(CharSequence name) {
+        edged = true;
+        ((TextView) panel.findViewById(R.id.mibox_bt_title)).setText(name);
+        state.setVisibility(View.GONE);
+    }
+
+    /** Opens over its anchor rather than under it. */
+    void above() {
+        above = true;
+    }
+
     boolean isShowing() {
         return popup.isShowing();
     }
@@ -130,7 +143,15 @@ final class MiboxMenu {
         lines();
         panel.setAlpha(0f);
         panel.setTranslationY(-8 * density);
-        popup.showAsDropDown(anchor, 0, Math.round(10 * density), Gravity.END);
+        if (above) {
+            // A card at the bottom of the screen has no room under it: the menu stands on top of it instead.
+            panel.measure(View.MeasureSpec.makeMeasureSpec(Math.round(WIDTH_DP * density), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+            int[] at = new int[2];
+            anchor.getLocationInWindow(at);
+            popup.showAtLocation(anchor, Gravity.TOP | Gravity.START, at[0], Math.max(0, at[1] - panel.getMeasuredHeight() - Math.round(8 * density)));
+        } else {
+            popup.showAsDropDown(anchor, 0, Math.round(10 * density), Gravity.END);
+        }
         panel.animate().alpha(1f).translationY(0f).setDuration(Motion.on() ? Motion.MEDIUM : 0)
                 .setInterpolator(Motion.ENTER).start();
         View first = null;
@@ -174,6 +195,11 @@ final class MiboxMenu {
         TextView st = row.findViewById(R.id.mibox_bt_status);
         st.setText(value);
         if (body != null) st.setTypeface(body);
+        if (edged) {
+            row.setBackground(Row.ground(home, 12));
+            row.setForeground(Edge.onFocus(home, 12));
+            title.setTextColor(Vision.IVORY);
+        }
         row.findViewById(R.id.mibox_bt_dot).setVisibility(good ? View.VISIBLE : View.GONE);
         return row;
     }

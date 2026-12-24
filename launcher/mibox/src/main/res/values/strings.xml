@@ -243,4 +243,7 @@
     <string name="mibox_set_bluetooth">Bluetooth</string>
     <!-- The name on the start-up screen, in the wordmark font: the same in every language. -->
     <string name="mibox_splash_name" translatable="false">LaunchOS</string>
+    <string name="mibox_vision_app">App</string>
+    <string name="mibox_now_service">LaunchOS: now playing</string>
+    <string name="mibox_vision_row">LaunchOS Vision</string>
 </resources>

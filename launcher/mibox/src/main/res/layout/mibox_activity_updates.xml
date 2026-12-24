@@ -59,6 +59,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
+                android:breakStrategy="balanced"
                 android:lineSpacingExtra="3dp"
                 android:textColor="@color/lo_text_3"
                 android:textSize="@dimen/lo_text_small" />
@@ -165,6 +166,7 @@
                         android:layout_marginTop="10dp"
                         android:background="@drawable/mibox_text_focus_bg"
                         android:focusable="true"
+                        android:breakStrategy="balanced"
                         android:lineSpacingExtra="5dp"
                         android:padding="8dp"
                         android:textColor="@color/lo_text" />
@@ -204,6 +206,7 @@
                     <TextView
                         style="@style/MiboxText"
                         android:layout_marginTop="8dp"
+                        android:breakStrategy="balanced"
                         android:lineSpacingExtra="4dp"
                         android:text="@string/mibox_about_text" />
                 </LinearLayout>
@@ -221,6 +224,7 @@
                         android:layout_marginTop="6dp"
                         android:background="@drawable/mibox_text_focus_bg"
                         android:focusable="true"
+                        android:breakStrategy="balanced"
                         android:lineSpacingExtra="6dp"
                         android:padding="8dp" />
                 </LinearLayout>

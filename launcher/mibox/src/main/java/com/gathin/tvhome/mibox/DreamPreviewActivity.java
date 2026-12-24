@@ -11,7 +11,7 @@ public final class DreamPreviewActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        setContentView(new OledClockView(this));
+        setContentView(new AmbientView(this));
     }
 
     @Override

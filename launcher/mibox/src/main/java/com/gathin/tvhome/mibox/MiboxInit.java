@@ -34,6 +34,9 @@ public final class MiboxInit extends ContentProvider {
     public boolean onCreate() {
         Application app = (Application) getContext().getApplicationContext();
         french(app.getResources());
+        SafetyNet.start(app);
+        Backup.migrate(app);
+        SleepWarningActivity.restoreVolume(app);
         app.registerActivityLifecycleCallbacks(new Callbacks());
         UpdateScheduler.schedule(app);
         UpdateScheduler.checkSoon(app);
@@ -76,6 +79,7 @@ public final class MiboxInit extends ContentProvider {
     }
 
     private static final Map<Activity, HomeExtras> EXTRAS = new WeakHashMap<>();
+    private static final Map<Activity, VisionHome> VISIONS = new WeakHashMap<>();
 
     private static final class Callbacks implements Application.ActivityLifecycleCallbacks {
         @Override
@@ -87,12 +91,7 @@ public final class MiboxInit extends ContentProvider {
             String name = activity.getClass().getName();
             if (HOME.equals(name)) {
                 resumedHome = new WeakReference<>(activity);
-                HomeExtras extras = EXTRAS.get(activity);
-                if (extras == null) {
-                    extras = HomeExtras.attach(activity);
-                    EXTRAS.put(activity, extras);
-                }
-                extras.resume();
+                home(activity);
                 // The Mi Box S Netflix key's stand-in follows Netflix being disabled or back (NetflixKeyActivity).
                 NetflixKeyActivity.sync(activity);
                 // After the home screen has drawn, so the prompt never delays the first frame.
@@ -108,6 +107,8 @@ public final class MiboxInit extends ContentProvider {
             if (SETTINGS.equals(activity.getClass().getName())) SettingsPanes.paused(activity);
             HomeExtras extras = EXTRAS.get(activity);
             if (extras != null) extras.pause();
+            VisionHome vision = VISIONS.get(activity);
+            if (vision != null) vision.pause();
             if (resumedHome.get() == activity) {
                 resumedHome = new WeakReference<>(null);
                 dismissPrompt();
@@ -119,6 +120,8 @@ public final class MiboxInit extends ContentProvider {
             BootSplash.dismissFor(activity);
             HomeExtras extras = EXTRAS.remove(activity);
             if (extras != null) extras.destroy();
+            VisionHome vision = VISIONS.remove(activity);
+            if (vision != null) vision.destroy();
             UpdatePrompt p = prompt.get();
             if (p != null && p.owner() == activity) dismissPrompt();
         }
@@ -136,9 +139,41 @@ public final class MiboxInit extends ContentProvider {
             // LaunchOS's start-up screen, on the first home screen of a boot only. Shown as the home screen is
             // created, before its first frame, so the home screen never flashes up before it.
             if (HOME.equals(activity.getClass().getName()) && BootSplash.firstHomeOfBoot(activity)) {
-                BootSplash.show(activity, MiboxInit::promptIfHomeVisible);
+                if (Vision.on(activity, Vision.START_ANIM)) BootSplash.show(activity, MiboxInit::promptIfHomeVisible);
+                else BootSplash.soundOnly(activity);
             }
             windowMotion(activity);
+        }
+
+        /** Vision's home over the classic one, or the classic home with its extras; the settings may have changed it. */
+        private void home(Activity activity) {
+            VisionHome vision = VISIONS.get(activity);
+            HomeExtras extras = EXTRAS.get(activity);
+            boolean wanted = Vision.home(activity);
+            if (extras != null && wanted || vision != null && !wanted) {
+                activity.recreate();   // the other home starts from a clean screen
+                return;
+            }
+            if (wanted) {
+                if (vision != null && vision.stale()) {
+                    vision.destroy();
+                    ((ViewGroup) vision.getParent()).removeView(vision);
+                    vision = null;
+                }
+                if (vision == null) {
+                    vision = VisionHome.attach(activity);
+                    VISIONS.put(activity, vision);
+                }
+                if (vision != null) {
+                    vision.resume();
+                    return;
+                }
+            }
+            if (extras == null) {
+                extras = HomeExtras.attach(activity);
+                EXTRAS.put(activity, extras);
+            }
+            extras.resume();
         }
 
         /**
@@ -149,9 +184,11 @@ public final class MiboxInit extends ContentProvider {
         private void windowMotion(Activity activity) {
             String name = activity.getClass().getName();
             int style = 0;
-            if (SETTINGS.equals(name) || activity instanceof MusicActivity || activity instanceof DreamPreviewActivity) {
+            if (SETTINGS.equals(name) || activity instanceof MusicActivity || activity instanceof DreamPreviewActivity
+                    || activity instanceof VisionSettingsActivity) {
                 style = R.style.LoWindowPage;
-            } else if (activity instanceof UpdatesActivity || activity instanceof RemoteKeysActivity) {
+            } else if (activity instanceof UpdatesActivity || activity instanceof RemoteKeysActivity
+                    || activity instanceof ScenesActivity || activity instanceof VisionSearchActivity) {
                 style = R.style.LoWindowSub;
             }
             if (style != 0) activity.getWindow().setWindowAnimations(style);
@@ -191,6 +228,9 @@ public final class MiboxInit extends ContentProvider {
             if (sub instanceof TextView) {
                 ((TextView) sub).setText(activity.getString(R.string.mibox_set_subtitle, BuildConfig.MIBOX_VERSION));
             }
+            int visionId = UpstreamViews.id(activity, "miboxVisionChoice");
+            View vision = visionId == 0 ? null : activity.findViewById(visionId);
+            if (vision != null) vision.setOnClickListener(v -> activity.startActivity(new Intent(activity, VisionSettingsActivity.class)));
             SettingsPanes.attach(activity);
             return;
         }

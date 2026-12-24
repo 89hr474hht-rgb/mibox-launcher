@@ -1,0 +1,210 @@
+package com.gathin.tvhome.mibox;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.PixelFormat;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.SoundPool;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.WindowManager;
+
+/**
+ * Shows LaunchOS's volume bar over whatever is on screen when the media volume changes, and says which speaker it is
+ * for. It lives in the remote-keys accessibility service, the only kind of window Android lets over every app without
+ * another permission; it takes no key and no focus, and goes away with the service in front of the apps that refuse
+ * accessibility (A11yPause: SFR TV). It also holds the night cap. Nothing runs while the volume stays put.
+ */
+final class VolumeBar {
+    private static final String VOLUME = "android.media.VOLUME_CHANGED_ACTION", MUTE = "android.media.STREAM_MUTE_CHANGED_ACTION",
+            STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE";
+    /** The cap gives way after this many presses against it, each within this time of the last. */
+    private static final int INSIST = 3;
+    private static final long INSIST_MS = 3000;
+    /** The sleep timer's fade moves the volume itself: no bar, no cap meanwhile. */
+    static boolean quiet;
+
+    private final Context c;
+    private final AudioManager am;
+    private final WindowManager wm;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private BarView view;
+    private boolean leaving;
+    private int lastLevel = -1;
+    private boolean lastMute;
+    private String lastOut;
+    private int against;
+    private long againstAt, freeUntil;
+    private SoundPool pool;
+    private int tick;
+
+    private final BroadcastReceiver heard = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context x, Intent i) {
+            if (i.getIntExtra(STREAM, -1) == AudioManager.STREAM_MUSIC) changed();
+        }
+    };
+    private final Runnable hide = this::hide;
+
+    VolumeBar(Context service) {
+        c = service;
+        am = c.getSystemService(AudioManager.class);
+        wm = c.getSystemService(WindowManager.class);
+    }
+
+    void start() {
+        IntentFilter f = new IntentFilter(VOLUME);
+        f.addAction(MUTE);
+        c.registerReceiver(heard, f);
+        lastLevel = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        lastMute = am.isStreamMute(AudioManager.STREAM_MUSIC);
+        lastOut = AudioOut.read(c).name;
+    }
+
+    void stop() {
+        try {
+            c.unregisterReceiver(heard);
+        } catch (IllegalArgumentException ignored) {
+            // Never started.
+        }
+        main.removeCallbacksAndMessages(null);
+        remove();
+        if (pool != null) pool.release();
+        pool = null;
+    }
+
+    private void changed() {
+        if (quiet) return;
+        int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), v = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        boolean mute = am.isStreamMute(AudioManager.STREAM_MUSIC);
+        String out = AudioOut.read(c).name;
+        // Changing speaker changes the volume too, as each has its own: that is not somebody pressing the key.
+        boolean moved = !out.equals(lastOut);
+        lastOut = out;
+        if (v == lastLevel && mute == lastMute && !moved) return;
+        boolean up = v > lastLevel;
+        lastLevel = v;
+        lastMute = mute;
+        boolean capped = false;
+        if (up && !moved) {
+            int cap = cap(max);
+            if (cap >= 0 && v > cap) {
+                capped = true;
+                lastLevel = cap;
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, cap, 0);
+                v = cap;
+            }
+        }
+        if (!Vision.on(c, Vision.BAR)) return;
+        show((float) v / max, mute, AudioOut.read(c), capped);
+        if (!mute && Vision.on(c, Vision.BAR_TICK)) tick();
+    }
+
+    /** The highest level allowed now, or -1. */
+    private int cap(int max) {
+        if (!Vision.on(c, Vision.NIGHT) || !Vision.night(Vision.hour(), Vision.number(c, Vision.NIGHT_FROM), Vision.number(c, Vision.NIGHT_TO))) return -1;
+        long now = System.currentTimeMillis();
+        if (now < freeUntil) return -1;
+        long up = SystemClock.elapsedRealtime();
+        against = up - againstAt < INSIST_MS ? against + 1 : 1;
+        againstAt = up;
+        if (against >= INSIST) {
+            java.util.Calendar end = java.util.Calendar.getInstance();
+            int to = Vision.number(c, Vision.NIGHT_TO);
+            if (end.get(java.util.Calendar.HOUR_OF_DAY) >= to) end.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            end.set(java.util.Calendar.HOUR_OF_DAY, to);
+            end.set(java.util.Calendar.MINUTE, 0);
+            freeUntil = end.getTimeInMillis();
+            return -1;
+        }
+        return Math.max(1, max * Vision.number(c, Vision.NIGHT_LEVEL) / 100);
+    }
+
+    private void show(float level, boolean mute, AudioOut out, boolean capped) {
+        main.removeCallbacks(hide);
+        boolean first = view == null;
+        BarView.Look look = new BarView.Look(c, Vision.get(c, Vision.BAR_STYLE));
+        if (first) {
+            view = new BarView(c);
+            view.look(look);
+            view.animated(Vision.moves(c));
+            try {
+                wm.addView(view, place(look));
+            } catch (RuntimeException e) {
+                Logs.failed("VolumeBar.show", e);   // the service is going away: Android's own bar is still there
+                view = null;
+                return;
+            }
+        }
+        view.level(level, mute, out.bluetooth ? out.name : "", capped, first);
+        if (first || leaving) view.enter();
+        leaving = false;
+        main.postDelayed(hide, Vision.number(c, Vision.BAR_TIME));
+    }
+
+    private WindowManager.LayoutParams place(BarView.Look l) {
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
+        p.gravity = gravity(l.place);
+        p.x = Vision.px(c, p.gravity == (Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL) ? 0 : 20);
+        p.y = Vision.px(c, (p.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.CENTER_VERTICAL ? 0 : 20);
+        p.setTitle("LaunchOS volume");
+        return p;
+    }
+
+    static int gravity(String place) {
+        switch (place) {
+            case "gauche":
+                return Gravity.START | Gravity.CENTER_VERTICAL;
+            case "hautdroite":
+                return Gravity.END | Gravity.TOP;
+            case "hautgauche":
+                return Gravity.START | Gravity.TOP;
+            case "bas":
+                return Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            default:
+                return Gravity.END | Gravity.CENTER_VERTICAL;
+        }
+    }
+
+    private void hide() {
+        if (view == null || leaving) return;
+        leaving = true;
+        view.leave(() -> {
+            if (leaving) remove();
+        });
+    }
+
+    private void remove() {
+        leaving = false;
+        if (view == null) return;
+        try {
+            wm.removeViewImmediate(view);
+        } catch (IllegalArgumentException ignored) {
+            // Already gone with the service's window token.
+        }
+        view = null;
+    }
+
+    private void tick() {
+        // Android's own "navigation sounds" switch rules this one too.
+        if (Settings.System.getInt(c.getContentResolver(), Settings.System.SOUND_EFFECTS_ENABLED, 1) == 0) return;
+        if (pool != null) {
+            pool.play(tick, 0.5f, 0.5f, 1, 0, 1f);
+            return;
+        }
+        pool = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        pool.setOnLoadCompleteListener((s, id, status) -> {
+            if (status == 0) s.play(id, 0.5f, 0.5f, 1, 0, 1f);
+        });
+        tick = pool.load(c, R.raw.vision_tick, 1);
+    }
+}

@@ -21,10 +21,15 @@ public final class RemoteKeysService extends AccessibilityService {
     /** The running service, while Android has it bound; main thread only. */
     private static RemoteKeysService running;
     private int downKey = -1;
+    private VolumeBar volume;
 
     @Override
     protected void onServiceConnected() {
         running = this;
+        if (volume == null) {
+            volume = new VolumeBar(this);
+            volume.start();
+        }
         watchPausedApps();
     }
 
@@ -58,13 +63,24 @@ public final class RemoteKeysService extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         if (running == this) running = null;
+        stopVolume();
         return super.onUnbind(intent);
     }
 
     @Override
     public void onDestroy() {
         if (running == this) running = null;
+        stopVolume();
         super.onDestroy();
+    }
+
+    private void stopVolume() {
+        if (volume != null) volume.stop();
+        volume = null;
+    }
+
+    static boolean on() {
+        return running != null;
     }
 
     /**
@@ -104,6 +120,7 @@ public final class RemoteKeysService extends AccessibilityService {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try {
             startActivity(i);
+            if (i.getComponent() != null) VisionHome.opened(this, i.getComponent().flattenToShortString());
         } catch (ActivityNotFoundException | SecurityException ignored) {
             // Nothing to open.
         }

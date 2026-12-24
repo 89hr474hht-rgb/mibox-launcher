@@ -35,6 +35,11 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
+    <!-- LaunchOS TV's film or episode under way and its search, given only to an app signed with the same key. -->
+    <queries>
+        <package android:name="com.gathin.launchos.tv" />
+    </queries>
+
     <application>
         <!-- Starts with the app process: hooks the home screen and schedules the daily check, so the
              upstream launcher code needs no change. -->
@@ -103,6 +108,33 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- LaunchOS Vision: its settings, the gallery of animated wallpapers and the search. -->
+        <activity
+            android:name=".VisionSettingsActivity"
+            android:exported="false"
+            android:theme="@style/MiboxUpdatesTheme" />
+        <activity
+            android:name=".ScenesActivity"
+            android:exported="false"
+            android:theme="@style/MiboxUpdatesTheme" />
+        <activity
+            android:name=".VisionSearchActivity"
+            android:exported="false"
+            android:theme="@style/MiboxUpdatesTheme"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <!-- What other apps are playing, and how many notifications wait: off until the owner allows it in Android's
+             "notification access". The text of the notifications is never read. -->
+        <service
+            android:name=".NowPlaying"
+            android:exported="true"
+            android:label="@string/mibox_now_service"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- The remote's Netflix, YouTube and Prime Video buttons, and the page that chooses what they open. -->
         <activity
