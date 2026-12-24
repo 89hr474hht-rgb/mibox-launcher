@@ -10,11 +10,19 @@ import android.os.Bundle;
  */
 public final class App extends Application implements Application.ActivityLifecycleCallbacks {
     private int started;
+    /** The screen in front, null when the app is behind another one or closed. Main thread. */
+    @android.annotation.SuppressLint("StaticFieldLeak") // dropped as soon as the screen is paused
+    private static Activity front;
+
+    static Activity front() {
+        return front;
+    }
 
     @Override
     public void onCreate() {
         super.onCreate();
         registerActivityLifecycleCallbacks(this);
+        Library.keepOnDisk(this);
     }
 
     @Override
@@ -37,10 +45,12 @@ public final class App extends Application implements Application.ActivityLifecy
 
     @Override
     public void onActivityResumed(Activity a) {
+        front = a;
     }
 
     @Override
     public void onActivityPaused(Activity a) {
+        if (front == a) front = null;
     }
 
     @Override

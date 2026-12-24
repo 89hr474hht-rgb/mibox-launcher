@@ -1,19 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Over the live player: what is on (full screen), the error panel, and the small window's caption. -->
+<!-- Over the live player: the channel's number at the top right, what is on in one glass panel at the bottom (full
+     screen), the error panel, and the small window's caption. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <TextView
+        android:id="@+id/live_number"
+        style="@style/Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="@dimen/lo_page_x"
+        android:fontFamily="@font/launchos_bold"
+        android:shadowColor="#CC000000"
+        android:shadowRadius="12"
+        android:textSize="56sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/live_name"
+        style="@style/Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="88dp"
+        android:layout_marginEnd="@dimen/lo_page_x"
+        android:shadowColor="#CC000000"
+        android:shadowRadius="10"
+        android:textSize="@dimen/lo_text_heading"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/info"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@drawable/scrim_bottom"
+        android:layout_marginStart="@dimen/lo_page_x"
+        android:layout_marginEnd="@dimen/lo_page_x"
+        android:layout_marginBottom="@dimen/lo_page_y"
+        android:background="@drawable/glass_panel"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="48dp"
-        android:paddingTop="70dp"
-        android:paddingEnd="48dp"
-        android:paddingBottom="36dp"
+        android:paddingStart="24dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="18dp"
         android:visibility="gone">
 
         <FrameLayout
@@ -53,6 +84,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/info_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/badge_live"
@@ -64,15 +96,6 @@
                     android:text="@string/live"
                     android:textColor="@color/lo_on_accent"
                     android:textSize="@dimen/lo_text_label" />
-
-                <TextView
-                    android:id="@+id/info_number"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:fontFamily="@font/launchos_semibold"
-                    android:textColor="@color/lo_text_2"
-                    android:textSize="@dimen/lo_text_small" />
 
                 <TextView
                     android:id="@+id/info_sub"
@@ -113,7 +136,7 @@
 
                 <FrameLayout
                     android:id="@+id/info_track"
-                    android:layout_width="420dp"
+                    android:layout_width="match_parent"
                     android:layout_height="4dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/lo_track">
@@ -171,6 +194,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
+            android:breakStrategy="balanced"
             android:lineSpacingMultiplier="1.2"
             android:textColor="@color/lo_text_2"
             android:textSize="@dimen/lo_text_body" />

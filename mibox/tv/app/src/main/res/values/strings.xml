@@ -2,25 +2,25 @@
 <resources>
     <string name="app_name">LaunchOS TV</string>
     <string name="nav_live">Chaînes</string>
-    <string name="nav_tv">TV</string>
+    <string name="nav_tv">Direct</string>
     <string name="nav_movies">Films</string>
     <string name="nav_series">Séries</string>
     <string name="nav_account">Compte</string>
     <string name="loading">Chargement…</string>
     <string name="empty">Rien dans cette catégorie.</string>
-    <string name="no_account">Aucun compte enregistré.\nOuvre « Compte » pour entrer ton serveur et tes identifiants.</string>
+    <string name="no_account">Aucun compte enregistré.\nOuvre «\u00a0Compte\u00a0» pour entrer ton serveur et tes identifiants.</string>
     <string name="account_title">Compte Xtream</string>
-    <string name="account_hint">Gardé sur cette box, chiffré. Astuce : un lien M3U complet collé dans Serveur remplit aussi l\'identifiant et le mot de passe. Pour un compte à code unique, mets le code en identifiant et laisse le mot de passe vide.</string>
+    <string name="account_hint">Gardé sur cette box, chiffré. Astuce\u00a0: un lien M3U complet collé dans Serveur remplit aussi l’identifiant et le mot de passe. Pour un compte à code unique, mets le code en identifiant et laisse le mot de passe vide.</string>
     <string name="field_server">Serveur (http://adresse:port)</string>
     <string name="field_user">Identifiant</string>
-    <string name="field_saved">Enregistré : laisser vide pour le garder</string>
-    <string name="login_retype">Nouveau serveur : saisissez de nouveau l\'identifiant et le mot de passe.</string>
+    <string name="field_saved">Enregistré\u00a0: laisser vide pour le garder</string>
+    <string name="login_retype">Nouveau serveur\u00a0: saisissez de nouveau l’identifiant et le mot de passe.</string>
     <string name="field_password">Mot de passe (facultatif)</string>
     <string name="remove">Supprimer le compte</string>
     <string name="testing">Connexion au serveur…</string>
-    <string name="missing_fields">Remplis le serveur et l\'identifiant.</string>
-    <string name="login_code_only_refused">Ce fournisseur refuse l\'identifiant seul : ajoute le mot de passe qu\'il t\'a donné.</string>
-    <string name="saved_failed">Impossible d\'enregistrer le compte sur la box (stockage chiffré indisponible).</string>
+    <string name="missing_fields">Remplis le serveur et l’identifiant.</string>
+    <string name="login_code_only_refused">Ce fournisseur refuse l’identifiant seul\u00a0: ajoute le mot de passe qu’il t’a donné.</string>
+    <string name="saved_failed">Impossible d’enregistrer le compte sur la box (stockage chiffré indisponible).</string>
     <string name="removed">Compte supprimé de la box, avec son historique, ses favoris, ses groupes et chaînes modifiés et les images gardées.</string>
     <string name="live">EN DIRECT</string>
     <string name="play_failed">Lecture impossible.</string>
@@ -34,38 +34,38 @@
     <string name="guide_now">%1$s – %2$s · %3$s</string>
     <!-- Retry after a failed load, and the second step of a deletion. -->
     <string name="retry">Réessayer</string>
-    <string name="confirm_delete">Confirmer la suppression ?</string>
+    <string name="confirm_delete">Confirmer la suppression\u202f?</string>
 
     <!-- What went wrong with the provider's server (XtreamException). -->
-    <string name="err_bad_address">L\'adresse du serveur n\'est pas valide. Exemple : http://serveur.exemple:8080</string>
-    <string name="err_unknown_host">Adresse du serveur introuvable. Vérifie l\'adresse et la connexion de la box.</string>
+    <string name="err_bad_address">L’adresse du serveur n’est pas valide. Exemple\u00a0: http://serveur.exemple:8080</string>
+    <string name="err_unknown_host">Adresse du serveur introuvable. Vérifie l’adresse et la connexion de la box.</string>
     <string name="err_timeout">Le serveur ne répond pas. Réessaie dans un moment.</string>
     <string name="err_network">Impossible de joindre le serveur. Vérifie la connexion de la box.</string>
-    <string name="err_refused">Le serveur refuse l\'accès : identifiants refusés, ou trop de connexions en même temps. (code %1$d)</string>
+    <string name="err_refused">Le serveur refuse l’accès\u00a0: identifiants refusés, ou trop de connexions en même temps. (code %1$d)</string>
     <string name="err_server">Le serveur du fournisseur a un problème. Réessaie plus tard. (code %1$d)</string>
-    <string name="err_bad_answer">Le serveur a envoyé une réponse illisible. Ce n\'est peut-être pas un serveur Xtream Codes.</string>
+    <string name="err_bad_answer">Le serveur a envoyé une réponse illisible. Ce n’est peut-être pas un serveur Xtream Codes.</string>
     <string name="err_too_big">Cette liste est trop grande pour la mémoire de la box.</string>
     <string name="err_auth">Identifiant ou mot de passe refusé par le serveur.</string>
-    <string name="err_account_status">Le compte n\'est pas actif (état : %1$s).</string>
-    <string name="err_unknown">Une erreur inattendue s\'est produite. Réessaie.</string>
+    <string name="err_account_status">Le compte n’est pas actif (état\u00a0: %1$s).</string>
+    <string name="err_unknown">Une erreur inattendue s’est produite. Réessaie.</string>
 
     <!-- What went wrong while playing (Players.describe). -->
     <string name="play_err_refused">Le serveur refuse ce flux. Une autre lecture est peut-être en cours sur ce compte. (code %1$d)</string>
-    <string name="play_err_gone">Ce contenu n\'existe plus chez le fournisseur.</string>
-    <string name="play_err_format">Le format de ce flux n\'est pas reconnu.</string>
+    <string name="play_err_gone">Ce contenu n’existe plus chez le fournisseur.</string>
+    <string name="play_err_format">Le format de ce flux n’est pas reconnu.</string>
     <string name="play_err_decoder">La box ne sait pas lire ce format vidéo ou audio.</string>
     <string name="play_err_ended">La chaîne a coupé son flux.</string>
-    <string name="play_err_other">La lecture s\'est arrêtée sur une erreur.</string>
+    <string name="play_err_other">La lecture s’est arrêtée sur une erreur.</string>
 
     <!-- The account once the server accepted it. -->
     <string name="login_ok">Connecté. Compte enregistré sur la box.</string>
-    <string name="login_expires">Abonnement : %1$s</string>
+    <string name="login_expires">Abonnement\u00a0: %1$s</string>
     <string name="login_no_end">sans date de fin</string>
     <plurals name="login_connections">
-        <item quantity="one">Connexions : %1$d en cours sur %2$d autorisée</item>
-        <item quantity="other">Connexions : %1$d en cours sur %2$d autorisées</item>
+        <item quantity="one">Connexions\u00a0: %1$d en cours sur %2$d autorisée</item>
+        <item quantity="other">Connexions\u00a0: %1$d en cours sur %2$d autorisées</item>
     </plurals>
-    <string name="login_formats">Formats du direct : %1$s</string>
+    <string name="login_formats">Formats du direct\u00a0: %1$s</string>
     <string name="login_formats_both">TS et HLS</string>
     <string name="login_formats_hls" translatable="false">HLS</string>
     <string name="login_formats_ts" translatable="false">TS</string>
@@ -96,9 +96,9 @@
     <string name="osd_track_stereo">%1$s · stéréo</string>
 
     <!-- How long ago, how big. -->
-    <string name="ago_now">à l\'instant</string>
-    <string name="ago_minutes">il y a %1$d min</string>
-    <string name="ago_hours">il y a %1$d h</string>
-    <string name="size_kb">%1$d Ko</string>
-    <string name="size_mb">%1$s Mo</string>
+    <string name="ago_now">à l’instant</string>
+    <string name="ago_minutes">il y a %1$d\u00a0min</string>
+    <string name="ago_hours">il y a %1$d\u00a0h</string>
+    <string name="size_kb">%1$d\u00a0Ko</string>
+    <string name="size_mb">%1$s\u00a0Mo</string>
 </resources>

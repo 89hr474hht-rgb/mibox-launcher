@@ -1,19 +1,13 @@
 package com.gathin.launchos.tv;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.media3.common.C;
-import androidx.media3.common.Format;
 import androidx.media3.common.Player;
-import androidx.media3.common.TrackSelectionOverride;
-import androidx.media3.common.TrackSelectionParameters;
-import androidx.media3.common.Tracks;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -39,12 +33,15 @@ final class Osd {
         boolean canPip();
 
         void pip();
+
+        /** The timer's first choice: "Fin du film" or "Fin de l'épisode". */
+        String endLabel();
     }
 
     private final Activity activity;
     private final Host host;
     private final View root, seek, fill, buffered, thumb, track;
-    private final TextView title, sub, clock, position, duration;
+    private final TextView title, sub, clock, ends, position, duration;
     private final ImageView play, next, pip;
     private final SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.FRANCE);
     private Player player;
@@ -78,6 +75,7 @@ final class Osd {
         title = activity.findViewById(R.id.osd_title);
         sub = activity.findViewById(R.id.osd_sub);
         clock = activity.findViewById(R.id.osd_clock);
+        ends = activity.findViewById(R.id.osd_ends);
         position = activity.findViewById(R.id.osd_position);
         duration = activity.findViewById(R.id.osd_duration);
         play = activity.findViewById(R.id.osd_play);
@@ -91,6 +89,7 @@ final class Osd {
         next.setOnClickListener(v -> host.next());
         activity.findViewById(R.id.osd_audio).setOnClickListener(v -> tracks(C.TRACK_TYPE_AUDIO));
         activity.findViewById(R.id.osd_subs).setOnClickListener(v -> tracks(C.TRACK_TYPE_TEXT));
+        activity.findViewById(R.id.osd_sleep).setOnClickListener(v -> sleep());
         pip.setOnClickListener(v -> host.pip());
         pip.setVisibility(host.canPip() ? View.VISIBLE : View.GONE);
         seek.setOnClickListener(v -> toggle());
@@ -246,6 +245,10 @@ final class Osd {
         seek.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
         position.setText(Players.elapsed(p));
         duration.setText(known ? Players.elapsed(d) : "");
+        String until = known ? activity.getString(R.string.osd_ends,
+                hm.format(new Date(System.currentTimeMillis() + Math.max(0, d - p)))) : "";
+        ends.setText(SleepTimer.on() ? SleepTimer.label(activity) : until);
+        ends.setVisibility(ends.length() == 0 ? View.GONE : View.VISIBLE);
         if (!known) return;
         float f = Math.max(0f, Math.min(1f, p / (float) d));
         fill.setScaleX(f);
@@ -253,69 +256,16 @@ final class Osd {
         thumb.setTranslationX(f * Math.max(0, seek.getWidth() - thumb.getWidth()));
     }
 
-    // ---- audio and subtitles ----
+    // ---- audio, subtitles and the timer ----
 
     private void tracks(int type) {
         if (player == null) return;
-        boolean text = type == C.TRACK_TYPE_TEXT;
-        Dialog d = GroupOptions.dialog(activity, R.layout.dialog_group);
-        ((TextView) d.findViewById(R.id.dialog_title)).setText(text ? R.string.osd_subs : R.string.osd_audio);
-        d.findViewById(R.id.dialog_sub).setVisibility(View.GONE);
-        LinearLayout body = d.findViewById(R.id.dialog_body);
-        TrackSelectionParameters params = player.getTrackSelectionParameters();
-        View focus = null;
-        int count = 0;
-        if (text) {
-            boolean off = params.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT);
-            TextView none = GroupOptions.action(activity, body, off ? R.drawable.ic_check : R.drawable.ic_subtitles,
-                    activity.getString(R.string.osd_subs_off), () -> {
-                        player.setTrackSelectionParameters(params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
-                        d.dismiss();
-                    });
-            if (off) focus = none;
-        }
-        for (Tracks.Group g : player.getCurrentTracks().getGroups()) {
-            if (g.getType() != type) continue;
-            for (int i = 0; i < g.length; i++) {
-                if (!g.isTrackSupported(i)) continue;
-                count++;
-                int index = i;
-                boolean selected = g.isTrackSelected(i) && !params.disabledTrackTypes.contains(type);
-                TextView t = GroupOptions.action(activity, body, selected ? R.drawable.ic_check
-                        : text ? R.drawable.ic_subtitles : R.drawable.ic_audio, label(g.getTrackFormat(i), count), () -> {
-                    player.setTrackSelectionParameters(params.buildUpon().setTrackTypeDisabled(type, false)
-                            .setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), index)).build());
-                    d.dismiss();
-                });
-                if (selected) focus = t;
-            }
-        }
-        if (count == 0) {
-            // Nothing to choose: say so, without a menu.
-            Notice.show(activity, activity.getString(text ? R.string.osd_no_subs : R.string.osd_no_audio), false);
-            show(false);
-            return;
-        }
         root.removeCallbacks(hide);
-        d.setOnDismissListener(x -> show(false));
-        d.show();
-        if (focus == null && body.getChildCount() > 0) focus = body.getChildAt(0);
-        if (focus != null) focus.requestFocus();
+        TrackSheet.show(activity, player, type, () -> show(false));
     }
 
-    /** "Français · 5.1", from the track's label or language. */
-    private String label(Format f, int n) {
-        String name = f.label;
-        if (name == null || name.isEmpty()) {
-            if (f.language != null && !f.language.isEmpty() && !f.language.equals("und")) {
-                String l = new Locale(f.language).getDisplayLanguage(Locale.FRANCE);
-                name = l.isEmpty() ? f.language : Character.toUpperCase(l.charAt(0)) + l.substring(1);
-            } else {
-                name = activity.getString(R.string.osd_track, n);
-            }
-        }
-        if (f.channelCount >= 6) return activity.getString(R.string.osd_track_surround, name);
-        if (f.channelCount == 2) return activity.getString(R.string.osd_track_stereo, name);
-        return name;
+    private void sleep() {
+        root.removeCallbacks(hide);
+        SleepTimer.ask(activity, host.endLabel(), -1, () -> show(false));
     }
 }

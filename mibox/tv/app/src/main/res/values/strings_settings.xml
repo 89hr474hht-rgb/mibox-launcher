@@ -3,8 +3,8 @@
 <resources>
     <string name="settings_cat_general">Général</string>
     <string name="settings_cat_data">Données</string>
-    <string name="settings_pane_general">Le compte du fournisseur, l\'écran d\'ouverture et les mises à jour de l\'app.</string>
-    <string name="settings_pane_data">Recharger les listes du fournisseur, voir et vider ce qui est gardé sur la box, et effacer ce que l\'app retient.</string>
+    <string name="settings_pane_general">Le compte du fournisseur, l’écran d’ouverture et les mises à jour de l’app.</string>
+    <string name="settings_pane_data">Recharger les listes du fournisseur, voir et vider ce qui est gardé sur la box, et effacer ce que l’app retient.</string>
 
     <string name="set_sec_start">Démarrage</string>
     <string name="set_sec_app">Application</string>
@@ -14,47 +14,48 @@
     <string name="set_sec_groups">Groupes</string>
     <string name="set_sec_episodes">Épisodes</string>
     <string name="set_sec_live">Télévision</string>
+    <string name="set_sec_languages">Langues</string>
     <string name="set_sec_picture">Image</string>
 
     <string name="set_start">Ouvrir sur</string>
     <string name="set_start_home">Accueil</string>
     <string name="set_start_live">TV</string>
     <string name="set_start_last">Dernière chaîne</string>
-    <string name="set_start_home_sub">L\'accueil, avec les nouveautés et les reprises</string>
+    <string name="set_start_home_sub">Nouveautés et reprises</string>
     <string name="set_start_live_sub">La TV, sur les rayons des chaînes</string>
     <string name="set_start_last_sub">La dernière chaîne regardée démarre tout de suite</string>
     <string name="set_start_favourites">Favoris</string>
-    <string name="set_start_favourites_sub">Une chaîne favorite au hasard démarre ; Haut et Bas passent d\'un favori à l\'autre</string>
+    <string name="set_start_favourites_sub">Une chaîne favorite au hasard démarre\u202f; Haut et Bas passent d’un favori à l’autre</string>
 
     <string name="set_guide_shift">Décalage du guide</string>
-    <string name="set_guide_shift_sub">Si les programmes affichés sont en avance ou en retard sur l\'heure</string>
+    <string name="set_guide_shift_sub">Si les programmes affichés sont en avance ou en retard sur l’heure</string>
     <string name="set_guide_shift_none">Aucun</string>
-    <string name="set_guide_shift_plus">+%1$d h</string>
-    <string name="set_guide_shift_minus">−%1$d h</string>
+    <string name="set_guide_shift_plus">+%1$d\u00a0h</string>
+    <string name="set_guide_shift_minus">−%1$d\u00a0h</string>
 
     <string name="set_zap">Inverser Haut et Bas pour zapper</string>
     <string name="set_zap_sub">Haut passe à la chaîne précédente. Les touches Chaîne + et − ne changent pas</string>
 
-    <string name="set_picture">Format de l\'image</string>
+    <string name="set_picture">Format de l’image</string>
     <string name="set_picture_fit">Adapté</string>
     <string name="set_picture_zoom">Zoom</string>
     <string name="set_picture_stretch">Étiré</string>
-    <string name="set_picture_fit_sub">Toute l\'image, avec des bandes noires si besoin</string>
-    <string name="set_picture_zoom_sub">Remplit l\'écran, les bords de l\'image sont coupés</string>
-    <string name="set_picture_stretch_sub">Remplit l\'écran, l\'image est étirée</string>
+    <string name="set_picture_fit_sub">Toute l’image, avec des bandes noires si besoin</string>
+    <string name="set_picture_zoom_sub">Remplit l’écran, les bords de l’image sont coupés</string>
+    <string name="set_picture_stretch_sub">Remplit l’écran, l’image est étirée</string>
 
     <string name="set_list_hours">Actualiser les listes</string>
     <string name="set_list_hours_sub">Les listes du fournisseur se rechargent seules au bout de ce délai</string>
-    <string name="set_list_hours_n">%1$d h</string>
+    <string name="set_list_hours_n">%1$d\u00a0h</string>
     <!-- Favoris and the parental code (Chaînes et guide). -->
-    <string name="set_fav_by_hand">Favoris : mes chaînes seulement</string>
-    <string name="set_fav_by_hand_sub">Sans les chaînes les plus regardées, ajoutées d\'office</string>
+    <string name="set_fav_by_hand">Favoris\u00a0: mes chaînes seulement</string>
+    <string name="set_fav_by_hand_sub">Sans les chaînes les plus regardées, ajoutées d’office</string>
     <string name="channel_move_up">Monter dans les favoris</string>
     <string name="channel_move_down">Descendre dans les favoris</string>
     <string name="channel_move_first">Mettre en premier</string>
     <string name="set_pin">Code parental</string>
-    <string name="set_pin_off_sub">Aucun code : le réglage au-dessus suffit à montrer les contenus adultes</string>
-    <string name="set_pin_on_sub">Code actif : demandé pour les montrer ; ils se cachent à nouveau quand l\'appli quitte l\'écran</string>
+    <string name="set_pin_off_sub">Aucun code\u00a0: le réglage au-dessus suffit à montrer les contenus adultes</string>
+    <string name="set_pin_on_sub">Code actif\u00a0: demandé pour les montrer\u202f; ils se cachent à nouveau quand l’appli quitte l’écran</string>
     <string name="pin_enter">Code parental</string>
     <string name="pin_enter_sub">Le code est demandé pour montrer les contenus adultes</string>
     <string name="pin_current_sub">Entrez le code actuel</string>
@@ -62,11 +63,11 @@
     <string name="pin_new_sub">Choisissez 4 chiffres</string>
     <string name="pin_confirm">Confirmez le code</string>
     <string name="pin_confirm_sub">Entrez les mêmes 4 chiffres</string>
-    <string name="pin_wait">Trop d\'essais : attendez une minute</string>
+    <string name="pin_wait">Trop d’essais\u00a0: attendez une minute</string>
     <string name="play_guarded">Contenu protégé par le code parental</string>
     <string name="pin_wrong">Code incorrect, réessayez</string>
     <string name="pin_mismatch">Les deux codes ne correspondent pas, réessayez</string>
-    <string name="pin_keys">Haut et Bas : chiffre · Gauche et Droite : case · OK : valider</string>
+    <string name="pin_keys">Haut et Bas\u00a0: chiffre · Gauche et Droite\u00a0: case · OK\u00a0: valider</string>
     <string name="pin_change">Changer le code</string>
     <string name="pin_remove">Supprimer le code</string>
 </resources>

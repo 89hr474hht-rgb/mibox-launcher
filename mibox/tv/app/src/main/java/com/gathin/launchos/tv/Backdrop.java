@@ -1,13 +1,17 @@
 package com.gathin.launchos.tv;
 
 import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
+import com.gathin.launchos.design.Motion;
+
 /**
  * The picture behind a page, crossfading from one title to the next. A wide picture fills the screen; a poster
- * (taller than wide) sits on the right two thirds, the scrims fading it into the page.
+ * (taller than wide) sits on the right two thirds, the scrims fading it into the page; a title without any gets a
+ * colour of its own ({@link Tint}).
  */
 final class Backdrop {
     private static final long FADE_MS = 650;
@@ -15,6 +19,7 @@ final class Backdrop {
     private final ImageView a, b;
     private boolean aOnTop;
     private String shown;
+    private String title = "";
     private int request;
 
     Backdrop(ImageView a, ImageView b) {
@@ -22,8 +27,13 @@ final class Backdrop {
         this.b = b;
     }
 
-    /** Shows the first picture that loads among urls (a wide one first, then the poster). */
-    void show(String... urls) {
+    /** Shows the first picture of that title that loads among urls (a wide one first, then the poster). */
+    void of(String title, String... urls) {
+        this.title = title;
+        show(urls);
+    }
+
+    private void show(String... urls) {
         String url = null;
         for (String u : urls) {
             if (u != null && !u.isEmpty()) {
@@ -32,7 +42,7 @@ final class Backdrop {
             }
         }
         if (url == null) {
-            clear();
+            blank();
             return;
         }
         if (url.equals(shown)) return;
@@ -45,10 +55,11 @@ final class Backdrop {
                 // The wide picture failed: try the next one.
                 String[] rest = rest(urls, first);
                 if (rest.length > 0) show(rest);
-                else clear();
+                else blank();
                 return;
             }
-            put(first, bitmap);
+            boolean wide = bitmap.getWidth() >= bitmap.getHeight();
+            put(first, new android.graphics.drawable.BitmapDrawable(a.getResources(), wide ? bitmap : fadeLeft(bitmap)), wide);
         });
     }
 
@@ -65,12 +76,26 @@ final class Backdrop {
     void clear() {
         request++;
         shown = null;
-        a.animate().alpha(0f).setDuration(FADE_MS).start();
-        b.animate().alpha(0f).setDuration(FADE_MS).start();
+        fade(a, 0f);
+        fade(b, 0f);
     }
 
-    private void put(String url, Bitmap bitmap) {
-        shown = url;
+    /** No picture: the title's own colours. */
+    private void blank() {
+        String key = "title:" + title;
+        if (key.equals(shown)) return;
+        request++;
+        put(key, Tint.page(title), true);
+    }
+
+    private static void fade(View v, float alpha) {
+        v.animate().cancel();
+        if (Motion.on()) v.animate().alpha(alpha).scaleX(1f).scaleY(1f).setDuration(FADE_MS).start();
+        else v.setAlpha(alpha);
+    }
+
+    private void put(String key, Drawable picture, boolean wide) {
+        shown = key;
         ImageView in = aOnTop ? b : a, out = aOnTop ? a : b;
         aOnTop = !aOnTop;
         android.view.ViewGroup parent = (android.view.ViewGroup) in.getParent();
@@ -79,18 +104,20 @@ final class Backdrop {
         out.animate().cancel();
         parent.removeView(in);
         parent.addView(in, 1);
-        boolean wide = bitmap.getWidth() >= bitmap.getHeight();
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) in.getLayoutParams();
         // Before the first layout the page has no width yet: the screen's is the same.
         int pageWidth = parent.getWidth() > 0 ? parent.getWidth() : parent.getResources().getDisplayMetrics().widthPixels;
         lp.width = wide ? FrameLayout.LayoutParams.MATCH_PARENT : Math.round(pageWidth * 0.62f);
         in.setLayoutParams(lp);
-        in.setImageBitmap(wide ? bitmap : fadeLeft(bitmap));
+        in.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        // A colour has no size of its own to crop to: it is the view's background.
+        in.setBackground(picture instanceof android.graphics.drawable.GradientDrawable ? picture : null);
+        in.setImageDrawable(picture instanceof android.graphics.drawable.GradientDrawable ? null : picture);
         in.setAlpha(0f);
-        in.setScaleX(1.04f);
-        in.setScaleY(1.04f);
-        in.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(FADE_MS).start();
-        out.animate().alpha(0f).setDuration(FADE_MS).start();
+        in.setScaleX(Motion.on() ? 1.04f : 1f);
+        in.setScaleY(Motion.on() ? 1.04f : 1f);
+        fade(in, 1f);
+        fade(out, 0f);
     }
 
     /** A poster's copy whose left part fades out, so it melts into the page instead of ending on an edge. */

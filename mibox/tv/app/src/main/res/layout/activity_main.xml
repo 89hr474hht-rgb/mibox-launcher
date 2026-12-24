@@ -38,6 +38,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
+            android:breakStrategy="balanced"
             android:lineSpacingMultiplier="1.25"
             android:paddingStart="@dimen/lo_page_x"
             android:paddingEnd="@dimen/lo_page_x"
@@ -46,87 +47,92 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- The navigation bar: Réglages on the left, the sections, the app's small logo on the right. It fades out
+    <!-- The navigation bar: the logo, the capsule with the sections, Rechercher and Réglages, and the time. It fades out
          while the remote is down in a page's rows and comes back at the top (MainActivity). -->
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/topbar"
         android:layout_width="match_parent"
         android:layout_height="@dimen/topbar_height"
         android:background="@drawable/topbar_scrim"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:clipChildren="false"
         android:paddingStart="@dimen/lo_page_x"
-        android:paddingTop="@dimen/lo_space_2"
-        android:paddingEnd="@dimen/lo_page_x">
-
-        <FrameLayout
-            android:id="@+id/nav_settings"
-            style="@style/NavIcon"
-            android:contentDescription="@string/nav_settings">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:duplicateParentState="true"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_settings"
-                android:tint="@color/lo_icon_on_focus" />
-
-            <View
-                android:id="@+id/nav_dot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="7dp"
-                android:layout_marginEnd="7dp"
-                android:background="@drawable/dot_accent"
-                android:visibility="gone" />
-        </FrameLayout>
-
-        <View
-            android:layout_width="1dp"
-            android:layout_height="20dp"
-            android:layout_marginStart="@dimen/lo_space_2"
-            android:layout_marginEnd="@dimen/lo_space_3"
-            android:background="@color/lo_line" />
-
-        <!-- Search and the sections sit in the middle of the bar. -->
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-        <FrameLayout
-            android:id="@+id/nav_search"
-            style="@style/NavIcon"
-            android:contentDescription="@string/nav_search">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:duplicateParentState="true"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_search"
-                android:tint="@color/lo_icon_on_focus" />
-        </FrameLayout>
-
-        <TextView android:id="@+id/nav_home" style="@style/NavTab" android:text="@string/nav_home" />
-        <TextView android:id="@+id/nav_live" style="@style/NavTab" android:text="@string/nav_tv" />
-        <TextView android:id="@+id/nav_movies" style="@style/NavTab" android:text="@string/nav_movies" />
-        <TextView android:id="@+id/nav_series" style="@style/NavTab" android:text="@string/nav_series" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+        android:paddingTop="14dp"
+        android:paddingEnd="@dimen/lo_page_x"
+        android:paddingBottom="6dp">
 
         <ImageView
             android:layout_width="28dp"
             android:layout_height="28dp"
+            android:layout_gravity="start|center_vertical"
             android:contentDescription="@string/app_name"
             android:src="@drawable/logo_mark" />
-    </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/capsule_bg"
+            android:clipChildren="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp">
+
+            <TextView android:id="@+id/nav_home" style="@style/NavTab" android:text="@string/nav_home" />
+            <TextView android:id="@+id/nav_live" style="@style/NavTab" android:text="@string/nav_tv" />
+            <TextView android:id="@+id/nav_movies" style="@style/NavTab" android:text="@string/nav_movies" />
+            <TextView android:id="@+id/nav_series" style="@style/NavTab" android:text="@string/nav_series" />
+
+            <FrameLayout
+                android:id="@+id/nav_search"
+                style="@style/NavIcon"
+                android:contentDescription="@string/nav_search">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/lo_icon_on_focus" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/nav_settings"
+                style="@style/NavIcon"
+                android:contentDescription="@string/nav_settings">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_settings"
+                    android:tint="@color/lo_icon_on_focus" />
+
+                <View
+                    android:id="@+id/nav_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/dot_accent"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:fontFamily="@font/launchos_medium"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="@color/lo_text_2"
+            android:textSize="@dimen/lo_text_body" />
+    </FrameLayout>
 
     <FrameLayout
         android:id="@+id/live_layer"
@@ -165,6 +171,7 @@
         android:layout_marginBottom="26dp"
         android:background="@drawable/lo_panel"
         android:fontFamily="@font/launchos_semibold"
+        android:breakStrategy="balanced"
         android:lineSpacingMultiplier="1.2"
         android:padding="16dp"
         android:textSize="@dimen/lo_text_body"

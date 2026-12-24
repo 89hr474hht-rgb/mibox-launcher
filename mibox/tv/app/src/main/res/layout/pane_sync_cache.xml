@@ -13,11 +13,10 @@
 
     <TextView
         style="@style/Label"
-        android:textSize="@dimen/lo_set_text_label"
+        android:textSize="@dimen/text_smallest"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="6dp"
-        android:paddingStart="4dp"
         android:text="@string/sync_section_lists" />
 
     <LinearLayout
@@ -75,12 +74,11 @@
 
     <TextView
         style="@style/Label"
-        android:textSize="@dimen/lo_set_text_label"
+        android:textSize="@dimen/text_smallest"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:layout_marginBottom="6dp"
-        android:paddingStart="4dp"
         android:text="@string/cache_section" />
 
     <LinearLayout
@@ -260,6 +258,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:layout_weight="1"
+            android:breakStrategy="balanced"
             android:lineSpacingMultiplier="1.15"
             android:text="@string/cache_clear_hint"
             android:textColor="@color/lo_text_2"
@@ -268,12 +267,11 @@
 
     <TextView
         style="@style/Label"
-        android:textSize="@dimen/lo_set_text_label"
+        android:textSize="@dimen/text_smallest"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:layout_marginBottom="6dp"
-        android:paddingStart="4dp"
         android:text="@string/settings_cat_history" />
 
     <LinearLayout

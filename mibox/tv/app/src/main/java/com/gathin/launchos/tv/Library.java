@@ -12,7 +12,8 @@ import java.util.Map;
  * at once, read as it arrives, so the home pages can show the newest films, rows by group and search across
  * everything. A panel that refuses the whole list is read one category at a time instead ({@link #partial}).
  * The lists are read again once they are {@link #MAX_AGE_MS} old (or what Réglages chose, {@link #keepHours}), or when
- * asked ({@link #refresh}). What was there stays on screen meanwhile, and is replaced in one go only by a complete
+ * asked ({@link #refresh}). They are also kept on the box ({@link CatalogueDb}): when the app opens, what was there last
+ * time shows at once, whatever the server does, and is read again behind when it is {@link #COLD_AGE_MS} old. What was there stays on screen meanwhile, and is replaced in one go only by a complete
  * new list: a failed refresh changes nothing. Screens take what they show from {@link Access}, not from here. Main
  * thread only; the whole list is read on {@link Bg#sync}, a single category on {@link Bg#run}.
  */
@@ -25,6 +26,9 @@ final class Library {
     /** After a refresh that failed, how long the older lists are shown before one is tried again by itself. */
     private static final long RETRY_MS = 5 * 60 * 1000L;
 
+    /** Lists read back from the box when the app opens are read again behind from this age on. */
+    static final long COLD_AGE_MS = 30 * 60 * 1000L;
+
     /** How a refresh ended. */
     interface Outcome {
         /** error is null when the lists were replaced, or when the refresh was dropped (superseded: another account). */
@@ -34,6 +38,10 @@ final class Library {
     private static final Map<Xtream.Section, Library> ALL = new HashMap<>();
     private static int accountVersion = -1;
     private static int generation;
+    /** Where the lists are kept between two openings; null in the JVM tests. */
+    private static CatalogueDb disk;
+    /** Told when lists on screen were replaced by newer ones. */
+    private static Runnable replaced;
 
     final Xtream.Section section;
     private List<Xtream.Category> categories;
@@ -47,6 +55,10 @@ final class Library {
     private XtreamException error;
     private long loadedAt, failedAt;
     private boolean loading;
+    /** The box was asked for what it kept, for this account. */
+    private boolean diskAsked;
+    /** These lists come from the box and the server was not asked since. */
+    private boolean cold;
     /** Told how much of the list being read has arrived; written here, read by the download thread. */
     private volatile Http.Progress progress;
     private int epoch;
@@ -65,6 +77,16 @@ final class Library {
             ALL.put(s, l);
         }
         return l;
+    }
+
+    /** Keeps the lists on the box between two openings. */
+    static void keepOnDisk(android.content.Context c) {
+        disk = CatalogueDb.get(c);
+    }
+
+    /** One listener, for the main screen: the lists it shows were replaced by newer ones (null to stop). */
+    static void onReplaced(Runnable r) {
+        replaced = r;
     }
 
     /** Forgets everything when the account changed since the last call. */
@@ -160,7 +182,34 @@ final class Library {
         waiting.add(done);
         if (loading) return;
         if (api == null) flush();
+        else if (disk != null && !diskAsked) readKept(api);
         else read(api);
+    }
+
+    /** What the box kept, shown at once; then the server, behind, unless it was read a moment ago. */
+    private void readKept(Xtream api) {
+        diskAsked = true;
+        loading = true;
+        int e = epoch;
+        CatalogueDb db = disk;
+        String account = api.accountKey();
+        Bg.disk(() -> {
+            CatalogueDb.Kept k = db.read(account, section);
+            return k == null || k.categories.isEmpty() && k.items.isEmpty() ? null
+                    : new Object[]{k.categories, k.items, index(k.items), k.readAt};
+        }, (result, failure) -> {
+            if (e != epoch) return;
+            loading = false;
+            if (result != null && categories == null) {
+                @SuppressWarnings("unchecked") List<Xtream.Category> cats = (List<Xtream.Category>) result[0];
+                @SuppressWarnings("unchecked") List<Item> list = (List<Item>) result[1];
+                put(cats, list, (Index) result[2], (Long) result[3]);
+                cold = true;
+            }
+            // Asked for meanwhile (Actualiser), nothing kept, or kept for too long: the server.
+            if (categories == null || !outcomes.isEmpty() || !ready()) read(api);
+            if (categories != null) flush();
+        });
     }
 
     /**
@@ -170,7 +219,7 @@ final class Library {
     void refresh(Xtream api, Http.Progress progress, Outcome outcome) {
         this.progress = progress;
         outcomes.add(outcome);
-        if (!loading) read(api);
+        if (!loading) read(api);   // while the box is being read, readKept goes on to the server
     }
 
     private void read(Xtream api) {
@@ -204,7 +253,7 @@ final class Library {
                     failed = result[3] != null ? (XtreamException) result[3]
                             : new XtreamException(XtreamException.Kind.BAD_ANSWER, 0);
                 } else {
-                    replace(cats, list, (Index) result[2]);
+                    replace(api, cats, list, (Index) result[2]);
                 }
             }
             if (failed != null) {
@@ -230,12 +279,54 @@ final class Library {
         return oldItems > 0 && newItems <= 0;
     }
 
-    private void replace(List<Xtream.Category> cats, List<Item> list, Index index) {
-        if (categories != null) generation++;
+    private void replace(Xtream api, List<Xtream.Category> cats, List<Item> list, Index index) {
+        long now = System.currentTimeMillis();
+        CatalogueDb db = disk;
+        if (list != null && categories != null && sameLists(categories, items, cats, list)) {
+            // The same lists again: nothing to show again, nothing to write again.
+            error = null;
+            failedAt = 0;
+            loadedAt = now;
+            cold = false;
+            if (db != null) keep(() -> db.touch(api.accountKey(), section, now));
+            return;
+        }
+        boolean shown = categories != null;
+        put(cats, list, index, now);
+        cold = false;
+        if (db != null && list != null) keep(() -> db.write(api.account(), section, cats, list, now));
+        if (shown) {
+            generation++;
+            // After this read is over, so the screen finds the section ready.
+            if (replaced != null) Bg.MAIN.post(() -> {
+                if (replaced != null) replaced.run();
+            });
+        }
+    }
+
+    private static void keep(Runnable write) {
+        Bg.disk(() -> {
+            write.run();
+            return Boolean.TRUE;
+        }, (done, failed) -> {
+        });
+    }
+
+    /** Whether an answer holds exactly what was there. Pure, tested on the JVM. */
+    static boolean sameLists(List<Xtream.Category> oldCats, List<Item> old, List<Xtream.Category> cats, List<Item> list) {
+        if (old == null || list == null || oldCats.size() != cats.size() || old.size() != list.size()) return false;
+        for (int i = 0; i < cats.size(); i++) {
+            if (!cats.get(i).id.equals(oldCats.get(i).id) || !cats.get(i).name.equals(oldCats.get(i).name)) return false;
+        }
+        for (int i = 0; i < list.size(); i++) if (!list.get(i).same(old.get(i))) return false;
+        return true;
+    }
+
+    private void put(List<Xtream.Category> cats, List<Item> list, Index index, long readAt) {
         error = null;
         failedAt = 0;
         categories = cats;
-        loadedAt = System.currentTimeMillis();
+        loadedAt = readAt;
         items = list;
         partial = list == null;
         byCategory = partial ? new HashMap<>() : index.byCategory;
@@ -287,6 +378,8 @@ final class Library {
         loadedAt = 0;
         failedAt = 0;
         loading = false;
+        diskAsked = false;
+        cold = false;
         progress = null;
         categoryWaiting.clear();
         flush();
@@ -313,7 +406,7 @@ final class Library {
     /** Groups without a single item are more likely a panel in trouble than its list: not kept for hours. */
     private boolean fresh() {
         boolean hollow = items != null && items.isEmpty() && !categories.isEmpty();
-        return since(loadedAt) < (hollow ? RETRY_MS : maxAgeMs);
+        return since(loadedAt) < (hollow ? RETRY_MS : cold ? Math.min(COLD_AGE_MS, maxAgeMs) : maxAgeMs);
     }
 
     /** Time gone since then; a clock set back counts as long ago. */

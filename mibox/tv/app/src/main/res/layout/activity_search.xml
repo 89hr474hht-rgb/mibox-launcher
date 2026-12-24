@@ -12,8 +12,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="56dp"
-        android:paddingEnd="56dp">
+        android:paddingStart="@dimen/lo_page_x"
+        android:paddingEnd="@dimen/lo_page_x">
 
         <FrameLayout
             android:layout_width="56dp"
@@ -71,7 +71,7 @@
             android:layout_height="wrap_content"
             android:clipChildren="false"
             android:orientation="vertical"
-            android:paddingTop="14dp"
+            android:paddingTop="@dimen/lo_space_5"
             android:paddingBottom="30dp" />
     </ScrollView>
 </LinearLayout>

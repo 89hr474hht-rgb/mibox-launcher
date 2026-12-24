@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  A series, laid out like a film (activity_movie): its picture blurred behind the page, the label, title, meta and
-  summary at the top left with Regarder or Reprendre, then the seasons as chips and the season's episodes.
+  A series, laid out like a film (activity_movie): its picture behind the page, the label, title, meta and
+  summary at the top left with Regarder or Reprendre, the star and the trailer, then the seasons as chips and the season's episodes.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -9,9 +9,19 @@
     android:background="@color/lo_black">
 
     <ImageView
-        android:id="@+id/blur"
+        android:id="@+id/backdrop_a"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <ImageView
+        android:id="@+id/backdrop_b"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
         android:alpha="0"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
@@ -19,19 +29,19 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/detail_scrim" />
+        android:background="@drawable/page_scrim" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:orientation="vertical"
-        android:paddingTop="@dimen/lo_space_6">
+        android:paddingTop="@dimen/lo_page_y">
 
         <LinearLayout
             android:layout_width="640dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="64dp"
+            android:layout_marginStart="@dimen/lo_page_x"
             android:clipChildren="false"
             android:orientation="vertical">
 
@@ -73,13 +83,36 @@
                 android:textColor="@color/lo_text_2"
                 android:textSize="@dimen/lo_text_body" />
 
-            <TextView
-                android:id="@+id/play"
-                style="@style/Button.Primary"
+            <LinearLayout
+                android:id="@+id/actions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/lo_space_4"
-                android:drawableStart="@drawable/ic_play"
-                android:text="@string/hero_play"
-                android:visibility="invisible" />
+                android:clipChildren="false"
+                android:orientation="horizontal"
+                android:visibility="invisible">
+
+                <TextView
+                    android:id="@+id/play"
+                    style="@style/Button.Glass"
+                    android:drawableStart="@drawable/ic_play"
+                    android:text="@string/hero_play" />
+
+                <TextView
+                    android:id="@+id/star"
+                    style="@style/Button.Glass"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_star_line"
+                    android:text="@string/saved_add" />
+
+                <TextView
+                    android:id="@+id/trailer"
+                    style="@style/Button.Glass"
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_movie"
+                    android:text="@string/detail_trailer"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -89,7 +122,7 @@
             android:layout_marginTop="@dimen/lo_space_4"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:paddingStart="64dp"
+            android:paddingStart="@dimen/lo_page_x"
             android:paddingTop="4dp"
             android:paddingEnd="@dimen/lo_page_x"
             android:paddingBottom="4dp" />
@@ -104,7 +137,7 @@
                 android:layout_height="match_parent"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:paddingStart="58dp"
+                android:paddingStart="@dimen/row_start"
                 android:paddingTop="@dimen/lo_space_3"
                 android:paddingEnd="@dimen/lo_page_x" />
 
@@ -122,6 +155,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:breakStrategy="balanced"
                     android:lineSpacingMultiplier="1.25"
                     android:textColor="@color/lo_text_2"
                     android:textSize="@dimen/lo_text_body" />

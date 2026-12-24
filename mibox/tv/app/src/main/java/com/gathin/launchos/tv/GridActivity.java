@@ -53,6 +53,13 @@ public final class GridActivity extends Activity {
         grid = findViewById(R.id.grid);
         columns = columns();
         grid.setLayoutManager(new GridLayoutManager(this, columns));
+        int gap = Ui.dp(this, 14);   // a focused poster grows upwards: it stays clear of the title above it
+        grid.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override
+            public void getItemOffsets(android.graphics.Rect out, View v, RecyclerView parent, RecyclerView.State state) {
+                out.bottom = gap;
+            }
+        });
         grid.setItemAnimator(null);
         adapter = new Cards.Adapter(Cards.Shape.POSTER, new Cards.Listener() {
             @Override

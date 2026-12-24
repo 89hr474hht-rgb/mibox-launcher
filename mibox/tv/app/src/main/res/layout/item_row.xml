@@ -41,6 +41,6 @@
         android:clipChildren="false"
         android:clipToPadding="false"
         android:paddingStart="@dimen/row_start"
-        android:paddingTop="16dp"
+        android:paddingTop="20dp"
         android:paddingEnd="@dimen/lo_page_x" />
 </LinearLayout>

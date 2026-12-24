@@ -13,14 +13,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.gathin.launchos.design.Focus;
-import com.gathin.launchos.design.Motion;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One series, laid out like a film (MovieActivity): its picture blurred behind the page, its summary, Regarder (or
- * Reprendre where it was left), the seasons as chips, and the chosen season's episodes side by side. The episodes
+ * One series, laid out like a film (MovieActivity): its picture behind the page, its summary, Regarder (or Reprendre
+ * where it was left), the star and the trailer, the seasons as chips, and the chosen season's episodes side by side. The episodes
  * come from get_series_info on {@link Bg#run}; a failure shows Réessayer.
  */
 public final class SeriesActivity extends GuardedActivity {
@@ -32,9 +31,10 @@ public final class SeriesActivity extends GuardedActivity {
     private List<Xtream.Season> seasons = new ArrayList<>();
     private int season;
     private RecyclerView seasonsView, episodesView;
-    private TextView status, play, meta, plot;
-    private View statusBox, retry;
-    private ImageView blur;
+    private TextView status, play, meta, plot, star, trailer;
+    private View statusBox, retry, actions;
+    private Backdrop backdrop;
+    private String trailerUrl = "";
     private boolean autoplay;
     private final SeasonAdapter seasonAdapter = new SeasonAdapter();
     private final EpisodeAdapter episodeAdapter = new EpisodeAdapter();
@@ -64,8 +64,8 @@ public final class SeriesActivity extends GuardedActivity {
             series = Item.series(id, in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_COVER), 0,
                     in.getStringExtra(EXTRA_CATEGORY), in.getBooleanExtra(EXTRA_ADULT, false));
         }
-        blur = findViewById(R.id.blur);
-        Blur.into(blur, !series.backdrop.isEmpty() ? series.backdrop : series.image, 0.85f);
+        backdrop = new Backdrop(findViewById(R.id.backdrop_a), findViewById(R.id.backdrop_b));
+        backdrop.of(series.title, series.backdrop, series.image);
         ((TextView) findViewById(R.id.title)).setText(series.title);
         ((TextView) findViewById(R.id.label)).setText(series.genre.isEmpty() ? getString(R.string.nav_series) : series.genre);
         meta = findViewById(R.id.meta);
@@ -78,6 +78,13 @@ public final class SeriesActivity extends GuardedActivity {
         play = findViewById(R.id.play);
         Focus.lift(play);
         Focus.lift(retry);
+        actions = findViewById(R.id.actions);
+        star = findViewById(R.id.star);
+        trailer = findViewById(R.id.trailer);
+        Focus.lift(star);
+        Focus.lift(trailer);
+        Stars.bind(this, star, () -> series, null);
+        trailer.setOnClickListener(v -> Trailers.open(this, trailerUrl));
         retry.setOnClickListener(v -> load());
         seasonsView = findViewById(R.id.seasons);
         episodesView = findViewById(R.id.episodes);
@@ -110,9 +117,10 @@ public final class SeriesActivity extends GuardedActivity {
             }
             info = i;
             if (!i.plot.isEmpty()) plot.setText(i.plot);
-            String picture = !i.backdrop.isEmpty() ? i.backdrop : !series.backdrop.isEmpty() ? series.backdrop
-                    : !i.cover.isEmpty() ? i.cover : series.image;
-            Blur.into(blur, picture, 0.85f);
+            backdrop.of(series.title, i.backdrop, series.backdrop, i.cover, series.image);
+            String url = Trailers.youtube(i.trailer);
+            trailerUrl = url == null ? "" : url;
+            trailer.setVisibility(trailerUrl.isEmpty() ? View.GONE : View.VISIBLE);
             seasons = i.seasons;
             int year = series.year > 0 ? series.year : i.year;
             float rating = series.rating > 0 ? series.rating : i.rating;
@@ -130,7 +138,7 @@ public final class SeriesActivity extends GuardedActivity {
             showSeason(last[0]);
             episodesView.scrollToPosition(last[1]);
             updatePlay();
-            play.setVisibility(View.VISIBLE);
+            actions.setVisibility(View.VISIBLE);
             play.requestFocus();
             if (autoplay) {
                 autoplay = false;
@@ -152,6 +160,7 @@ public final class SeriesActivity extends GuardedActivity {
         if (!seasons.isEmpty()) {
             updatePlay();
             episodeAdapter.notifyItemRangeChanged(0, episodeAdapter.getItemCount());
+            seasonAdapter.notifyItemRangeChanged(0, seasons.size(), SEEN);
         }
     }
 
@@ -216,6 +225,17 @@ public final class SeriesActivity extends GuardedActivity {
         episodesView.scrollToPosition(0);
     }
 
+    /** Only a season's name may have changed (its focus stays). */
+    private static final Object SEEN = new Object();
+
+    /** Every episode of it was seen to the end. */
+    private boolean seen(Xtream.Season s) {
+        History h = History.get(this);
+        if (h == null || s.episodes.isEmpty()) return false;
+        for (Item e : s.episodes) if (!h.seen(e)) return false;
+        return true;
+    }
+
     private final class SeasonAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
@@ -227,7 +247,8 @@ public final class SeriesActivity extends GuardedActivity {
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder h, int position) {
             TextView t = (TextView) h.itemView;
-            t.setText(Ui.seasonName(SeriesActivity.this, seasons.get(position)));
+            String name = Ui.seasonName(SeriesActivity.this, seasons.get(position));
+            t.setText(seen(seasons.get(position)) ? getString(R.string.season_seen, name) : name);
             t.setSelected(position == season);
             t.setActivated(position == season);
             t.setOnFocusChangeListener((v, focused) -> {
@@ -261,13 +282,7 @@ public final class SeriesActivity extends GuardedActivity {
                 track = v.findViewById(R.id.track);
                 bar = v.findViewById(R.id.bar);
                 Ui.roundClip(v.findViewById(R.id.clip));
-                v.setOnFocusChangeListener((view, focused) -> {
-                    View frame = view.findViewById(R.id.frame);
-                    float s = focused ? Focus.SCALE : 1f;
-                    frame.setPivotY(frame.getHeight());
-                    frame.setPivotX(frame.getWidth() / 2f);
-                    frame.animate().scaleX(s).scaleY(s).setDuration(Motion.SHORT).setInterpolator(Motion.ENTER).start();
-                });
+                v.setOnFocusChangeListener((view, focused) -> Lift.card(view.findViewById(R.id.frame), focused));
             }
         }
 
@@ -289,12 +304,15 @@ public final class SeriesActivity extends GuardedActivity {
             h.number.setText(String.valueOf(n));
             h.title.setText(e.title.isEmpty() ? getString(R.string.episode_name, n)
                     : getString(R.string.episode_title, n, Names.episode(series.title, e.title)));
-            String length = e.seconds > 0 ? Players.duration(e.seconds * 1000L) : "";
-            h.plot.setText(Ui.meta(length, e.plot));
             Images.load(h.image, e.image, Ui.dp(h.itemView.getContext(), 224));
             History hist = History.get(SeriesActivity.this);
             History.Entry r = hist == null ? null : hist.resumeEntry(Item.Kind.EPISODE, e.id);
             boolean started = r != null && r.duration > 0;
+            // Under its name: what is left of it, Vu, or how long it is; then what it is about.
+            String how = started ? getString(R.string.episode_left, Players.duration(r.duration - r.position))
+                    : hist != null && hist.seen(e) ? getString(R.string.episode_seen)
+                    : e.seconds > 0 ? Players.duration(e.seconds * 1000L) : "";
+            h.plot.setText(Ui.meta(how, e.plot));
             h.track.setVisibility(started ? View.VISIBLE : View.GONE);
             if (started) {
                 h.bar.setPivotX(0);

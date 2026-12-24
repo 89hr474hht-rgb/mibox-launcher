@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The live player and its sheet, channel numbers, recordings, reminders and the timer. -->
+<resources>
+    <string name="live_previous">Chaîne précédente</string>
+    <string name="live_no_previous">Pas encore de chaîne précédente</string>
+    <string name="live_paused">En pause · OK pour reprendre</string>
+    <string name="live_starred">Ajoutée aux favoris</string>
+    <string name="live_unstarred">Retirée des favoris</string>
+
+    <string name="pad_title">Numéro de chaîne</string>
+    <string name="pad_hint">Compose le numéro, puis OK</string>
+    <string name="pad_none">Aucune chaîne à ce numéro</string>
+    <string name="pad_no_channel">Aucune chaîne n’a le numéro %1$d</string>
+    <string name="pad_erase">Effacer</string>
+    <string name="pad_ok">OK</string>
+    <string name="number_set">Donner un numéro</string>
+    <string name="number_change">Numéro\u00a0: %1$d</string>
+    <string name="number_hint">Efface tout puis OK pour revenir au numéro d’origine</string>
+    <string name="number_taken">Pris par %1$s\u00a0: le numéro lui sera retiré</string>
+    <string name="number_done">%1$s porte maintenant le numéro %2$d</string>
+    <string name="number_removed">Numéro d’origine rétabli</string>
+
+    <string name="replay_badge">DEPUIS LE DÉBUT</string>
+    <string name="replay_sub">Gauche et droite\u00a0: une minute · Maintenir OK\u00a0: revenir au direct</string>
+    <string name="replay_start">Depuis le début</string>
+    <string name="replay_live">Revenir au direct</string>
+    <string name="replay_back">Reculer de %1$d\u00a0min</string>
+    <string name="replay_on">Avancer de %1$d\u00a0min</string>
+    <string name="replay_failed">Le fournisseur n’a pas pu donner cette émission depuis le début</string>
+
+    <string name="sleep">Minuterie</string>
+    <string name="sleep_on">Minuterie\u00a0: %1$s</string>
+    <string name="sleep_sub">Arrête la lecture toute seule</string>
+    <string name="sleep_minutes">%1$d\u00a0min</string>
+    <string name="sleep_at_end">à la fin</string>
+    <string name="sleep_end_film">Fin du film</string>
+    <string name="sleep_end_episode">Fin de l’épisode</string>
+    <string name="sleep_end_programme">Fin de l’émission</string>
+    <string name="sleep_off">Arrêter la minuterie</string>
+    <string name="sleep_is_off">Minuterie arrêtée</string>
+    <string name="sleep_set">Minuterie réglée\u00a0: %1$s</string>
+    <string name="sleep_done">Minuterie\u00a0: la lecture s’est arrêtée</string>
+
+    <string name="set_languages">Langues mémorisées</string>
+    <string name="set_languages_sub">Celles choisies pendant la lecture. OK pour les oublier</string>
+    <string name="set_languages_none">Aucune</string>
+    <string name="set_languages_audio">Audio\u00a0: %1$s</string>
+    <string name="set_languages_subs">Sous-titres\u00a0: %1$s</string>
+    <string name="set_languages_subs_off">Sans sous-titres</string>
+    <string name="set_frame_rate">Adapter la fréquence de l’écran (expérimental)</string>
+    <string name="set_frame_rate_sub">Suit les images par seconde du film si la box le permet. L’écran peut devenir noir un instant</string>
+
+    <string name="guide_watch">Regarder la chaîne</string>
+    <string name="reminder_add">Me le rappeler</string>
+    <string name="reminder_remove">Ne plus me le rappeler</string>
+    <string name="reminder_added">Rappel réglé, deux minutes avant le début</string>
+    <string name="reminder_removed">Rappel retiré</string>
+    <string name="reminder_full">Impossible d’ajouter ce rappel</string>
+    <string name="reminder_text">Sur %1$s à %2$s</string>
+    <string name="reminder_later">Plus tard</string>
+    <string name="reminder_channel">Rappels du guide TV</string>
+    <string name="open_none">Ce titre n’est pas disponible</string>
+
+    <!-- Accueil and the sheets of films and series. -->
+    <string name="home_direct">Direct</string>
+    <string name="home_new">Nouveautés</string>
+    <string name="home_saved">Favoris</string>
+    <string name="saved_add">Ajouter</string>
+    <string name="saved_on">Ajouté</string>
+    <string name="saved_add_long">Ajouter aux favoris</string>
+    <string name="saved_remove_long">Retirer des favoris</string>
+    <string name="episode_seen">Vu</string>
+    <string name="episode_left">Il reste %1$s</string>
+    <string name="season_seen">%1$s, vue</string>
+
+    <!-- What the home screen shows of this app. -->
+    <string name="home_episode">Saison %1$d · épisode %2$d</string>
+    <string name="home_channel">Chaîne</string>
+    <string name="home_series">Série</string>
+
+    <string name="guide_shift_channel">Horaires du guide</string>
+    <string name="guide_shift_value">Horaires du guide\u00a0: %1$s</string>
+    <string name="guide_shift_sub">Si les émissions de cette chaîne sont annoncées trop tôt ou trop tard</string>
+    <string name="guide_shift_none">Horaires d’origine</string>
+    <string name="guide_shift_plus">+ %1$s</string>
+    <string name="guide_shift_minus">− %1$s</string>
+</resources>

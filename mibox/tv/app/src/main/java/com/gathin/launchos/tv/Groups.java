@@ -128,6 +128,12 @@ final class Groups {
         return Access.Adult.UNKNOWN;
     }
 
+    /** The same groups as kept on the box, for the home screen's questions. Any thread. */
+    static java.util.Set<String> keptSafe(Context c, String account, Xtream.Section s) {
+        return c.getApplicationContext().getSharedPreferences(ADULT_PREFS, Context.MODE_PRIVATE)
+                .getStringSet(account + "|" + s.name(), java.util.Collections.emptySet());
+    }
+
     /** The ids of the groups whose name does not say they are for adults. */
     static java.util.Set<String> safe(List<Xtream.Category> cats) {
         java.util.Set<String> ids = new java.util.HashSet<>();

@@ -6,12 +6,32 @@ dans l'écran Mises à jour de l'appli.
 
 ## [Non publié]
 
-Le contrôle parental tient partout, les identifiants circulent moins, et le zapping suit l'ordre affiché.
+Un accueil de cinéma, un direct qui se pilote mieux, et des listes affichées dès l'ouverture. Le contrôle parental tient
+partout et les identifiants circulent moins.
 
 ### Ajouté
+- Les listes sont gardées sur la box : elles s'affichent dès l'ouverture, même si le serveur ne répond pas, puis se
+  mettent à jour derrière. Les anciennes restent tant que les nouvelles ne sont pas complètes.
+- Accueil : un titre en grand (Regarder ou Reprendre, Plus d'infos, favori), puis Reprendre, Direct, Nouveautés et
+  Favoris.
+- Films et séries : favoris, bande-annonce quand le fournisseur en donne une, épisodes vus et temps restant.
+- Direct : maintenir Haut ou Bas revient à la chaîne précédente ; maintenir OK ouvre les options de la chaîne ; les
+  chiffres de la télécommande ou un pavé à l'écran vont à un numéro ; chaque chaîne peut porter un numéro choisi.
+- Guide : rappel deux minutes avant une émission, « Depuis le début » quand le fournisseur garde l'émission, et
+  décalage horaire par chaîne.
+- Lecteur : langue audio et sous-titres mémorisés, minuterie (dont « Fin du film »), pause quand la sortie audio est
+  débranchée ou qu'une autre appli prend le son, touches multimédia. Adapter la fréquence de l'écran, expérimental et
+  désactivé par défaut.
+- L'accueil LaunchOS, signé avec la même clé, peut lire les titres à reprendre et chercher dans le catalogue. Le code
+  parental s'y applique et aucune adresse n'en sort.
 - Code parental : après cinq codes faux de suite, une minute d'attente.
 
 ### Modifié
+- Nouvelle apparence : fond noir, couleur chaude, bord clair autour de ce qui est sélectionné. Le titre mis en avant
+  dans Films et Séries ne défile plus tout seul.
+- Textes et alignements revus : petits textes des Réglages agrandis, vignettes au même bord que les titres, heure et logo
+  à la hauteur des onglets, recherche et grilles aux mêmes marges que le reste.
+- Un direct figé ou coupé est relancé par essais de plus en plus espacés, une seule connexion à la fois.
 - Numéros TNT de la liste nationale de l'Arcom, de 1 à 26 : France 4 au 4, LCP au 8, Gulli au 12, BFM TV au 13, CNEWS
   au 14, LCI au 15, franceinfo: au 16, T18, NOVO19, RMC Life au 25, Paris Première au 26. Canal+, C8 et NRJ 12 n'ont
   plus de numéro TNT ; elles restent dans Généralistes.
@@ -22,6 +42,7 @@ Le contrôle parental tient partout, les identifiants circulent moins, et le zap
 - Réglages n'affiche plus l'identifiant du compte.
 
 ### Corrigé
+- Direct : le petit écran de la chaîne ne touche plus le programme suivant et ne descend plus sous le bord de la page.
 - Contrôle parental : tant que le code est demandé, les contenus adultes n'apparaissent plus dans Reprendre, Favoris,
   Récentes, le guide, les grilles, la recherche, la liste des groupes ni celle des chaînes masquées, et ne se lancent
   plus au démarrage, par un raccourci ou en revenant sur une fiche ou une lecture laissée ouverte. Un contenu dont le

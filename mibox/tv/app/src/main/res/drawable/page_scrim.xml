@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over a page's picture: black on the text's side, and rising from the foot where the cards are. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape><gradient android:angle="0" android:startColor="#EB000000" android:centerX="0.42" android:centerColor="#8C000000" android:endColor="#1A000000" /></shape>
+    </item>
+    <item>
+        <shape><gradient android:angle="90" android:startColor="#FF000000" android:centerY="0.42" android:centerColor="#A6000000" android:endColor="#26000000" /></shape>
+    </item>
+</layer-list>

@@ -11,6 +11,12 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- The daily update check is a persisted job, which needs to survive a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- A reminder two minutes before a programme (Android 12 and later; before, no permission is needed). Where it is
+         not granted the reminder may come a little late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- A reminder while another app is in front. Given on install up to Android 12; on later ones the app does not ask
+         for it, and the short message is all that shows. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -83,6 +89,36 @@
         <activity
             android:name=".UpdatesActivity"
             android:exported="false" />
+
+        <!-- The home screen (Reprendre, search) and a reminder open a title here. Any app may ask: it is judged like every
+             other way in, and what the parental code guards does not open. -->
+        <activity
+            android:name=".OpenActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="com.gathin.launchos.tv.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Read only, for an app signed with the same key: the provider checks each caller itself. -->
+        <provider
+            android:name=".VisionProvider"
+            android:authorities="com.gathin.launchos.tv.vision"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".UpdateJobService"

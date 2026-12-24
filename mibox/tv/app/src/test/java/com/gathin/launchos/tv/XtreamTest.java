@@ -168,6 +168,18 @@ public class XtreamTest {
     }
 
     @Test
+    public void channelsSayHowLongTheirProgrammesAreKept() {
+        List<Item> l = items("[{\"stream_id\":1,\"name\":\"A\",\"tv_archive\":1,\"tv_archive_duration\":\"7\"},"
+                + "{\"stream_id\":2,\"name\":\"B\",\"tv_archive\":\"1\",\"tv_archive_duration\":null},"
+                + "{\"stream_id\":3,\"name\":\"C\",\"tv_archive\":0,\"tv_archive_duration\":\"7\"},"
+                + "{\"stream_id\":4,\"name\":\"D\"}]", Item.Kind.LIVE);
+        assertEquals(7, l.get(0).archiveDays);
+        assertEquals(1, l.get(1).archiveDays);
+        assertEquals(0, l.get(2).archiveDays);
+        assertEquals(0, l.get(3).archiveDays);
+    }
+
+    @Test
     public void vodInfo() {
         Xtream.VodInfo v = Xtream.parseVodInfo(json("{\"info\":{\"plot\":\"P\",\"backdrop_path\":[\"w.jpg\"],"
                 + "\"genre\":\"Action\",\"director\":\"D\",\"actors\":\"A, B\",\"releasedate\":\"2019-05-01\","

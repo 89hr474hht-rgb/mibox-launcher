@@ -150,8 +150,10 @@ final class LivePage {
         return Options.tidyNames(c) ? channel.title : channel.name;
     }
 
-    /** The number to show for a channel: its TNT number when they are in that order, else the panel's; 0 for none. */
+    /** The number to show for a channel: the family's own, else its TNT number in that order, else the panel's; 0 for none. */
     static int number(Context c, Item channel) {
+        int own = Channels.number(c, channel.id);
+        if (own > 0) return own;
         int tnt = Options.channelOrder(c) == Smart.ChannelOrder.TNT ? Smart.tntFolded(channel.key) : 0;
         return tnt > 0 ? tnt : channel.num;
     }
@@ -454,6 +456,15 @@ final class LivePage {
         player.play(zap.channels, zap.index, activity.getString(R.string.group_all_channels));
     }
 
+    /** The channel with this number among all those TV shows, null when there is none (or no list yet). */
+    Item numbered(int number) {
+        List<Item> all = Access.of(activity).all(Xtream.Section.LIVE);
+        if (all == null) return null;
+        // The numbers are read on the arranged list first, so a number shared by several versions gives the one shown.
+        Item shown = Dial.find(all.isEmpty() ? all : zapList(all.get(0)).channels, c -> number(activity, c), number);
+        return shown != null ? shown : Dial.find(all, c -> number(activity, c), number);
+    }
+
     /** The list arrived behind a channel that was playing alone. */
     void widen() {
         if (player.current() != null) player.widen(zapList(player.current()), activity.getString(R.string.group_all_channels));
@@ -620,6 +631,11 @@ final class LivePage {
             now = v.findViewById(R.id.detail_now);
             nowTime = v.findViewById(R.id.detail_now_time);
             desc = v.findViewById(R.id.detail_desc);
+            // Whole lines only, as many as the room above the small player holds.
+            desc.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
+                int lines = Math.max(1, Math.min(3, (b - t) / desc.getLineHeight()));
+                if (lines != desc.getMaxLines()) desc.post(() -> desc.setMaxLines(lines));
+            });
             next = v.findViewById(R.id.detail_next);
             noGuide = v.findViewById(R.id.detail_no_guide);
             guide = v.findViewById(R.id.detail_guide);

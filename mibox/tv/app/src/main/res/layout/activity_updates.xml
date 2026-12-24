@@ -65,6 +65,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:breakStrategy="balanced"
                     android:lineSpacingMultiplier="1.25"
                     android:textColor="@color/lo_text_2"
                     android:textSize="@dimen/lo_text_small"
@@ -75,6 +76,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:breakStrategy="balanced"
                     android:lineSpacingMultiplier="1.2"
                     android:textSize="@dimen/lo_text_body"
                     android:visibility="gone" />

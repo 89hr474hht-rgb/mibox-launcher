@@ -94,7 +94,7 @@ final class AccountStore {
 
     /**
      * Deletes the account and everything the box kept for it: what was watched (History), the starred and hidden
-     * channels, the renamed, hidden and pinned groups, the lists' sizes (SyncStore), the films' sheets, the programme
+     * channels, the films and series in Favoris, the reminders, the renamed, hidden and pinned groups, the lists (CatalogueDb) and their sizes (SyncStore), the films' sheets, the programme
      * guide and the pictures, in memory and in cacheDir/img (that last part on {@link Bg#run}). The owner's choices
      * in Réglages (Options) stay. Main thread.
      */
@@ -103,10 +103,17 @@ final class AccountStore {
         clear(app);
         History.forgetAll(app);
         Channels.forgetAll(app);
+        Reminders.forgetAll(app);
+        Saved.forgetAll(app);
         Groups.forgetAll(app);
         SyncStore.forgetAll(app);
         Options.forgetAccounts(app);
         Library.forAccount(version);
+        Bg.disk(() -> {
+            CatalogueDb.get(app).forgetAll();
+            return Boolean.TRUE;
+        }, (done, error) -> {
+        });
         Details.clear();
         Epg.clear();
         Images.clearMemory();

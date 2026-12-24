@@ -22,6 +22,28 @@ Google services, no analytics.
 not given, what cannot be judged (a group not known yet) is guarded too. A group is for adults by its name, an item by
 the panel's `is_adult` mark, a channel also by its own name. `AccessGuardTest` reads the sources to keep it so.
 
+## The lists kept on the box
+
+`CatalogueDb` keeps the last complete lists in a SQLite file, written in one transaction. They are shown at once on a
+cold start, then refreshed behind; nothing is dropped before the new list is in. The account is never in it, and a
+damaged file is thrown away and built again. The file goes with the account when it is removed.
+
+## Reminders
+
+`Reminders` sets one alarm per programme, two minutes before it starts, and sets them again after a reboot or an
+upgrade. A reminder shows a card over LaunchOS TV when it is in front, a short message and a
+notification otherwise; it never opens the app by itself.
+
+## What the home launcher can read
+
+`VisionProvider` (`com.gathin.launchos.tv.vision`) is read-only and refuses any caller not signed with the same key:
+
+- `/resume`: id, kind (movie, episode), title, subtitle, position, duration, art (a JPEG of at most 60 KB, or null);
+- `/search?q=`: id, kind (live, movie, series), title, subtitle; at most 20 rows.
+
+No address and no user name are returned. While a parental code is set, what it guards is left out. A title is opened
+with the action `com.gathin.launchos.tv.OPEN` and the extras `kind` and `id`, through the same rule as any other launch.
+
 ## Upgrading and going back
 
 - Upgrading keeps everything. Preference files and keys are the same; what is new is added beside them: the
@@ -51,7 +73,8 @@ python3 -I mibox/tv/mock/xtream_mock.py --port 8080
 
 A fake Xtream server on 127.0.0.1 (account demo / demo), with test-pattern streams made by ffmpeg. The emulator
 reaches it at `http://10.0.2.2:8080`. `--redirect`, `--episodes-as-list` and `--plain-epg` mimic panels that answer that way;
-`--extra` adds content for adults and the TNT channels, `--faults FILE` makes the lists fail or the live streams end.
+`--extra` adds content for adults and the TNT channels, `--big N` adds N films, `--epg-step MIN` makes the programmes that
+short, `--faults FILE` makes the lists fail or the live streams end, freeze or be refused.
 
 Updates: the same updater as LaunchOS, reading this repository's `tv-vX.Y.Z` releases (published by
 `.github/workflows/release-tv.yml`; notes from `CHANGELOG.md`). Bump `VERSION` and the changelog, then push the tag.

@@ -48,6 +48,7 @@
             android:layout_marginTop="1dp"
             android:duplicateParentState="true"
             android:textColor="@color/lo_text_2_on_focus"
+            android:breakStrategy="balanced"
             android:textSize="@dimen/lo_set_text_small" />
     </LinearLayout>
 

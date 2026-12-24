@@ -2,7 +2,7 @@
 """A fake Xtream Codes server, so LaunchOS TV can be built and tested without anyone's real account.
 
 Usage:  python3 -I mibox/tv/mock/xtream_mock.py [--port 8080] [--episodes-as-list] [--redirect]
-        [--extra] [--faults FILE]
+        [--extra] [--big N] [--epg-step MIN] [--faults FILE]
 
 It listens on 127.0.0.1 only. The Android emulator reaches it at http://10.0.2.2:<port>. The account is
 demo / demo, and code1234 alone (a code-only account: the code is also its password); any other pair gets the
@@ -16,6 +16,7 @@ It answers the calls the app makes, with the shapes real panels use, numbers sen
   player_api.php?action=get_vod_info&vod_id=N      a film's sheet (plot, backdrop, cast, duration)
   player_api.php?action=get_short_epg&stream_id=N&limit=4   now and next, titles in base64
   /live/<user>/<pass>/<id>.ts|.m3u8, /movie/<user>/<pass>/<id>.mp4, /series/<user>/<pass>/<id>.mp4
+  /timeshift/<user>/<pass>/<minutes>/<start>/<id>.ts   a programme the provider kept
   /img/<name>.png                                  logos and posters
 
 The media (a test pattern with a tone) is made once with ffmpeg into mock/media/, which git ignores.
@@ -25,7 +26,11 @@ The media (a test pattern with a tone) is made once with ffmpeg into mock/media/
 --extra adds what the parental code and the TNT order are tested with: a group for adults in each section, a channel
 marked is_adult in an ordinary group, and the French TNT channels under their real names, out of order, with doubles.
 --faults FILE reads a word from FILE at every request, so a running server can be made to misbehave: "lists" (the
-whole lists answer 500), "empty" (they come back empty), "cut" (live streams end after a few seconds), "" (none).
+whole lists answer 500), "empty" (they come back empty), "slow" (they take six seconds), "cut" (live streams end after
+a few seconds), "freeze" (they stop sending but stay open), "refuse" (every stream answers 403), "" (none).
+--big N adds N films in 40 more groups, to time a long list. --epg-step MIN makes the guide's programmes that long
+(30 by default), so a reminder can be waited for. Every third channel keeps seven days of programmes; films have two
+sound tracks and subtitles.
 Channels whose number is a multiple of 7 have no guide.
 Names and groups look like a real panel's ("FR: TF-Un FHD", "|FR| SPORT ★", unsorted, one empty group), so the
 app's tidying and A to Z order can be seen. All titles are invented.
@@ -101,8 +106,8 @@ def build_catalogue():
             live.append({
                 "num": n, "name": name, "stream_type": "live", "stream_id": 100 + n,
                 "stream_icon": f"/img/logo{n % 8}.png" if n % 5 else "", "epg_channel_id": f"chan{n}.fr",
-                "added": "1700000000", "category_id": cat_id, "custom_sid": "", "tv_archive": 0,
-                "direct_source": "", "tv_archive_duration": 0,
+                "added": "1700000000", "category_id": cat_id, "custom_sid": "", "tv_archive": 1 if n % 3 == 0 else 0,
+                "direct_source": "", "tv_archive_duration": 7 if n % 3 == 0 else 0,
             })
     for cat_id, name in LIVE_HARD:
         n += 1
@@ -188,6 +193,20 @@ def add_extra():
     EPISODES[851] = {"1": [dict(e, id=str(99000 + n)) for n, e in enumerate(EPISODES[801]["1"])]}
 
 
+def add_big(count):
+    now = int(time.time())
+    for g in range(40):
+        VOD_CATEGORIES.append((str(1000 + g), f"VOD | Collection {g + 1}"))
+    for i in range(count):
+        title = FILM_WORDS[i % len(FILM_WORDS)] + FILM_ENDS[i // 16 % len(FILM_ENDS)]
+        VOD.append({
+            "num": 100 + i, "name": f"FR: {title} {i} ({1970 + i % 54})", "stream_type": "movie",
+            "stream_id": 100000 + i, "stream_icon": f"/img/poster{i % 8}.png", "rating": "6.5", "rating_5based": 3.2,
+            "added": str(now - 86400 * 30 - i * 600), "category_id": str(1000 + i % 40), "container_extension": "mp4",
+            "custom_sid": "", "direct_source": "",
+        })
+
+
 def make_media():
     """Test clips and images, made once: a live-style TS, a seekable MP4, and coloured PNGs."""
     os.makedirs(MEDIA, exist_ok=True)
@@ -208,6 +227,17 @@ def make_media():
         run("-f", "lavfi", "-i", "smptehdbars=size=1280x720:rate=25", "-f", "lavfi", "-i",
             "sine=frequency=660", "-t", "300", "-c:v", "libx264", "-preset", "veryfast", "-g", "50",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", mp4)
+    tracks = os.path.join(MEDIA, "tracks.mp4")
+    if not os.path.exists(tracks):
+        srt = os.path.join(MEDIA, "tracks.srt")
+        with open(srt, "w", encoding="utf-8") as f:
+            for n in range(60):
+                f.write(f"{n + 1}\n00:{n * 5 // 60:02d}:{n * 5 % 60:02d},000 --> 00:{n * 5 // 60:02d}:{n * 5 % 60 + 4:02d},000\n"
+                        f"Sous-titre {n + 1}\n\n")
+        run("-i", mp4, "-f", "lavfi", "-t", "300", "-i", "sine=frequency=330", "-i", srt, "-map", "0:v", "-map", "0:a",
+            "-map", "1:a", "-map", "2:s", "-c:v", "copy", "-c:a", "aac", "-b:a", "96k", "-c:s", "mov_text",
+            "-metadata:s:a:0", "language=fra", "-metadata:s:a:1", "language=eng", "-metadata:s:s:0", "language=fra",
+            "-movflags", "+faststart", tracks)
     for i, c in enumerate(COLOURS):
         logo = os.path.join(MEDIA, f"logo{i}.png")
         if not os.path.exists(logo):
@@ -237,6 +267,7 @@ class Handler(BaseHTTPRequestHandler):
     episodes_as_list = False
     redirect = False
     plain_epg = False
+    epg_step = 30
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
@@ -269,13 +300,22 @@ class Handler(BaseHTTPRequestHandler):
             if (user, password) not in ACCOUNTS:
                 self.send_error(401)
                 return
+            if self.fault() == "refuse":
+                self.send_error(403)
+                return
             if self.redirect and "r=1" not in url.query:
                 self.send_response(302)
                 self.send_header("Location", self.base() + url.path + "?r=1")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
-            return self.media("live.ts" if kind == "live" else "movie.mp4", live=kind == "live")
+            return self.media("live.ts" if kind == "live" else "tracks.mp4", live=kind == "live")
+        m = re.fullmatch(r"/timeshift/([^/]+)/([^/]+)/(\d+)/(\d{4}-\d\d-\d\d:\d\d-\d\d)/(\d+)\.(\w+)", url.path)
+        if m:
+            if (m.group(1), m.group(2)) not in ACCOUNTS:
+                self.send_error(401)
+                return
+            return self.media("live.ts", live=True)
         m = re.fullmatch(r"/img/(\w+\.png)", url.path)
         if m:
             return self.media(m.group(1))
@@ -311,6 +351,8 @@ class Handler(BaseHTTPRequestHandler):
             if fault == "lists":
                 self.send_error(500)
                 return
+            if fault == "slow":
+                time.sleep(6)
             if fault == "empty":
                 return self.send_json([])
         if action == "get_live_streams":
@@ -347,7 +389,7 @@ class Handler(BaseHTTPRequestHandler):
                     "cast": "Léa Moreau, Karim Haddad, Paul Lefèvre", "releasedate": f"{film['name'][-5:-1]}-03-15"
                     if film["name"].endswith(")") else "2020-03-15",
                     "duration_secs": 5400 + (n * 300) % 2700, "duration": "", "rating": film["rating"],
-                    "youtube_trailer": "", "tmdb_id": "",
+                    "youtube_trailer": "aaaaaaaaaaa" if n % 2 else "", "tmdb_id": "",
                 },
                 "movie_data": {"stream_id": vid, "name": film["name"], "added": film["added"],
                                "category_id": film["category_id"], "container_extension": "mp4"},
@@ -361,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
         n = stream_id - 100
         if n <= 0 or n % 7 == 0:
             return []
-        step = 30 * 60
+        step = self.epg_step * 60
         start = int(time.time()) // step * step
         out = []
         for i in range(max(1, min(limit, 10))):
@@ -403,6 +445,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(path, "rb") as f:
                 f.seek(start)
                 left = end - start + 1
+                sent = 0
                 if live and self.fault() == "cut":
                     left = min(left, 60_000)
                 while left > 0:
@@ -411,6 +454,9 @@ class Handler(BaseHTTPRequestHandler):
                         break
                     self.wfile.write(chunk)
                     left -= len(chunk)
+                    sent += len(chunk)
+                    while live and sent > 400_000 and self.fault() == "freeze":
+                        time.sleep(0.5)
                     if live:
                         time.sleep(0.05)   # roughly real time for a live channel, so it does not end at once
         except (BrokenPipeError, ConnectionResetError):
@@ -424,11 +470,16 @@ def main():
     p.add_argument("--redirect", action="store_true")
     p.add_argument("--plain-epg", action="store_true")
     p.add_argument("--extra", action="store_true")
+    p.add_argument("--big", type=int, default=0)
+    p.add_argument("--epg-step", type=int, default=30)
     p.add_argument("--faults")
     a = p.parse_args()
     make_media()
     if a.extra:
         add_extra()
+    if a.big:
+        add_big(a.big)
+    Handler.epg_step = max(1, a.epg_step)
     Handler.faults = a.faults
     Handler.episodes_as_list = a.episodes_as_list
     Handler.redirect = a.redirect

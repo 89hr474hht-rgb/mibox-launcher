@@ -75,13 +75,16 @@ final class Xtream {
         final String cast;
         final float rating;
         final int year;
+        /** Like a film's ({@link VodInfo#trailer}). */
+        final String trailer;
 
         SeriesInfo(String plot, String cover, List<Season> seasons) {
-            this(plot, cover, seasons, "", "", "", 0f, 0);
+            this(plot, cover, seasons, "", "", "", 0f, 0, "");
         }
 
         SeriesInfo(String plot, String cover, List<Season> seasons, String backdrop, String genre, String cast,
-                   float rating, int year) {
+                   float rating, int year, String trailer) {
+            this.trailer = trailer;
             this.plot = plot;
             this.cover = cover;
             this.seasons = seasons;
@@ -192,7 +195,7 @@ final class Xtream {
     /** The next limit programmes of a channel (the guide's timeline asks for a few hours' worth). */
     List<Epg.Programme> shortEpg(String streamId, int limit) throws XtreamException {
         return Epg.shift(Epg.parse(fetch("get_short_epg", "&stream_id=" + enc(streamId) + "&limit=" + limit, MAX_EPG_BYTES)),
-                Epg.shiftSeconds());
+                Epg.shiftSeconds(streamId));
     }
 
     private Object fetch(String action, String extra) throws XtreamException {
@@ -215,6 +218,10 @@ final class Xtream {
         }
     }
 
+    Account account() {
+        return account;
+    }
+
     /** The account's short name (AccountStore.key), for settings kept per account. */
     String accountKey() {
         return AccountStore.key(account);
@@ -227,6 +234,33 @@ final class Xtream {
                 + (hls ? ".m3u8" : ".ts");
     }
 
+    /** A programme the provider kept: from start (the panel's own time, see {@link #replayStart}), for minutes. */
+    String replayUrl(Item channel, String start, int minutes, boolean hls) {
+        return account.server + "/timeshift/" + path(account.user) + "/" + path(account.password) + "/"
+                + Math.max(1, minutes) + "/" + start + "/" + channel.id + (hls ? ".m3u8" : ".ts");
+    }
+
+    /**
+     * "2026-11-06:20-05", the way the recording is asked for: the programme's start as the panel wrote it, plus some
+     * minutes. Without it, startSec in the box's time zone, which is right for a panel of the same country. Pure.
+     */
+    static String replayStart(String panelStart, long startSec, int plusMinutes) {
+        java.text.SimpleDateFormat out = new java.text.SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.ROOT);
+        if (panelStart != null && !panelStart.isEmpty()) {
+            // Read and written in the same zone without summer time: only the minutes added move it.
+            java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+            java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT);
+            in.setTimeZone(utc);
+            in.setLenient(false);
+            java.util.Date d = in.parse(panelStart, new java.text.ParsePosition(0));
+            if (d != null) {
+                out.setTimeZone(utc);
+                return out.format(new java.util.Date(d.getTime() + plusMinutes * 60_000L));
+            }
+        }
+        return out.format(new java.util.Date((startSec + plusMinutes * 60L) * 1000));
+    }
+
     String movieUrl(Item film) {
         return account.server + "/movie/" + path(account.user) + "/" + path(account.password) + "/" + film.id + "."
                 + (film.ext.isEmpty() ? "mp4" : film.ext);
@@ -237,7 +271,7 @@ final class Xtream {
                 + (episode.ext.isEmpty() ? "mp4" : episode.ext);
     }
 
-    private static String enc(String s) {
+    static String enc(String s) {
         try {
             return URLEncoder.encode(s, StandardCharsets.UTF_8.name());
         } catch (java.io.UnsupportedEncodingException e) {
@@ -319,6 +353,7 @@ final class Xtream {
     private static Item readItem(JsonStream r, Item.Kind kind) throws java.io.IOException {
         String id = "", name = "", image = "", ext = "", plot = "", cat = "", cats = "", genre = "", backdrop = "";
         String rating = "", rating5 = "", added = "", modified = "", release = "", num = "";
+        String archive = "", archiveDays = "";
         boolean series = kind == Item.Kind.SERIES, adult = false;
         r.beginObject();
         while (r.hasNext()) {
@@ -359,6 +394,12 @@ final class Xtream {
                     String mark = r.nextString();
                     adult = "1".equals(mark) || "true".equalsIgnoreCase(mark);
                     break;
+                case "tv_archive":
+                    archive = r.nextString();
+                    break;
+                case "tv_archive_duration":
+                    archiveDays = r.nextString();
+                    break;
                 case "category_ids":
                     cats = r.nextFirstString();
                     break;
@@ -394,7 +435,14 @@ final class Xtream {
         if (id.isEmpty() || id.equals("null")) return null;
         long when = parseLong(series && !modified.isEmpty() ? modified : added);
         return Item.listed(kind, id, name, image, ext, (int) parseLong(num), plot, cat.isEmpty() ? cats : cat, when,
-                rating(rating, rating5), genre, backdrop, year(release), adult);
+                rating(rating, rating5), genre, backdrop, year(release), adult,
+                kind == Item.Kind.LIVE ? archiveDays(archive, archiveDays) : 0);
+    }
+
+    /** The days of programmes kept: at least one when the panel only says that it keeps some, 0 when it does not. */
+    static int archiveDays(String archive, String days) {
+        if (!"1".equals(archive) && !"true".equalsIgnoreCase(archive)) return 0;
+        return (int) Math.max(1, Math.min(60, parseLong(days)));
     }
 
     /** A rating out of 10 from "7.2" or, failing that, from rating_5based. */
@@ -501,7 +549,7 @@ final class Xtream {
             out.add(new Season(s.getKey(), name == null ? "" : name, list));
         }
         return new SeriesInfo(plot, cover, out, backdrop, str(info, "genre"), str(info, "cast"),
-                rating(str(info, "rating"), str(info, "rating_5based")), year(release));
+                rating(str(info, "rating"), str(info, "rating_5based")), year(release), str(info, "youtube_trailer"));
     }
 
     private static List<Item> episodes(Object json) {

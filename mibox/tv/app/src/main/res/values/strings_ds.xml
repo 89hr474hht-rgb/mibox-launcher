@@ -10,7 +10,7 @@
 
     <string name="settings_pane_channels">Le rangement des chaînes, le décalage du guide et ce qui est masqué.</string>
     <string name="settings_pane_vod">Renommer, masquer ou épingler les groupes de films et de séries.</string>
-    <string name="settings_pane_play">Ce qui se passe pendant la lecture : le mini-lecteur, le zapping et le format de l\'image.</string>
+    <string name="settings_pane_play">Ce qui se passe pendant la lecture\u00a0: le mini-lecteur, le zapping et le format de l’image.</string>
 
     <string name="sync_section_lists">Listes du fournisseur</string>
     <string name="sync_live">Chaînes</string>
@@ -21,7 +21,7 @@
     <string name="sync_connecting">Connexion au fournisseur…</string>
     <string name="sync_received">%1$s reçus</string>
     <string name="sync_failed_kept">Listes précédentes gardées. %1$s</string>
-    <string name="sync_failed">La liste n\'a pas pu être lue.</string>
+    <string name="sync_failed">La liste n’a pas pu être lue.</string>
     <string name="sync_loaded">%1$s · %2$s</string>
     <plurals name="sync_count_live">
         <item quantity="one">%1$s chaîne</item>
@@ -46,7 +46,7 @@
     <string name="cache_lists">Listes en mémoire</string>
     <string name="cache_clear">Vider le cache</string>
     <string name="cache_clearing">Nettoyage…</string>
-    <string name="cache_clear_hint">Logos, affiches et guide se rechargent quand ils s\'affichent. Les listes et les réglages restent.</string>
+    <string name="cache_clear_hint">Logos, affiches et guide se rechargent quand ils s’affichent. Les listes et les réglages restent.</string>
     <string name="cache_cleared_toast">Cache vidé · %1$s libérés</string>
     <plurals name="cache_guide_value">
         <item quantity="one">%1$d chaîne</item>
@@ -67,14 +67,13 @@
 
     <!-- Accueil -->
     <string name="nav_home">Accueil</string>
-    <string name="home_resume">Reprendre la lecture</string>
-    <string name="home_channels">Vos chaînes</string>
+    <string name="home_resume">Reprendre</string>
     <string name="home_label_resume">En cours</string>
     <string name="home_label_new">Nouveauté</string>
     <string name="home_kind_film">Film</string>
     <string name="home_kind_series">Série</string>
     <string name="home_kind_live">Chaîne</string>
-    <string name="home_empty">Rien à montrer pour l\'instant. Les chaînes, films et séries du fournisseur apparaîtront ici.</string>
+    <string name="home_empty">Rien à montrer pour l’instant. Les chaînes, films et séries du fournisseur apparaîtront ici.</string>
 
     <!-- Films -->
     <string name="grid_all_genres">Tous les genres</string>
@@ -88,6 +87,7 @@
     <string name="guide_none">Pas de programme annoncé</string>
 
     <!-- Lecteur -->
+    <string name="osd_ends">Fin à %1$s</string>
     <string name="osd_seek">Position de lecture</string>
     <string name="osd_play">Lecture</string>
     <string name="osd_pause">Pause</string>
@@ -98,7 +98,7 @@
     <string name="osd_subs">Sous-titres</string>
     <string name="osd_subs_off">Désactivés</string>
     <string name="osd_pip">Mini-lecteur</string>
-    <string name="osd_pip_none">Le mini-lecteur n\'est pas disponible sur cette box</string>
+    <string name="osd_pip_none">Le mini-lecteur n’est pas disponible sur cette box</string>
     <string name="osd_no_audio">Une seule piste audio pour ce titre</string>
     <string name="osd_no_subs">Aucun sous-titre pour ce titre</string>
     <string name="osd_episode">Saison %1$d · %2$s</string>

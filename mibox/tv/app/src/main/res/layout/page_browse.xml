@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Films or Séries, on a charcoal page: the spotlight is a rounded card set in from the edges, its picture fading
-     from one title to the next behind the text (the newest titles with Regarder and Plus d'infos, or the focused
-     title), a small badge in its lower corner, the search and the whole list in its upper corner; the rows by group
-     come underneath and peek in under the card. In the rows the card folds to its text (BrowsePage). -->
+<!-- Films or Séries, on black: the picture of the title shown fills the page, fading from one title to the next behind
+     the text (the newest titles with Regarder and Plus d'infos, or the focused title); a small badge says when it came,
+     the search and the whole list sit at the right; the rows by group come underneath and rise when they have the
+     focus (BrowsePage). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,11 +12,8 @@
     <FrameLayout
         android:id="@+id/hero_card"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hero_card_height"
-        android:layout_marginStart="@dimen/page_start"
-        android:layout_marginTop="@dimen/hero_card_top"
-        android:layout_marginEnd="@dimen/page_start"
-        android:background="@drawable/hero_card_bg">
+        android:layout_height="match_parent"
+        android:clipChildren="false">
 
         <ImageView
             android:id="@+id/backdrop_a"
@@ -39,22 +36,14 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/hero_card_scrim" />
-
-        <View
-            android:id="@+id/scrim_bottom"
-            android:layout_width="match_parent"
-            android:layout_height="140dp"
-            android:layout_gravity="bottom"
-            android:alpha="0.8"
-            android:background="@drawable/hero_card_scrim_bottom" />
+            android:background="@drawable/page_scrim" />
 
         <LinearLayout
             android:id="@+id/spotlight"
-            android:layout_width="440dp"
+            android:layout_width="520dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="26dp"
+            android:layout_marginStart="@dimen/page_start"
+            android:layout_marginTop="@dimen/hero_top"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical">
@@ -68,7 +57,7 @@
                 android:drawablePadding="6dp"
                 android:gravity="center_vertical"
                 android:textColor="@color/lo_text"
-                android:textSize="11sp" />
+                android:textSize="@dimen/lo_text_label" />
 
             <TextView
                 android:id="@+id/spot_title"
@@ -78,8 +67,7 @@
                 android:layout_marginTop="6dp"
                 android:ellipsize="end"
                 android:fontFamily="@font/launchos_bold"
-                android:lineSpacingMultiplier="0.92"
-                android:maxLines="2"
+                android:singleLine="true"
                 android:textSize="@dimen/hero_title" />
 
             <TextView
@@ -90,7 +78,7 @@
                 android:fontFamily="@font/launchos_semibold"
                 android:singleLine="true"
                 android:textColor="@color/lo_text"
-                android:textSize="12sp" />
+                android:textSize="@dimen/lo_text_small" />
 
             <TextView
                 android:id="@+id/spot_plot"
@@ -139,8 +127,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginTop="@dimen/hero_top"
+            android:layout_marginEnd="@dimen/lo_page_x"
             android:clipChildren="false"
             android:orientation="horizontal">
 
@@ -160,9 +148,9 @@
             android:id="@+id/hero_badge"
             android:layout_width="wrap_content"
             android:layout_height="28dp"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="336dp"
+            android:layout_marginEnd="@dimen/lo_page_x"
             android:background="@drawable/hero_badge_bg"
             android:drawableStart="@drawable/ic_guide"
             android:drawablePadding="6dp"
@@ -201,6 +189,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
+            android:breakStrategy="balanced"
             android:lineSpacingMultiplier="1.25"
             android:textColor="@color/lo_text_2"
             android:textSize="@dimen/lo_text_body" />

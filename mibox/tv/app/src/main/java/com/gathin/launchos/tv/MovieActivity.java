@@ -2,8 +2,6 @@ package com.gathin.launchos.tv;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.ActivityNotFoundException;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -12,9 +10,9 @@ import android.widget.TextView;
 import com.gathin.launchos.design.Focus;
 
 /**
- * A film, laid out like a series (SeriesActivity): its poster blurred behind the page; on the left its year, length,
- * genre, summary and people, on the right the poster and Regarder or Reprendre, Depuis le début, and the trailer when
- * the panel gives a YouTube one ({@link Trailers}). The sheet comes from {@link Details}.
+ * A film, laid out like a series (SeriesActivity): its picture behind the page, and on the left its year, length, genre,
+ * summary and people over Regarder or Reprendre, Depuis le début, the trailer when the panel gives a YouTube one
+ * ({@link Trailers}), and the star. The sheet comes from {@link Details}.
  */
 public final class MovieActivity extends GuardedActivity {
     private static final String EXTRA_ID = "id", EXTRA_NAME = "name", EXTRA_IMAGE = "image", EXTRA_EXT = "ext",
@@ -23,8 +21,9 @@ public final class MovieActivity extends GuardedActivity {
     private Xtream api;
     private Item film;
     private TextView meta, plot, people, play, restart, trailer;
-    private ImageView blur, poster;
-    private View plotSkeleton, posterSkeleton;
+    private ImageView star;
+    private Backdrop backdrop;
+    private View plotSkeleton;
     /** The checked YouTube address of the trailer, "" when there is none. */
     private String trailerUrl = "";
 
@@ -51,12 +50,10 @@ public final class MovieActivity extends GuardedActivity {
             film = Item.movie(in.getStringExtra(EXTRA_ID), in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_IMAGE),
                     in.getStringExtra(EXTRA_EXT), in.getStringExtra(EXTRA_CATEGORY), in.getBooleanExtra(EXTRA_ADULT, false));
         }
-        blur = findViewById(R.id.blur);
-        poster = findViewById(R.id.poster);
-        posterSkeleton = findViewById(R.id.poster_skeleton);
+        backdrop = new Backdrop(findViewById(R.id.backdrop_a), findViewById(R.id.backdrop_b));
+        star = findViewById(R.id.star);
         plotSkeleton = findViewById(R.id.plot_skeleton);
         trailer = findViewById(R.id.trailer);
-        Ui.roundClip(findViewById(R.id.poster_frame));
         ((TextView) findViewById(R.id.title)).setText(film.title);
         meta = findViewById(R.id.meta);
         plot = findViewById(R.id.plot);
@@ -70,10 +67,12 @@ public final class MovieActivity extends GuardedActivity {
         });
         play.setOnClickListener(v -> start(position()));
         restart.setOnClickListener(v -> start(0));
-        trailer.setOnClickListener(v -> openTrailer());
+        trailer.setOnClickListener(v -> Trailers.open(this, trailerUrl));
         Focus.lift(play);
         Focus.lift(restart);
         Focus.lift(trailer);
+        Focus.lift(star);
+        Stars.bind(this, star, () -> film, null);
         play.requestFocus();
     }
 
@@ -112,27 +111,13 @@ public final class MovieActivity extends GuardedActivity {
         }
         people.setText(p);
         people.setVisibility(p.length() == 0 ? View.GONE : View.VISIBLE);
-        String picture = vi != null && !vi.poster.isEmpty() ? vi.poster : film.image;
-        if (!picture.isEmpty() && !picture.equals(poster.getTag(R.id.image_url))) {
-            Images.load(poster, picture, Ui.dp(this, 140), null, posterSkeleton);
-            Blur.into(blur, picture, 0.85f);
-        } else if (picture.isEmpty() && vi != null) {
-            posterSkeleton.setVisibility(View.GONE);
-        }
+        // The wide picture often comes with the sheet, a moment later; the poster holds the page until then.
+        if (vi != null) backdrop.of(film.title, vi.backdrop, film.backdrop, vi.poster, film.image);
+        else backdrop.of(film.title, film.backdrop, film.image);
         // Only a YouTube video is offered; anything else from the panel hides the button.
         String url = vi == null ? null : Trailers.youtube(vi.trailer);
         trailerUrl = url == null ? "" : url;
         trailer.setVisibility(trailerUrl.isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
-    /** The trailer opens in YouTube (or whatever app opens YouTube addresses on the box). */
-    private void openTrailer() {
-        if (trailerUrl.isEmpty()) return;
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(trailerUrl)));
-        } catch (ActivityNotFoundException e) {
-            Notice.show(this, getString(R.string.detail_trailer_none), false);
-        }
     }
 
     private long position() {

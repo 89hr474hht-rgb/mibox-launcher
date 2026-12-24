@@ -22,18 +22,17 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Films or Séries. On top, the spotlight: the newest titles one after the other every {@link #HERO_MS} (Regarder,
- * Plus d'infos), or, once the focus is in the rows, the focused title over its picture. Underneath, the rows:
+ * Films or Séries. On top, the spotlight: the newest titles (Regarder, Plus d'infos, and Right after them for the next
+ * title), or, once the focus is in the rows, the focused title; its picture fills the page. Nothing moves by itself. Underneath, the rows:
  * Reprendre, the newest, then each group in the order chosen in Réglages, each ending with Tout voir. Up and Down go
- * from row to row through {@link ShelfNavigator}. The hero timer runs only while the page is shown. Main thread only.
+ * from row to row through {@link ShelfNavigator}. Main thread only.
  */
 final class BrowsePage {
     private static final int HERO_COUNT = 7;
-    private static final long HERO_MS = 8000;
     private static final long SPOT_DELAY_MS = 160, PICTURE_DELAY_MS = 420, INFO_DELAY_MS = 550;
     private static final int ROW_ITEMS = 40;
-    /** The card's height once folded to its text, and how far the rows sit under it while the spotlight shows. */
-    private static final int FOLDED_DP = 186, ROWS_SHIFT_DP = 114;
+    /** How far the rows sit under the spotlight while it shows. */
+    private static final int ROWS_SHIFT_DP = 114;
 
     private enum RowKind { CONTINUE, RECENT, GROUP }
 
@@ -62,11 +61,8 @@ final class BrowsePage {
     final Xtream.Section section;
     private final boolean movies;
     private final Backdrop backdrop;
-    private final View spotlight, heroButtons, topActions, scrim, heroCard;
+    private final View spotlight, heroButtons, topActions;
     private final TextView badge;
-    /** How far the card is folded to its text: 0 open (the spotlight), 1 folded (the rows have the focus). */
-    private float fold;
-    private android.animation.ValueAnimator folding;
     private final TextView label, title, meta, plot, heroPlay, browseStatus;
     private final View statusBox, retry;
     private final LinearLayout dots;
@@ -87,16 +83,6 @@ final class BrowsePage {
     private boolean heroMode = true;
     private Item spotItem;
     private int shownGeneration = -1, shownGroups = -1, shownHistory = -1;
-    private final Runnable nextHero = new Runnable() {
-        @Override
-        public void run() {
-            if (!hero.isEmpty() && heroMode && activity.showing(BrowsePage.this)) {
-                heroIndex = (heroIndex + 1) % hero.size();
-                showHero(true);
-            }
-            root.postDelayed(this, HERO_MS);
-        }
-    };
     private Item pendingSpot;
     private final Runnable spotNow = () -> spot(pendingSpot);
     private final Runnable pictureNow = () -> picture(pendingSpot);
@@ -111,18 +97,7 @@ final class BrowsePage {
         spotlight = root.findViewById(R.id.spotlight);
         heroButtons = root.findViewById(R.id.hero_buttons);
         topActions = root.findViewById(R.id.top_actions);
-        scrim = root.findViewById(R.id.scrim_bottom);
-        heroCard = root.findViewById(R.id.hero_card);
         badge = root.findViewById(R.id.hero_badge);
-        // The card is clipped to a rounded outline whose bottom rises as it folds: no layout pass per frame.
-        heroCard.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override
-            public void getOutline(View v, android.graphics.Outline o) {
-                float h = v.getHeight() - (v.getHeight() - Ui.dp(activity, FOLDED_DP)) * fold;
-                o.setRoundRect(0, 0, v.getWidth(), Math.round(h), Ui.dp(activity, 18));
-            }
-        });
-        heroCard.setClipToOutline(true);
         label = root.findViewById(R.id.spot_label);
         title = root.findViewById(R.id.spot_title);
         meta = root.findViewById(R.id.spot_meta);
@@ -178,8 +153,6 @@ final class BrowsePage {
 
     void show(Xtream api) {
         this.api = api;
-        root.removeCallbacks(nextHero);
-        root.postDelayed(nextHero, HERO_MS);
         Library lib = Library.of(section);
         if (api == null) {
             rowAdapter.set(new ArrayList<>());
@@ -202,10 +175,6 @@ final class BrowsePage {
             }
             build();
         });
-    }
-
-    void hidden() {
-        root.removeCallbacks(nextHero);
     }
 
     private void status(String text) {
@@ -379,6 +348,10 @@ final class BrowsePage {
     }
 
     private void crossfadeText(Runnable change) {
+        if (!Motion.on()) {
+            change.run();
+            return;
+        }
         spotlight.animate().cancel();
         spotlight.animate().alpha(0f).translationX(-Ui.dp(activity, 12)).setDuration(180).withEndAction(() -> {
             change.run();
@@ -418,7 +391,7 @@ final class BrowsePage {
     private void picture(Item i) {
         if (i == null) return;
         Xtream.VodInfo vi = movies ? Details.cached(i.id) : null;
-        backdrop.show(vi != null ? vi.backdrop : "", i.backdrop, vi != null ? vi.poster : "", i.image);
+        backdrop.of(i.title, vi != null ? vi.backdrop : "", i.backdrop, vi != null ? vi.poster : "", i.image);
     }
 
     private void fetchInfo(Item i) {
@@ -446,17 +419,13 @@ final class BrowsePage {
         heroMode = on;
         rowsView.animate().translationY(on ? heroShift() : 0).setDuration(320)
                 .setInterpolator(new DecelerateInterpolator(1.4f)).start();
-        foldTo(on ? 0f : 1f);
-        // Folded, the card keeps room for two lines of summary.
+        // Above the rows there is room for two lines of summary.
         plot.setMaxLines(on ? 3 : 2);
         badge.animate().alpha(on ? 1f : 0f).setDuration(200).start();
         heroButtons.setVisibility(on && !hero.isEmpty() ? View.VISIBLE : View.GONE);
         dots.setVisibility(on && hero.size() > 1 ? View.VISIBLE : View.GONE);
         topActions.animate().alpha(on ? 1f : 0f).setDuration(200).start();
-        scrim.animate().alpha(on ? 0.8f : 1f).setDuration(320).start();
         if (on) {
-            root.removeCallbacks(nextHero);
-            root.postDelayed(nextHero, HERO_MS);
             crossfadeText(() -> {
                 Item i = heroItem();
                 if (i == null) return;
@@ -467,26 +436,8 @@ final class BrowsePage {
         }
     }
 
-    /** Folds the card to its text (the rows have the focus) or opens it again, with the rows' own pace. */
-    private void foldTo(float target) {
-        if (folding != null) folding.cancel();
-        if (!Motion.on()) {
-            fold = target;
-            heroCard.invalidateOutline();
-            return;
-        }
-        folding = android.animation.ValueAnimator.ofFloat(fold, target);
-        folding.setDuration(320);
-        folding.setInterpolator(new DecelerateInterpolator(1.4f));
-        folding.addUpdateListener(a -> {
-            fold = (float) a.getAnimatedValue();
-            heroCard.invalidateOutline();
-        });
-        folding.start();
-    }
-
     /**
-     * The badge in the card's corner: how recent the title is ("Ajouté il y a 3 jours", for a series when it last
+     * The badge at the right of the page: how recent the title is ("Ajouté il y a 3 jours", for a series when it last
      * changed), up to a month; nothing when the panel does not say.
      */
     private void badge(Item i) {
@@ -614,8 +565,6 @@ final class BrowsePage {
                 if (hero.size() > 1) {
                     heroIndex = (heroIndex + 1) % hero.size();
                     showHero(true);
-                    root.removeCallbacks(nextHero);
-                    root.postDelayed(nextHero, HERO_MS);
                 }
                 return focused;
             }

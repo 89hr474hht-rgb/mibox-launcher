@@ -17,7 +17,7 @@ import java.util.Map;
  * of Chaînes), where a film or an episode was stopped (Reprendre), and the last episode of each series. Nothing
  * leaves the box. Main thread only.
  *
- * <p>Stored in the "history" preferences as three JSON objects per account (watch, resume, series), keyed by id,
+ * <p>Stored in the "history" preferences as four JSON objects per account (watch, resume, series, seen), keyed by id,
  * each entry a named object (see the W_, R_ and S_ field names). Versions up to 0.7 stored positional arrays;
  * {@link #migrate} turns them into named objects the first time they are read, and the result is written back.
  */
@@ -30,6 +30,9 @@ final class History {
     private static final int MAX_CHANNELS = 300, MAX_RESUME = 200, MAX_SERIES = 200;
     private static final String PREFS = "history";
     static final String WATCH = "watch", RESUME = "resume", SERIES = "series";
+    /** The episodes seen to the end: their id, and when. */
+    private static final String SEEN = "seen";
+    private static final int MAX_SEEN = 3000;
 
     // Field names of a channel (watch), a film or episode (resume) and a series.
     static final String W_MS = "ms", W_AT = "at", W_NAME = "name", W_IMAGE = "image", W_NUM = "num", W_CAT = "cat",
@@ -48,7 +51,7 @@ final class History {
 
     private final SharedPreferences prefs;
     private final String account;
-    private JSONObject watch, resume, series;
+    private JSONObject watch, resume, series, seen;
 
     /** One remembered film, episode or series. */
     static final class Entry {
@@ -85,6 +88,7 @@ final class History {
         watch = read(WATCH);
         resume = read(RESUME);
         series = read(SERIES);
+        seen = read(SEEN);
     }
 
     /** Null when no account is saved. */
@@ -250,7 +254,23 @@ final class History {
 
     /** Watched to the end: nothing to resume. */
     void finished(Item item) {
+        if (item.kind == Item.Kind.EPISODE) markSeen(item.id);
         if (resume.remove(resumeKey(item.kind, item.id)) != null) save(RESUME, resume);
+    }
+
+    private void markSeen(String episodeId) {
+        try {
+            seen.put(episodeId, new JSONObject().put(R_AT, System.currentTimeMillis()));
+        } catch (JSONException ignored) {
+            return;
+        }
+        trim(seen, MAX_SEEN, R_AT);
+        save(SEEN, seen);
+    }
+
+    /** Seen to the end at least once, and not started again since. */
+    boolean seen(Item episode) {
+        return seen.has(episode.id) && !resume.has(resumeKey(episode.kind, episode.id));
     }
 
     static boolean worthResuming(long positionMs, long durationMs) {
@@ -280,6 +300,24 @@ final class History {
         }
         out.sort((x, y) -> Long.compare(y.at, x.at));
         return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    /** The film or episode stopped last, null when there is none. */
+    Entry lastStopped() {
+        List<Entry> all = VisionProvider.latest(resume);
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** What is on disk of one kind, as a copy of its own: for the home screen's questions, on any thread. */
+    static JSONObject stored(Context c, String account, String what) {
+        try {
+            JSONObject o = new JSONObject(c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(account + "|" + what, "{}"));
+            migrate(what, o);
+            return o;
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
     }
 
     /** A remembered film or episode. Pure. */
@@ -318,6 +356,7 @@ final class History {
 
     /** The episode last played in this series was seen to the end: Reprendre offers the next one. */
     void episodeDone(String seriesId, String episodeId) {
+        if (!seen.has(episodeId)) markSeen(episodeId);
         JSONObject o = series.optJSONObject(seriesId);
         if (o == null || !episodeId.equals(o.optString(S_EPISODE)) || o.optBoolean(S_DONE)) return;
         try {
@@ -350,8 +389,10 @@ final class History {
     void clearPlayback() {
         resume = new JSONObject();
         series = new JSONObject();
+        seen = new JSONObject();
         save(RESUME, resume);
         save(SERIES, series);
+        save(SEEN, seen);
     }
 
     /** Keeps the newest entries when there are too many (at: the field that holds each entry's time). */

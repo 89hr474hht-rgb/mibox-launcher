@@ -8,9 +8,6 @@ import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.gathin.launchos.design.Focus;
-import com.gathin.launchos.design.Motion;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,8 +15,8 @@ import java.util.List;
  * Cards for films, series and channels (rows, grids and search): a poster (or a logo) with its title underneath, a
  * quality tag, and how far a film was watched. A row can end with a "Tout voir" card. Pictures load through
  * {@link Images}. Main thread only.
- * Focused, a card's picture grows by 5 % ({@link Focus#SCALE}) with the white outline (lo_focus_tile); while it loads,
- * a skeleton holds its place.
+ * Focused, a card's picture comes forward ({@link Lift}) with an edge of light (focus_edge); while it loads, a skeleton
+ * holds its place, and without a picture it takes the title's colours ({@link Tint}).
  */
 final class Cards {
     enum Shape { POSTER, LOGO, WIDE }
@@ -66,16 +63,7 @@ final class Cards {
                 skeleton = v.findViewById(R.id.skeleton);
                 Ui.roundClip(v.findViewById(R.id.clip));
                 v.setOnFocusChangeListener((view, focused) -> {
-                    float s = focused ? Focus.SCALE : 1f;
-                    View frame = view.findViewById(R.id.frame);
-                    frame.setPivotY(frame.getHeight());
-                    frame.setPivotX(frame.getWidth() / 2f);
-                    if (Motion.on()) {
-                        frame.animate().scaleX(s).scaleY(s).setDuration(Motion.SHORT).setInterpolator(Motion.ENTER).start();
-                    } else {
-                        frame.setScaleX(s);
-                        frame.setScaleY(s);
-                    }
+                    Lift.card(view.findViewById(R.id.frame), focused);
                     if (!focused) return;
                     int p = getBindingAdapterPosition();
                     if (p == RecyclerView.NO_POSITION) return;
@@ -121,6 +109,7 @@ final class Cards {
                 h.image.setImageDrawable(null);
                 h.image.setTag(R.id.image_url, null);
                 h.skeleton.setVisibility(View.GONE);
+                h.initials.setBackground(null);
                 h.initials.setText(v.getContext().getString(R.string.row_more_count, moreCount));
                 h.initials.setVisibility(View.VISIBLE);
                 h.title.setText("");
@@ -132,9 +121,12 @@ final class Cards {
             Item item = items.get(position);
             String title = item.kind == Item.Kind.LIVE ? LivePage.display(v.getContext(), item) : item.title;
             h.title.setText(title);
-            h.initials.setText(title);
-            int width = shape == Shape.LOGO ? 176 : shape == Shape.WIDE ? 236 : 124;
-            Images.load(h.image, item.image, Ui.dp(v.getContext(), width), h.initials, h.skeleton);
+            // A wide card has its title inside already.
+            h.initials.setText(shape == Shape.WIDE ? "" : title);
+            h.initials.setBackground(shape == Shape.LOGO ? null : Tint.card(title));
+            int width = shape == Shape.LOGO ? 176 : shape == Shape.WIDE ? 212 : 124;
+            Images.load(h.image, shape == Shape.WIDE ? wide(item) : item.image, Ui.dp(v.getContext(), width), h.initials,
+                    h.skeleton);
             String badge = item.tag;
             h.badge.setText(badge);
             h.badge.setVisibility(badge.isEmpty() ? View.GONE : View.VISIBLE);
@@ -147,10 +139,20 @@ final class Cards {
             v.setOnClickListener(x -> listener.clicked(item, h.getBindingAdapterPosition()));
         }
 
+        /** The picture for a wide card: the title's wide one when it is known, else its poster. */
+        private static String wide(Item i) {
+            Xtream.VodInfo vi = i.kind == Item.Kind.MOVIE ? Details.cached(i.id) : null;
+            if (vi != null && !vi.backdrop.isEmpty()) return vi.backdrop;
+            return i.backdrop.isEmpty() ? i.image : i.backdrop;
+        }
+
+        /** How far it was watched: a film, an episode, or the episode a series was left at. */
         private static float progress(View v, Item item) {
-            if (item.kind != Item.Kind.MOVIE && item.kind != Item.Kind.EPISODE) return 0;
-            History hist = History.get(v.getContext());
-            History.Entry e = hist == null ? null : hist.resumeEntry(item.kind, item.id);
+            History hist = item.kind == Item.Kind.LIVE ? null : History.get(v.getContext());
+            if (hist == null) return 0;
+            String[] last = item.kind == Item.Kind.SERIES ? hist.lastEpisode(item.id) : null;
+            if (item.kind == Item.Kind.SERIES && last == null) return 0;
+            History.Entry e = last != null ? hist.resumeEntry(Item.Kind.EPISODE, last[0]) : hist.resumeEntry(item.kind, item.id);
             if (e == null || e.duration <= 0) return 0;
             return Math.max(0.04f, Math.min(1f, e.position / (float) e.duration));
         }

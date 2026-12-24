@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Logos and posters: fetched once (with a generic User-Agent, as they often sit on third-party hosts), scaled down to
- * the size they are shown at, kept in memory (an eighth of the app's heap) and on disk in cacheDir/img, at most
+ * the size they are shown at, kept in memory (an eighth of the app's heap, 32 MB at most) and on disk in cacheDir/img, at most
  * {@link #DISK_CAP} (the least recently used files go first, {@link DiskCachePolicy}). Work runs on its own pool of three
  * threads; results come back on the main thread.
  */
@@ -29,7 +29,7 @@ final class Images {
     private static int written = TRIM_EVERY;
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
     private static final LruCache<String, Bitmap> MEMORY =
-            new LruCache<String, Bitmap>((int) Math.min(Runtime.getRuntime().maxMemory() / 8, 48L * 1024 * 1024)) {
+            new LruCache<String, Bitmap>((int) Math.min(Runtime.getRuntime().maxMemory() / 8, 32L * 1024 * 1024)) {
                 @Override
                 protected int sizeOf(String key, Bitmap value) {
                     return value.getByteCount();
@@ -178,6 +178,39 @@ final class Images {
             Logs.failed("Images.decode", e);
             return null;
         }
+    }
+
+    /**
+     * A picture already on disk as a small JPEG for the home screen, at most maxBytes; null when it was never shown
+     * here (nothing is downloaded for that) or cannot be made that small. Any thread but the main one.
+     */
+    static byte[] thumbnail(Context c, String url, int widthPx, int maxBytes) {
+        if (url == null || url.isEmpty()) return null;
+        File file = new File(new File(c.getCacheDir(), "img"), sha1(url));
+        if (!file.isFile() || file.length() > MAX_IMAGE_BYTES) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getPath(), o);
+        if (o.outWidth <= 0) return null;
+        int sample = 1;
+        while (o.outWidth / (sample * 2) >= widthPx) sample *= 2;
+        o = new BitmapFactory.Options();
+        o.inSampleSize = sample;
+        try {
+            Bitmap b = BitmapFactory.decodeFile(file.getPath(), o);
+            if (b == null) return null;
+            if (b.getWidth() > widthPx) {
+                b = Bitmap.createScaledBitmap(b, widthPx, Math.max(1, b.getHeight() * widthPx / b.getWidth()), true);
+            }
+            for (int quality = 82; quality >= 40; quality -= 14) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(maxBytes);
+                b.compress(Bitmap.CompressFormat.JPEG, quality, out);
+                if (out.size() <= maxBytes) return out.toByteArray();
+            }
+        } catch (OutOfMemoryError e) {
+            Logs.failed("Images.thumbnail", e);
+        }
+        return null;
     }
 
     /** After every {@link #TRIM_EVERY} new files (and the first), brings the disk cache back under its cap. */

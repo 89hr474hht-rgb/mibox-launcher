@@ -77,7 +77,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/app_name"
                         android:textColor="@color/lo_text_3"
-                        android:textSize="@dimen/lo_set_text_label" />
+                        android:textSize="@dimen/text_smallest" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -96,7 +96,7 @@
                 android:layout_gravity="bottom"
                 android:paddingStart="6dp"
                 android:textColor="@color/lo_text_3"
-                android:textSize="@dimen/lo_set_text_label" />
+                android:textSize="@dimen/text_smallest" />
         </FrameLayout>
 
         <Space

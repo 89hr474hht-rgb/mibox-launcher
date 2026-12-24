@@ -13,9 +13,11 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.OptIn;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
@@ -63,6 +65,18 @@ public final class PlayerActivity extends GuardedActivity {
     private Item series;
     private int season, episodeIndex = -1;
     private long startAt;
+    private Session session;
+    /** The timer is looked at every second while a film plays. */
+    private final Runnable watch = new Runnable() {
+        @Override
+        public void run() {
+            if (SleepTimer.due(SleepTimer.now())) {
+                asleep();
+                return;
+            }
+            view.postDelayed(this, 1000);
+        }
+    };
     private final Runnable save = new Runnable() {
         @Override
         public void run() {
@@ -165,6 +179,11 @@ public final class PlayerActivity extends GuardedActivity {
             }
 
             @Override
+            public String endLabel() {
+                return getString(series == null ? R.string.sleep_end_film : R.string.sleep_end_episode);
+            }
+
+            @Override
             public boolean canPip() {
                 return getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
             }
@@ -198,6 +217,9 @@ public final class PlayerActivity extends GuardedActivity {
             osd.setTitle(item.title, "");
         } else {
             osd.setTitle(series.name, getString(R.string.osd_episode, season, Ui.episodeTitle(this, item)));
+        }
+        if (session != null) {
+            session.title(series == null ? item.title : series.name, series == null ? "" : Ui.episodeTitle(this, item));
         }
     }
 
@@ -233,16 +255,38 @@ public final class PlayerActivity extends GuardedActivity {
                 if (state == Player.STATE_READY) error.setVisibility(View.GONE);
                 if (state == Player.STATE_ENDED) ended();
             }
+
+            @OptIn(markerClass = UnstableApi.class)
+            @Override
+            public void onTracksChanged(Tracks tracks) {
+                Format f = player == null ? null : player.getVideoFormat();
+                if (f != null) FrameRate.apply(PlayerActivity.this, f.frameRate);
+            }
+
+            @OptIn(markerClass = UnstableApi.class)
+            @Override
+            public void onRenderedFirstFrame() {
+                Format f = player == null ? null : player.getVideoFormat();
+                if (f != null) FrameRate.apply(PlayerActivity.this, f.frameRate);
+            }
         });
+        session = new Session(this, player, false, player::play, () -> {
+            if (series != null && episodeIndex >= 0 && episodeIndex + 1 < episodes.size()) nextEpisode();
+        }, null);
+        titles();
         play(startAt);
         osd.attach(player);
         view.postDelayed(save, SAVE_MS);
+        view.postDelayed(watch, 1000);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         view.removeCallbacks(save);
+        view.removeCallbacks(watch);
+        if (session != null) session.release();
+        session = null;
         if (osd != null) osd.detach();
         if (player != null) {
             savePosition();
@@ -284,11 +328,21 @@ public final class PlayerActivity extends GuardedActivity {
             h.finished(item);   // no Reprendre for it
             if (series != null) h.episodeDone(series.id, item.id);
         }
+        if (SleepTimer.endReached()) {
+            finish();
+            return;
+        }
         if (series == null || !Options.nextEpisode(this) || episodeIndex < 0 || episodeIndex + 1 >= episodes.size()) {
             finish();
             return;
         }
         nextEpisode();
+    }
+
+    /** The timer is over: the place is kept (onStop), and the box is free to go to sleep. */
+    private void asleep() {
+        android.widget.Toast.makeText(this, R.string.sleep_done, android.widget.Toast.LENGTH_LONG).show();
+        finish();
     }
 
     /** The next episode of the season, at the end of one or from the display's button. */

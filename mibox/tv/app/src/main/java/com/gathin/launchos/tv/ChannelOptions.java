@@ -63,6 +63,18 @@ final class ChannelOptions {
                 play.accept(v);
             });
         }
+        int own = Channels.number(a, item.id);
+        GroupOptions.action(a, body, R.drawable.ic_keypad, own > 0 ? a.getString(R.string.number_change, own)
+                : a.getString(R.string.number_set), () -> {
+                    d.dismiss();
+                    askNumber(a, chs, item, own, changed);
+                });
+        int shift = chs.shiftMinutes(item.id);
+        GroupOptions.action(a, body, R.drawable.ic_guide, shift == 0 ? a.getString(R.string.guide_shift_channel)
+                : a.getString(R.string.guide_shift_value, shiftText(a, shift)), () -> {
+                    d.dismiss();
+                    askShift(a, chs, item, changed);
+                });
         GroupOptions.action(a, body, R.drawable.ic_hide, a.getString(R.string.channel_hide), () -> {
             for (Item v : versions) chs.setHidden(v, true);
             if (versions.isEmpty()) chs.setHidden(item, true);
@@ -71,6 +83,52 @@ final class ChannelOptions {
         });
         d.show();
         first.requestFocus();
+    }
+
+    /** The family's own number for a channel; empty and OK gives back the number it had. */
+    static void askNumber(Activity a, Channels chs, Item item, int own, Runnable changed) {
+        List<Item> all = Access.of(a).all(Xtream.Section.LIVE);
+        NumberPad.ask(a, LivePage.display(a, item), own, n -> {
+            if (n == 0) return a.getString(R.string.number_hint);
+            Item had = all == null ? null : Dial.find(all, x -> Channels.number(a, x.id), n);
+            return had == null || had.id.equals(item.id) ? a.getString(R.string.pad_hint)
+                    : a.getString(R.string.number_taken, LivePage.display(a, had));
+        }, n -> {
+            if (n == own) return;
+            chs.setNumber(item.id, n);
+            Notice.show(a, n == 0 ? a.getString(R.string.number_removed)
+                    : a.getString(R.string.number_done, LivePage.display(a, item), n), true);
+            changed.run();
+        });
+    }
+
+    private static final int[] SHIFTS = {-120, -60, -30, 0, 30, 60, 120};
+
+    /** Moves one channel's programme times, for a channel announced too early or too late. */
+    static void askShift(Activity a, Channels chs, Item item, Runnable changed) {
+        Dialog d = GroupOptions.dialog(a, R.layout.dialog_group);
+        ((TextView) d.findViewById(R.id.dialog_title)).setText(LivePage.display(a, item));
+        ((TextView) d.findViewById(R.id.dialog_sub)).setText(R.string.guide_shift_sub);
+        LinearLayout body = d.findViewById(R.id.dialog_body);
+        int now = chs.shiftMinutes(item.id);
+        View focus = null;
+        for (int m : SHIFTS) {
+            TextView t = GroupOptions.action(a, body, m == now ? R.drawable.ic_check : R.drawable.ic_guide,
+                    shiftText(a, m), () -> {
+                        chs.setShift(item.id, m);
+                        d.dismiss();
+                        changed.run();
+                    });
+            if (m == now || (focus == null && m == 0)) focus = t;
+        }
+        d.show();
+        focus.requestFocus();
+    }
+
+    static String shiftText(Activity a, int minutes) {
+        if (minutes == 0) return a.getString(R.string.guide_shift_none);
+        return a.getString(minutes > 0 ? R.string.guide_shift_plus : R.string.guide_shift_minus,
+                Players.duration(Math.abs(minutes) * 60_000L));
     }
 
     /** Monter, Descendre and En premier, for a channel added to Favoris by hand; rebuilt after each move. */

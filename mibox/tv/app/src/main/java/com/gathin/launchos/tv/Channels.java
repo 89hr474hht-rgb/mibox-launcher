@@ -18,6 +18,9 @@ import java.util.Map;
 final class Channels {
     private static final String PREFS = "channels";
     private static final String STAR = "s|", HIDE = "h|";
+    /** A channel's own number, and its own correction of the guide in minutes; both kept as whole numbers. */
+    private static final String NUMBER = "n|", SHIFT = "t|";
+    static final int MAX_NUMBER = 9999, MAX_SHIFT_MIN = 12 * 60;
     private static int version;
 
     private final SharedPreferences prefs;
@@ -150,6 +153,73 @@ final class Channels {
         java.util.Set<String> out = new java.util.HashSet<>();
         String prefix = account + "|" + HIDE;
         for (String k : prefs.getAll().keySet()) if (k.startsWith(prefix)) out.add(k.substring(prefix.length()));
+        return out;
+    }
+
+    // ---- personal numbers ----
+
+    private static Map<String, Integer> numbers;
+    private static int numbersFor = -1, numbersAccount = -1;
+
+    /** The number the family gave this channel, 0 when they gave none. Read for every row drawn: kept in memory. */
+    static int number(Context c, String id) {
+        if (numbers == null || numbersFor != version || numbersAccount != AccountStore.version()) {
+            Channels chs = get(c);
+            numbers = chs == null ? new java.util.HashMap<>() : chs.wholeNumbers(NUMBER);
+            numbersFor = version;
+            numbersAccount = AccountStore.version();
+        }
+        Integer n = numbers.get(id);
+        return n == null ? 0 : n;
+    }
+
+    /** Gives a channel a number (0 takes it away). A number belongs to one channel: the one that had it loses it. */
+    void setNumber(String id, int number) {
+        SharedPreferences.Editor e = prefs.edit();
+        if (number > 0) {
+            for (Map.Entry<String, Integer> had : wholeNumbers(NUMBER).entrySet()) {
+                if (had.getValue() == number) e.remove(key(NUMBER, had.getKey()));
+            }
+            e.putInt(key(NUMBER, id), Math.min(MAX_NUMBER, number));
+        } else {
+            e.remove(key(NUMBER, id));
+        }
+        e.apply();
+        version++;
+    }
+
+    // ---- the guide's correction, channel by channel ----
+
+    /** Minutes added to this channel's programmes, on top of the correction for all of them. */
+    int shiftMinutes(String id) {
+        return prefs.getInt(key(SHIFT, id), 0);
+    }
+
+    /** Main thread. The guide is read again with the new times. */
+    void setShift(String id, int minutes) {
+        int m = Math.max(-MAX_SHIFT_MIN, Math.min(MAX_SHIFT_MIN, minutes));
+        SharedPreferences.Editor e = prefs.edit();
+        if (m == 0) e.remove(key(SHIFT, id));
+        else e.putInt(key(SHIFT, id), m);
+        e.apply();
+        version++;
+        Epg.shiftChannels(wholeNumbers(SHIFT));
+    }
+
+    /** Every corrected channel of this account, in minutes by id. */
+    static Map<String, Integer> shifts(Context c) {
+        Channels chs = get(c);
+        return chs == null ? new java.util.HashMap<>() : chs.wholeNumbers(SHIFT);
+    }
+
+    private Map<String, Integer> wholeNumbers(String what) {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        String prefix = account + "|" + what;
+        for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+            if (e.getKey().startsWith(prefix) && e.getValue() instanceof Integer) {
+                out.put(e.getKey().substring(prefix.length()), (Integer) e.getValue());
+            }
+        }
         return out;
     }
 

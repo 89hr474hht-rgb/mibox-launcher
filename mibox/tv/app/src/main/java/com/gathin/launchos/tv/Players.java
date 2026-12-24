@@ -3,7 +3,10 @@ package com.gathin.launchos.tv;
 import android.content.Context;
 
 import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
@@ -23,7 +26,15 @@ final class Players {
     static final int START_BUFFER_MS = 1500;
     static final int RESTART_BUFFER_MS = 3000;
 
+    /** What is kept ahead of a stream, in memory, whatever its bitrate: Media3 alone allows about 140 MB. */
+    private static final long MAX_BUFFER_BYTES = 100L * 1024 * 1024, MIN_BUFFER_BYTES = 32L * 1024 * 1024;
+
     private Players() {
+    }
+
+    /** The cap on the buffer: a third of the memory the box gives the app, 100 MB at most. Pure. */
+    static int bufferBytes(long heap) {
+        return (int) Math.max(MIN_BUFFER_BYTES, Math.min(MAX_BUFFER_BYTES, heap / 3));
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -49,6 +60,7 @@ final class Players {
         DefaultLoadControl load = new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
                         START_BUFFER_MS, RESTART_BUFFER_MS)
+                .setTargetBufferBytes(bufferBytes(Runtime.getRuntime().maxMemory()))
                 .build();
         ExoPlayer p = new ExoPlayer.Builder(c, new DefaultRenderersFactory(c).setEnableDecoderFallback(true))
                 .setLoadControl(load)
@@ -56,8 +68,23 @@ final class Players {
                 .setSeekBackIncrementMs(10_000)
                 .setSeekForwardIncrementMs(30_000)
                 .build();
+        // One sound at a time on the box: playing here pauses the other app, and a call or another player pauses this
+        // one. Sound that would jump from a headset to the television's speakers pauses too.
+        p.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
+        p.setHandleAudioBecomingNoisy(true);
+        p.setTrackSelectionParameters(languages(c, p.getTrackSelectionParameters().buildUpon()).build());
         p.setPlayWhenReady(true);
         return p;
+    }
+
+    /** The audio and subtitle languages chosen last, asked for first. */
+    private static TrackSelectionParameters.Builder languages(Context c, TrackSelectionParameters.Builder b) {
+        String audio = Options.audioLanguage(c), subs = Options.subtitles(c);
+        if (audio != null) b.setPreferredAudioLanguage(audio);
+        if (Options.SUBTITLES_OFF.equals(subs)) b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
+        else if (subs != null) b.setPreferredTextLanguage(subs);
+        return b;
     }
 
     /** How the picture fills the screen, as chosen in Réglages › Lecture. */

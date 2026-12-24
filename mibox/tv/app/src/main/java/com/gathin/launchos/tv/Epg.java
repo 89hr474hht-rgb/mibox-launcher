@@ -34,8 +34,18 @@ final class Epg {
         final String description;
         /** Seconds since 1970. */
         final long start, end;
+        /**
+         * When it starts as the panel wrote it, in the panel's own time zone ("2026-11-06 20:00:00", or "" when it
+         * did not say): what asks for the recording. No correction moves it.
+         */
+        final String panelStart;
 
         Programme(String title, String description, long start, long end) {
+            this(title, description, start, end, "");
+        }
+
+        Programme(String title, String description, long start, long end, String panelStart) {
+            this.panelStart = panelStart;
             this.title = title;
             this.description = description;
             this.start = start;
@@ -159,15 +169,27 @@ final class Epg {
         clear();
     }
 
-    static long shiftSeconds() {
-        return shiftSec;
+    /** The same, channel by channel, in minutes; a new map each time, read on the guide's threads. */
+    private static volatile Map<String, Integer> channelShifts = new HashMap<>();
+
+    static void shiftChannels(Map<String, Integer> minutes) {
+        if (minutes.equals(channelShifts)) return;
+        channelShifts = minutes;
+        clear();
+    }
+
+    /** What is added to a channel's programme times: the correction for all, and its own. */
+    static long shiftSeconds(String streamId) {
+        Integer own = channelShifts.get(streamId);
+        return shiftSec + (own == null ? 0 : own * 60L);
     }
 
     /** The same programmes, moved by seconds (none when 0). Pure, for plain JVM tests. */
     static List<Programme> shift(List<Programme> in, long seconds) {
         if (seconds == 0) return in;
         List<Programme> out = new ArrayList<>(in.size());
-        for (Programme p : in) out.add(new Programme(p.title, p.description, p.start + seconds, p.end + seconds));
+        for (Programme p : in) out.add(new Programme(p.title, p.description, p.start + seconds, p.end + seconds,
+                p.panelStart));
         return out;
     }
 
@@ -205,7 +227,7 @@ final class Epg {
             if (end <= 0) end = date(Xtream.str(o, Xtream.str(o, "end").isEmpty() ? "stop" : "end"));
             String title = text(Xtream.str(o, "title"));
             if (start <= 0 || end <= start || title.isEmpty()) continue;
-            out.add(new Programme(title, text(Xtream.str(o, "description")), start, end));
+            out.add(new Programme(title, text(Xtream.str(o, "description")), start, end, Xtream.str(o, "start")));
         }
         out.sort((x, y) -> Long.compare(x.start, y.start));
         return out;

@@ -51,7 +51,7 @@ public class AccessGuardTest {
 
     @Test
     public void streamAddressesAreMadeOnlyInThePlayers() throws IOException {
-        Pattern made = Pattern.compile("\\.(?:liveUrl|movieUrl|episodeUrl)\\(");
+        Pattern made = Pattern.compile("\\.(?:liveUrl|replayUrl|movieUrl|episodeUrl)\\(");
         List<String> files = new ArrayList<>();
         for (File f : sources()) if (made.matcher(read(f)).find()) files.add(f.getName());
         files.sort(null);
@@ -70,5 +70,17 @@ public class AccessGuardTest {
     public void noAddressNorAccountInIntents() throws IOException {
         Pattern extra = Pattern.compile("putExtra\\([^;]*?(?:Url\\(|\\.password|\\.user\\b|\\.server|EXTRA_URL)");
         for (File f : sources()) assertFalse(f.getName(), extra.matcher(read(f)).find());
+    }
+
+    /**
+     * The home screen opens a title in a new task: without a task of its own and an address per launch, Android would
+     * only bring back the title opened before.
+     */
+    @Test
+    public void everyOpenAskedFromOutsideIsANewOne() throws IOException {
+        String manifest = read(new File("src/main/AndroidManifest.xml"));
+        String open = manifest.substring(manifest.indexOf("\".OpenActivity\""));
+        assertTrue(open.substring(0, open.indexOf("</activity>")).contains("android:taskAffinity=\"\""));
+        assertTrue(read(new File(DIR, "OpenActivity.java")).contains("startActivity(own(to))"));
     }
 }

@@ -45,7 +45,8 @@ public final class SettingsActivity extends Activity implements SyncStore.Listen
     private SafeScrollView scroll;
     private int shown = -1;
 
-    private Rows.Row account, updates, dedupe, adult, hiddenChannels, mini, next, tidy, zap, byHand, parental;
+    private Rows.Row account, updates, dedupe, adult, hiddenChannels, mini, next, tidy, zap, byHand, parental,
+            frameRate, languages;
     private Rows.Choice start, groupOrder, channelOrder, guideShift, picture, listHours;
     private final GaugeButton[] gauges = new GaugeButton[Xtream.Section.values().length];
     private TextView syncAll, cacheClear;
@@ -392,6 +393,17 @@ public final class SettingsActivity extends Activity implements SyncStore.Listen
                     Options.setPicture(this, Options.Picture.values()[i]);
                     states();
                 });
+        frameRate = Rows.add(pane, R.drawable.ic_movie, R.string.set_frame_rate).sub(R.string.set_frame_rate_sub)
+                .click(v -> {
+                    Options.setMatchFrameRate(this, !Options.matchFrameRate(this));
+                    states();
+                });
+        Rows.section(pane, R.string.set_sec_languages);
+        languages = Rows.add(pane, R.drawable.ic_audio, R.string.set_languages).sub(R.string.set_languages_sub)
+                .click(v -> {
+                    Options.forgetLanguages(this);
+                    states();
+                });
     }
 
     /** Both deletions ask a second OK ({@link Confirm}), like deleting the account. */
@@ -600,6 +612,13 @@ public final class SettingsActivity extends Activity implements SyncStore.Listen
         int hidden = chs == null ? 0 : chs.hiddenItems().size();
         hiddenChannels.sub(hidden == 0 ? getString(R.string.settings_hidden_none)
                 : getResources().getQuantityString(R.plurals.settings_hidden_count, hidden, hidden));
+        frameRate.toggle(Options.matchFrameRate(this));
+        String audio = Options.audioLanguage(this), subs = Options.subtitles(this);
+        List<String> kept = new ArrayList<>();
+        if (audio != null) kept.add(getString(R.string.set_languages_audio, TrackSheet.name(audio)));
+        if (Options.SUBTITLES_OFF.equals(subs)) kept.add(getString(R.string.set_languages_subs_off));
+        else if (subs != null) kept.add(getString(R.string.set_languages_subs, TrackSheet.name(subs)));
+        languages.state(kept.isEmpty() ? getString(R.string.set_languages_none) : String.join(" · ", kept), Rows.Tone.NORMAL);
         mini.toggle(Options.miniPlayer(this));
         next.toggle(Options.nextEpisode(this));
         tidy.toggle(Options.tidyNames(this));

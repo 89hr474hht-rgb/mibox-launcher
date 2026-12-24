@@ -67,6 +67,7 @@ public final class GuideActivity extends Activity {
     }
 
     private Xtream api;
+    private Reminders reminders;
     private String shownFor;
     private final List<Group> groups = new ArrayList<>();
     private final List<TextView> groupViews = new ArrayList<>();
@@ -114,6 +115,7 @@ public final class GuideActivity extends Activity {
             return;
         }
         api = new Xtream(a);
+        reminders = Reminders.get(this);
         if (cacheEpoch != Epg.epoch()) {
             cacheEpoch = Epg.epoch();
             CACHE.clear();
@@ -389,9 +391,66 @@ public final class GuideActivity extends Activity {
     }
 
     private void play(Item c) {
-        startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_PLAY_CHANNEL, c.id)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        startActivity(MainActivity.play(this, c.id));
         finish();
+    }
+
+    /** OK held on a channel or a programme: be reminded of it, see it from its start, and the channel's own sheet. */
+    private boolean sheet(Item c, Epg.Programme p) {
+        long now = System.currentTimeMillis() / 1000;
+        android.app.Dialog d = GroupOptions.dialog(this, R.layout.dialog_group);
+        ((TextView) d.findViewById(R.id.dialog_title)).setText(p == null ? LivePage.display(this, c) : p.title);
+        ((TextView) d.findViewById(R.id.dialog_sub)).setText(p == null ? getString(R.string.live_no_guide)
+                : LivePage.display(this, c) + "  ·  " + Players.clock(p.start) + " – " + Players.clock(p.end));
+        LinearLayout body = d.findViewById(R.id.dialog_body);
+        View first = null;
+        if (p != null && reminders != null && Reminders.worth(p.start, now)) {
+            boolean on = reminders.has(c.id, p.start);
+            first = GroupOptions.action(this, body, R.drawable.ic_bell,
+                    getString(on ? R.string.reminder_remove : R.string.reminder_add), () -> {
+                        d.dismiss();
+                        boolean done = true;
+                        if (on) reminders.remove(c.id, p.start);
+                        else done = reminders.add(c, p, System.currentTimeMillis() / 1000);
+                        Notice.show(this, getString(on ? R.string.reminder_removed
+                                : done ? R.string.reminder_added : R.string.reminder_full), done);
+                        adapter.strips();
+                    });
+        }
+        if (Replay.possible(c, p, now) && now < p.end) {
+            View start = GroupOptions.action(this, body, R.drawable.ic_restart, getString(R.string.replay_start), () -> {
+                d.dismiss();
+                startActivity(MainActivity.play(this, c.id).putExtra(MainActivity.EXTRA_FROM_START, true));
+                finish();
+            });
+            if (first == null) first = start;
+        }
+        View watch = GroupOptions.action(this, body, R.drawable.ic_play, getString(R.string.guide_watch), () -> {
+            d.dismiss();
+            play(c);
+        });
+        GroupOptions.action(this, body, R.drawable.ic_settings, getString(R.string.channel_options_sub), () -> {
+            d.dismiss();
+            ChannelOptions.show(this, c, new ArrayList<>(), this::play, this::edited);
+        });
+        d.show();
+        (first != null ? first : watch).requestFocus();
+        return true;
+    }
+
+    /** A channel was starred, hidden, numbered, or its times were corrected: the lines are read again. */
+    private void edited() {
+        if (cacheEpoch != Epg.epoch()) {
+            cacheEpoch = Epg.epoch();
+            CACHE.clear();
+            FETCHED.clear();
+        }
+        shownFor = Groups.version() + "|" + Channels.version() + "|" + Library.generation();
+        Group kept = group;
+        buildGroups();
+        for (Group g : groups) {
+            if (kept != null && g.name.equals(kept.name) && g.favourites == kept.favourites) choose(g);
+        }
     }
 
     private void detail(Item c, Epg.Programme p) {
@@ -496,6 +555,7 @@ public final class GuideActivity extends Activity {
                 channel.setOnClickListener(x -> {
                     if (item != null) play(item);
                 });
+                channel.setOnLongClickListener(x -> item != null && sheet(item, onAir(item)));
                 channel.setOnFocusChangeListener((x, focused) -> {
                     if (!focused || item == null) return;
                     detail(item, onAir(item));
@@ -613,10 +673,13 @@ public final class GuideActivity extends Activity {
             box.setActivated(now);
             TextView t = (TextView) box.getChildAt(0);
             t.setText(title);
+            boolean bell = p != null && reminders != null && reminders.has(c.id, p.start);
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(bell ? R.drawable.ic_bell : 0, 0, 0, 0);
             t.setVisibility(title == null ? View.GONE : View.VISIBLE);
             box.getChildAt(1).setVisibility(waiting ? View.VISIBLE : View.GONE);
             box.setContentDescription(title);
             box.setOnClickListener(v -> play(c));
+            box.setOnLongClickListener(v -> sheet(c, p));
             box.setOnFocusChangeListener((v, focused) -> {
                 if (focused) detail(c, p);
             });
@@ -635,6 +698,8 @@ public final class GuideActivity extends Activity {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.lo_text_body));
             t.setTextColor(getColorStateList(R.color.lo_text_on_focus));
             t.setDuplicateParentStateEnabled(true);
+            t.setCompoundDrawablePadding(Ui.dp(GuideActivity.this, 8));
+            t.setCompoundDrawableTintList(getColorStateList(R.color.lo_icon_on_focus));
             t.setGravity(Gravity.CENTER_VERTICAL);
             t.setPadding(Ui.dp(GuideActivity.this, 12), 0, Ui.dp(GuideActivity.this, 8), 0);
             box.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

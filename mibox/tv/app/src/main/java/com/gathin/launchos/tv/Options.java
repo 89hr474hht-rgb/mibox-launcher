@@ -118,6 +118,7 @@ final class Options {
     static void applyGlobals(Context c) {
         Library.keepHours(listHours(c));
         Epg.shiftHours(guideShiftHours(c));
+        Epg.shiftChannels(Channels.shifts(c));
     }
 
     // ---- added in 0.10: each one's default is how the app behaved before, so nothing changes until chosen ----
@@ -171,6 +172,46 @@ final class Options {
 
     static void setPicture(Context c, Picture pic) {
         p(c).edit().putString("picture", pic.name()).apply();
+    }
+
+    // ---- the player's memory ----
+
+    /** What {@link #subtitles} answers when the family turned them off. */
+    static final String SUBTITLES_OFF = "off";
+
+    /** The language of the audio track chosen last, null when none was. */
+    static String audioLanguage(Context c) {
+        return p(c).getString("audio_language", null);
+    }
+
+    /** null: the stream did not say its language, nothing to remember. */
+    static void setAudioLanguage(Context c, String language) {
+        if (language != null) p(c).edit().putString("audio_language", language).apply();
+    }
+
+    /** The language of the subtitles chosen last, {@link #SUBTITLES_OFF}, or null when nothing was chosen. */
+    static String subtitles(Context c) {
+        return p(c).getString("subtitles", null);
+    }
+
+    static void setSubtitles(Context c, String language) {
+        SharedPreferences.Editor e = p(c).edit();
+        if (language != null) e.putString("subtitles", language);
+        else if (SUBTITLES_OFF.equals(subtitles(c))) e.remove("subtitles");
+        e.apply();
+    }
+
+    static void forgetLanguages(Context c) {
+        p(c).edit().remove("audio_language").remove("subtitles").apply();
+    }
+
+    /** Experimental: the television's refresh rate follows the film's (see FrameRate). */
+    static boolean matchFrameRate(Context c) {
+        return p(c).getBoolean("match_frame_rate", false);
+    }
+
+    static void setMatchFrameRate(Context c, boolean on) {
+        p(c).edit().putBoolean("match_frame_rate", on).apply();
     }
 
     /** How long the provider's lists are kept before they are read again by themselves, in hours. */

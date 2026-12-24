@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 /**
  * Which trailer address the app agrees to open. The panel sends a YouTube video id, sometimes a whole address; only a
  * YouTube video is accepted, opened as https://www.youtube.com/watch?v=ID, so a panel cannot send the family to any
- * other site. Pure, tested on the JVM.
+ * other site. Tested on the JVM.
  */
 final class Trailers {
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{11}");
@@ -40,6 +40,16 @@ final class Trailers {
             else if (path.startsWith("/embed/")) id = path.substring("/embed/".length());
         }
         return id != null && ID.matcher(id).matches() ? watch(id) : null;
+    }
+
+    /** Opens an address from {@link #youtube} in YouTube, or whatever app opens YouTube addresses on the box. */
+    static void open(android.app.Activity a, String url) {
+        if (url == null || url.isEmpty()) return;
+        try {
+            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (android.content.ActivityNotFoundException e) {
+            Notice.show(a, a.getString(R.string.detail_trailer_none), false);
+        }
     }
 
     private static String watch(String id) {

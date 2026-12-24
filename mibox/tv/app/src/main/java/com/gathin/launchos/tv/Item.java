@@ -31,6 +31,9 @@ final class Item {
     /** For sorting and search: folded title. */
     final String key;
 
+    /** Channels: how many days back the provider keeps the programmes ("Depuis le début"), 0 when it does not. */
+    final int archiveDays;
+
     /** For adults, as the panel marks it, or as a channel's own name says. Its group is judged apart ({@link Access}). */
     final boolean adult;
 
@@ -62,14 +65,50 @@ final class Item {
     static Item listed(Kind kind, String id, String name, String image, String ext, int num, String plot,
                        String categoryId, long added, float rating, String genre, String backdrop, int releaseYear,
                        boolean adult) {
+        return listed(kind, id, name, image, ext, num, plot, categoryId, added, rating, genre, backdrop, releaseYear,
+                adult, 0);
+    }
+
+    /** The same, with the days of programmes the provider keeps for a channel. */
+    static Item listed(Kind kind, String id, String name, String image, String ext, int num, String plot,
+                       String categoryId, long added, float rating, String genre, String backdrop, int releaseYear,
+                       boolean adult, int archiveDays) {
         return new Item(kind, id, name, image, ext, num, plot, categoryId, added, rating, genre, backdrop, releaseYear, 0,
-                adult);
+                adult, archiveDays, null, null);
+    }
+
+    /**
+     * An item read back from the box ({@link CatalogueDb}): its name was cleaned when the panel sent it, which is most
+     * of the work on a long list. adult is the final answer, the channel's own name included.
+     */
+    static Item stored(Kind kind, String id, String name, String image, String ext, int num, String plot,
+                       String categoryId, long added, float rating, String genre, String backdrop, boolean adult,
+                       int archiveDays, String title, String tag, int year, String key) {
+        return new Item(kind, id, name, image, ext, num, plot, categoryId, added, rating, genre, backdrop, 0, 0, adult,
+                archiveDays, new Names.Clean(title, tag, year), key);
+    }
+
+    /** Whether the two would look and play the same: a refresh that brought nothing new changes no screen. */
+    boolean same(Item o) {
+        return kind == o.kind && num == o.num && added == o.added && year == o.year && adult == o.adult
+                && archiveDays == o.archiveDays && Float.compare(rating, o.rating) == 0 && id.equals(o.id)
+                && name.equals(o.name) && image.equals(o.image) && ext.equals(o.ext) && plot.equals(o.plot)
+                && categoryId.equals(o.categoryId) && genre.equals(o.genre) && backdrop.equals(o.backdrop);
     }
 
     private Item(Kind kind, String id, String name, String image, String ext, int num, String plot, String categoryId,
                  long added, float rating, String genre, String backdrop, int releaseYear, int seconds, boolean adult) {
+        this(kind, id, name, image, ext, num, plot, categoryId, added, rating, genre, backdrop, releaseYear, seconds,
+                adult, 0, null, null);
+    }
+
+    /** clean and key are null for a name to work out here. */
+    private Item(Kind kind, String id, String name, String image, String ext, int num, String plot, String categoryId,
+                 long added, float rating, String genre, String backdrop, int releaseYear, int seconds, boolean adult,
+                 int archiveDays, Names.Clean clean, String key) {
         // A film may well be called "xXx": only a channel is judged by its own name.
-        this.adult = adult || kind == Kind.LIVE && Smart.adult(name);
+        this.adult = adult || clean == null && kind == Kind.LIVE && Smart.adult(name);
+        this.archiveDays = archiveDays;
         this.kind = kind;
         this.id = id;
         this.name = name;
@@ -83,10 +122,10 @@ final class Item {
         this.genre = genre;
         this.backdrop = backdrop;
         this.seconds = seconds;
-        Names.Clean c = Names.clean(name);
+        Names.Clean c = clean != null ? clean : Names.clean(name);
         this.title = c.title;
         this.tag = c.tag;
         this.year = c.year != 0 ? c.year : releaseYear;
-        this.key = Names.sortKey(c.title);
+        this.key = key != null ? key : Names.sortKey(c.title);
     }
 }

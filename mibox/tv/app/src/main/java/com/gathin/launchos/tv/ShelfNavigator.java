@@ -32,6 +32,8 @@ final class ShelfNavigator {
     private final Map<String, Integer> positions;
     private final Keys keys;
     private ViewTreeObserver.OnGlobalLayoutListener waiting;
+    /** Where the shelves' area rests (its translation): a slide ends there. */
+    private float base;
 
     ShelfNavigator(RecyclerView rows, LinearLayoutManager layout, Map<String, Integer> positions, Keys keys) {
         this.rows = rows;
@@ -82,6 +84,10 @@ final class ShelfNavigator {
         };
     }
 
+    void setBase(float translationY) {
+        base = translationY;
+    }
+
     /** Moves to shelf target (step -1 up, 1 down), onto the card under focused; returns the view that has the focus now. */
     View move(View focused, int target, int step) {
         int[] at = new int[2];
@@ -90,8 +96,8 @@ final class ShelfNavigator {
         rows.invalidateItemDecorations();   // the room after the last shelf is measured once the list has its size
         layout.scrollToPositionWithOffset(target, 0);
         if (Motion.on()) {
-            rows.setTranslationY(step * Ui.dp(rows.getContext(), SLIDE_DP));
-            rows.animate().translationY(0).setDuration(Motion.MEDIUM).setInterpolator(Motion.ENTER).start();
+            rows.setTranslationY(base + step * Ui.dp(rows.getContext(), SLIDE_DP));
+            rows.animate().translationY(base).setDuration(Motion.MEDIUM).setInterpolator(Motion.ENTER).start();
         }
         focusWhenLaid(target, x);
         // The card (or the shelf's list) that took the focus; handing back the old card would take it away again.

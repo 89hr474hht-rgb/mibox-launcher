@@ -11,7 +11,7 @@
         style="@style/Title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="56dp"
+        android:layout_marginStart="@dimen/lo_page_x"
         android:textSize="@dimen/lo_text_heading" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -20,8 +20,8 @@
         android:layout_height="wrap_content"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingStart="50dp"
+        android:paddingStart="@dimen/row_start"
         android:paddingTop="8dp"
-        android:paddingEnd="40dp"
+        android:paddingEnd="@dimen/row_start"
         android:paddingBottom="8dp" />
 </LinearLayout>

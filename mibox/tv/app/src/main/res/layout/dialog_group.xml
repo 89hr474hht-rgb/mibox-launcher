@@ -24,9 +24,28 @@
         android:textColor="@color/lo_text_2"
         android:textSize="@dimen/lo_text_small" />
 
-    <LinearLayout
-        android:id="@+id/dialog_body"
+    <!-- Scrolls when a sheet has more lines than the screen is tall; the margins leave room for a lifted button. -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:layout_marginStart="-8dp"
+        android:layout_marginEnd="-8dp"
+        android:layout_marginBottom="-8dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fadingEdgeLength="20dp"
+        android:focusable="false"
+        android:requiresFadingEdge="vertical"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/dialog_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="8dp" />
+    </ScrollView>
 </LinearLayout>

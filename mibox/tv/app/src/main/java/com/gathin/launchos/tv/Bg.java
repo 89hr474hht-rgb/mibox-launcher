@@ -9,15 +9,17 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Background work with the result handed back on the main thread. Two separate executors, so a long catalogue
+ * Background work with the result handed back on the main thread. Separate executors, so a long catalogue
  * download never makes the screens wait:
  * <ul>
  *   <li>{@link #sync}: one thread for reading a section's whole catalogue (Library.load, hence SyncStore). Those lists
  *       can take tens of seconds and much memory, so they run one at a time.</li>
+ *   <li>{@link #disk}: one thread for the catalogue kept on the box ({@link CatalogueDb}), so what is there shows
+ *       at once, whatever the server does.</li>
  *   <li>{@link #run}: a small pool for interactive work (a film's sheet, a series' episodes, a category, blur, search,
  *       the login test, the poster wall, the cache's size).</li>
  * </ul>
- * Both catch a runtime failure or an out-of-memory error and report it as an {@link XtreamException}.
+ * All catch a runtime failure or an out-of-memory error and report it as an {@link XtreamException}.
  */
 final class Bg {
     interface Task<T> {
@@ -30,6 +32,7 @@ final class Bg {
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService CATALOGUE = Executors.newSingleThreadExecutor(named("catalogue"));
+    private static final ExecutorService DISK = Executors.newSingleThreadExecutor(named("disk"));
     private static final ExecutorService WORK = Executors.newFixedThreadPool(3, named("work"));
 
     private Bg() {
@@ -43,6 +46,11 @@ final class Bg {
     /** A whole catalogue download: on its own thread, one at a time, done on the main thread. */
     static <T> void sync(Task<T> task, Done<T> done) {
         submit(CATALOGUE, task, done);
+    }
+
+    /** The catalogue kept on the box: reads and writes, in the order they were asked, done on the main thread. */
+    static <T> void disk(Task<T> task, Done<T> done) {
+        submit(DISK, task, done);
     }
 
     /** Plain interactive work that reports on the main thread itself (the guide's programmes). */

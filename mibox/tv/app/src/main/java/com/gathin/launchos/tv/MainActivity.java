@@ -31,6 +31,8 @@ import java.util.List;
  */
 public final class MainActivity extends Activity {
     static final String EXTRA_PLAY_CHANNEL = "play_channel";
+    /** With it: the programme on now, from its start, when the provider keeps it. */
+    static final String EXTRA_FROM_START = "from_start";
     /** How far back the start channel is looked for, past those that may not be shown. */
     private static final int LAST = 20;
     private static final long SECTION_DELAY_MS = 320;
@@ -61,6 +63,11 @@ public final class MainActivity extends Activity {
     /** The last view focused in the page, to go back to from the bar. */
     private View pageFocus;
     private boolean resumed;
+    /** The channel another screen or app asked for, until this one is in front. */
+    private String asked;
+    private boolean askedFromStart;
+    /** The page shown is older than the lists (see listsReplaced). */
+    private boolean stale;
     /** The start-up screen, while it shows (opened from the launcher, not when coming back). */
     private StartScreen start;
     /** Where the app opens (Réglages › Général), used once, when it was started from the home screen. */
@@ -95,8 +102,8 @@ public final class MainActivity extends Activity {
             navItems[i] = findViewById(ids[i]);
             Focus.lift(navItems[i]);
         }
-        barOrder = new View[]{navItems[NAV_SETTINGS], navItems[NAV_SEARCH], navItems[NAV_HOME], navItems[NAV_LIVE],
-                navItems[NAV_MOVIES], navItems[NAV_SERIES]};
+        barOrder = new View[]{navItems[NAV_HOME], navItems[NAV_LIVE], navItems[NAV_MOVIES], navItems[NAV_SERIES],
+                navItems[NAV_SEARCH], navItems[NAV_SETTINGS]};
         sectionItems = new View[]{navItems[NAV_LIVE], navItems[NAV_MOVIES], navItems[NAV_SERIES]};
         // Réglages holds the account, the lists' refresh and the updates.
         navUpdates = navItems[NAV_SETTINGS];
@@ -147,6 +154,16 @@ public final class MainActivity extends Activity {
             @Override
             public void channelChanged(Item channel) {
                 live.channelChanged(channel);
+            }
+
+            @Override
+            public void tune(Item channel) {
+                live.play(channel);
+            }
+
+            @Override
+            public Item numbered(int number) {
+                return live.numbered(number);
             }
         });
         live = new LivePage(this, findViewById(R.id.page_live), player);
@@ -203,14 +220,39 @@ public final class MainActivity extends Activity {
         root.post(() -> live.play(c));
     }
 
-    /** A channel chosen in search plays here, in Chaînes. */
+    /** Shows the main screen with this channel playing. */
+    static Intent play(android.content.Context c, String channelId) {
+        return new Intent(c, MainActivity.class).putExtra(EXTRA_PLAY_CHANNEL, channelId)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    /** A channel chosen in search, in the guide, on the home screen or from a reminder: played once in front. */
     private void handle(Intent intent) {
         String id = intent == null ? null : intent.getStringExtra(EXTRA_PLAY_CHANNEL);
         if (id == null) return;
         intent.removeExtra(EXTRA_PLAY_CHANNEL);
-        // Another app can send this too: only a channel the lists show is played.
-        Item c = Access.of(this).find(Xtream.Section.LIVE, id);
-        if (c != null) playChannel(c);
+        asked = id;
+        askedFromStart = intent.getBooleanExtra(EXTRA_FROM_START, false);
+        opening = null;
+        home = false;
+        section = Xtream.Section.LIVE;
+    }
+
+    /** Another app can ask too: only a channel the lists show is played, once they are there. */
+    private void playAsked() {
+        String id = asked;
+        asked = null;
+        if (id == null) return;
+        whenListed(() -> {
+            Item c = Access.of(this).find(Xtream.Section.LIVE, id);
+            if (c == null) {
+                Notice.show(this, getString(R.string.open_none), false);
+                return;
+            }
+            if (askedFromStart) player.fromStartNext(c);
+            askedFromStart = false;
+            playChannel(c);
+        });
     }
 
     @Override
@@ -230,8 +272,7 @@ public final class MainActivity extends Activity {
         super.onPause();
         resumed = false;
         Updater.get().removeListener(updates);
-        moviesPage.hidden();
-        seriesPage.hidden();
+        Library.onReplaced(null);
     }
 
     @Override
@@ -275,6 +316,9 @@ public final class MainActivity extends Activity {
         }
         if (home) showHome(first);
         else showSection(section, first);
+        stale = false;
+        Library.onReplaced(this::listsReplaced);
+        playAsked();
         // Favoris: a favourite channel at random, and Up and Down through the favourites. None yet: TV, as it is.
         if (open == Options.StartPage.FAVOURITES) root.post(() -> {
             if (!live.playRandomFavourite()) whenListed(live::playRandomFavourite);
@@ -286,6 +330,25 @@ public final class MainActivity extends Activity {
                 else whenListed(this::playLast);
             });
         }
+    }
+
+    /**
+     * The lists shown since the start were those kept on the box, and the provider's own have arrived with changes:
+     * the page is drawn again at once when the remote is not in its rows, else the next time it leaves them.
+     */
+    private void listsReplaced() {
+        stale = true;
+        refreshStale();
+    }
+
+    private void refreshStale() {
+        if (!stale || !resumed || api == null || player.isFull()) return;
+        View f = getCurrentFocus();
+        if (f != null && !Root.inside(f, bar) && !(home && homePage.atTop(f))) return;
+        stale = false;
+        if (home) homePage.show(api);
+        else if (section == Xtream.Section.LIVE) live.show(api);
+        else (section == Xtream.Section.MOVIES ? moviesPage : seriesPage).show(api);
     }
 
     /** The last channel watched that may be shown, full screen; false when there is none, or none known yet. */
@@ -314,8 +377,6 @@ public final class MainActivity extends Activity {
         pendingSection = null;
         markSection();
         for (Xtream.Section x : Xtream.Section.values()) pageRoot(x).setVisibility(View.GONE);
-        moviesPage.hidden();
-        seriesPage.hidden();
         View page = homePage.root;
         if (page.getVisibility() != View.VISIBLE) {
             page.setAlpha(0f);
@@ -347,15 +408,17 @@ public final class MainActivity extends Activity {
             }
         }
         if (s == Xtream.Section.LIVE) {
-            moviesPage.hidden();
-            seriesPage.hidden();
             live.show(api);
         } else {
-            (s == Xtream.Section.MOVIES ? seriesPage : moviesPage).hidden();
             (s == Xtream.Section.MOVIES ? moviesPage : seriesPage).show(api);
         }
         pageFocus = null;
         if (focusPage) root.post(this::enterPage);
+    }
+
+    /** Accueil is the page shown. */
+    boolean showingHome() {
+        return home;
     }
 
     private void markSection() {
@@ -438,12 +501,14 @@ public final class MainActivity extends Activity {
         if (now == null) return;
         boolean inBar = Root.inside(now, bar);
         if (!inBar) {
-            pageFocus = now;
+            // Android puts the first focus on an empty list, for want of anything else: not a place to go back to.
+            pageFocus = now instanceof androidx.recyclerview.widget.RecyclerView ? null : now;
             if (home) homePage.focusChanged(now);
             else if (section == Xtream.Section.MOVIES) moviesPage.focusChanged(now);
             else if (section == Xtream.Section.SERIES) seriesPage.focusChanged(now);
         }
         showBar(inBar || pageAtTop(now));
+        if (stale) root.post(this::refreshStale);
     }
 
     /** True while the focus is at the top of the page shown (not down in the rows of Accueil, Films or Séries). */
