@@ -610,6 +610,33 @@ Préparé le 24/12/2026. Rien n'est installé sur la box.
 | L1-08 | Ordre du zapping | Lancer une chaîne depuis Accueil, Recherche et Guide, puis Haut et Bas | Même ordre que la liste TV, sans doublon | MANUEL | Non testé |
 | L1-09 | Coupure du flux | Débrancher le réseau 10 s pendant une chaîne | « Nouvelle tentative… », puis reprise ou message clair | MANUEL | Non testé |
 | L1-10 | Actualiser avec le vrai catalogue | Réglages › Données › Tout actualiser | Les listes restent affichées, puis sont remplacées ; pas de ralentissement ni de plantage | MANUEL | Non testé |
+| L4-01 | Ouverture sans réseau | Ouvrir l'appli une fois, couper le Wi-Fi, la rouvrir | Les listes s'affichent quand même | MANUEL | Test partiel (émulateur, serveur éteint) |
+| L4-02 | Direct une heure | Regarder une chaîne pendant une heure | Ni arrêt, ni plantage, ni image figée | MANUEL | Non testé (le décodeur de l'émulateur tombe toutes les 10 à 15 s) |
+| L4-03 | Appuis longs dans le direct | Maintenir Haut, puis OK, avec la vraie télécommande | Chaîne précédente ; options de la chaîne | MANUEL | Non testé |
+| L4-04 | Rappel du guide | Poser un rappel, regarder un film | Message deux minutes avant, sans couper le film | MANUEL | Test partiel (émulateur) |
+| L4-05 | Fin du film | Lecteur › Minuterie › Fin du film, aller à la fin | La lecture s'arrête et rien d'autre ne démarre | MANUEL | Test partiel (émulateur, choix seulement) |
+| L4-06 | JBL débranchée | Lancer un film sur la JBL, l'éteindre | Le film se met en pause | MANUEL | Non testé |
+| L4-07 | Depuis l'accueil LaunchOS | Carte Reprendre, puis recherche d'un film | Le film reprend au bon endroit ; la fiche s'ouvre ; rien pour adultes | MANUEL | Test partiel (émulateur, sans code parental) |
+| L4-08 | Fréquence d'écran (expérimental) | Réglages › Lecture, l'activer, lancer un film | Image fluide ; un court écran noir est normal | MANUEL | Non testé |
+
+## C quatervicies. LaunchOS Vision (lots 2, 3, 5 et 6)
+
+Vérifié sur l'émulateur Android TV (1920 × 1080) avec l'APK de release signé, le 24/12/2026. **Rien sur la box.** Détail :
+[15-launchos-vision.md](15-launchos-vision.md).
+
+| ID | Test | Procédure | Critère de réussite | Méthode | Résultat |
+|---|---|---|---|---|---|
+| VIS-01 | Mise à jour par-dessus | Installer sur la version actuelle | Anciens réglages et ordre des applis gardés, accueil Vision affiché | MIXTE | Non testé |
+| VIS-02 | Navigation | Les quatre directions depuis chaque bord, avec la vraie télécommande | La sélection ne se perd jamais, tout reste fluide | MANUEL | Test partiel (émulateur) |
+| VIS-03 | Fond animé | Rester 10 min sur l'accueil, en « Lent » puis « Normal » | Animation fluide, box pas plus chaude, navigation rapide | MANUEL | Non testé |
+| VIS-04 | Retour au classique | Réglages → Apparence → Accueil → Classique, puis retour | Les deux accueils s'affichent, rien n'est perdu | MANUEL | Test partiel (émulateur) |
+| VIS-05 | Barre et JBL | Volume + et − sur la JBL | Seule la barre LaunchOS s'affiche, avec le nom de l'enceinte | MANUEL | Non testé |
+| VIS-06 | Barre et TV | Volume + et −, son sur la Samsung | La barre de la Samsung s'affiche, comme avant | MANUEL | Non testé |
+| VIS-07 | SFR TV | Ouvrir SFR TV, changer le volume | SFR TV marche, sans barre LaunchOS | MANUEL | Non testé |
+| VIS-08 | Ouverture | Redémarrer la box en journée | Animation puis accueil, son cinématographique au bon volume | MANUEL | Test partiel (émulateur, sans le son) |
+| VIS-09 | Minuterie | 15 min, attendre la fin | Le son descend pendant 30 s, veille, puis volume d'avant au réveil | MANUEL | Test partiel (émulateur : 7 à 0 en 30 s, volume rendu, y compris en quittant l'écran pendant le fondu) |
+| VIS-10 | Veille | Laisser la box jusqu'à l'écran de veille | L'ambiance choisie s'affiche ; une touche ramène là où tu étais | MANUEL | Test partiel (émulateur, aperçu) |
+| VIS-11 | Textes et alignements | Depuis le canapé : accueil, centre de contrôle, Réglages, puis Accueil, Direct, Films et Réglages de LaunchOS TV | Tout se lit sans se pencher, rien de coupé, bords gauches alignés | MANUEL | Test partiel (émulateur, écrans revus un par un) |
 
 ## D. Applications
 

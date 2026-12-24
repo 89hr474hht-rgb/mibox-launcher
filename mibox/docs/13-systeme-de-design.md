@@ -36,7 +36,7 @@ leurs ressources et trois classes Java ; une valeur changée là change les deux
 | `lo_focus`, `lo_on_focus` | blanc, presque noir | Élément qui a le focus |
 | `lo_error`, `lo_ok` | rouge, vert | États |
 | Tailles de texte | 40, 28, 20, 16, 14 sp (13 pour les étiquettes) | Affichage, titre, intitulé, texte, petit |
-| Réglages (lo_settings.xml) | 20, 16, 14, 12 sp (11 pour les étiquettes) ; catégories 224 dp, page 520 dp, lignes 42 dp | Plus petit que le reste : une page de réglages se lit de près, et la page ne remplit pas l'écran |
+| Réglages (lo_settings.xml) | 20, 16, 14, 13 sp (12 pour les étiquettes) ; catégories 224 dp, page 520 dp, lignes 42 dp | Plus petit que le reste : une page de réglages se lit de près, et la page ne remplit pas l'écran |
 | Rayons | 12 dp (ligne), 20 dp (panneau), pilule | |
 | Espacements | pas de 4 et 8 dp ; cadre de page 48 × 27 dp | Zone sûre de Google TV |
 
@@ -55,6 +55,18 @@ leurs ressources et trois classes Java ; une valeur changée là change les deux
 - Saisie d'un code (LaunchOS TV, `PinDialog`) : quatre cases, celle en cours blanche ; Haut et Bas changent le
   chiffre, Gauche et Droite la case, OK valide ; un code refusé secoue les cases et le dit en couleur d'accent.
 - Barre du haut (LaunchOS TV) : centrée ; la section affichée porte une pastille grise (`nav_tab_bg`, `nav_tab_text`).
+
+## Texte et alignement
+
+- Police : Inter, la même partout, en quatre graisses (normal, moyen, demi-gras, gras) ; la fine ne sert qu'à la grande horloge.
+- Vision (`Vision.text`) : 40, 28, 20, 16, 14 et 13 dp, jamais moins de 13. Les lettres se resserrent de 2 % à partir de 28 et
+  de 1 % à partir de 20.
+- Une colonne a un seul bord gauche : pas de lignes avec et sans icône dans la même liste.
+- Accueil : une carte de 176 dp et un espace de 16 dp ; « Reprendre » en occupe deux.
+- Un texte de plusieurs lignes est coupé en lignes de longueurs voisines (`balanced`), sauf s'il peut finir par « … ».
+- Français : apostrophe courbe, espace insécable avant « : » et entre un nombre et son unité, espace fine avant « ? », « ! »
+  et « % ». `Vision.french` le fait pour les textes écrits en Java.
+- Un champ de saisie et une vignette choisis portent le même bord, froid en haut à gauche et chaud en bas à droite.
 
 ## Règles pour une nouvelle vue
 
