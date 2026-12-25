@@ -21,9 +21,9 @@ import com.gathin.launchos.design.Motion;
 
 /**
  * LaunchOS's start-up screen: once per boot, the first time the home screen comes up after the box starts (never when
- * coming back to Home). On true black, a point of light opens into a line and the name rises out of it (OpeningView),
- * with the opening's sound
- * when it is on. It takes {@link #MIN_MS}; the screen then fades away while the home screen settles into place. It is
+ * coming back to Home). On true black, a star becomes a horizon whose light spreads over the name (OpeningView), with
+ * the opening's sound when it is on. The home screen gets ready behind the black first and then keeps still, so the
+ * opening has the box to itself for {@link #MIN_MS}; the black then fades while the home's parts arrive. It is
  * its own full-screen window, so the remote's keys do nothing until it is gone, and any key ends it. With Android's
  * animations off, the finished mark and the name are shown for the same time.
  */
@@ -32,6 +32,10 @@ final class BootSplash extends Dialog {
     private static final String PREFS = "mibox_splash", KEY_BOOT = "boot";
     /** A first run of this version long after the box started (an update, say) is not a boot. */
     private static final long LATE_START_MS = 10 * 60_000L;
+    /** The name goes, then the black; the home's parts start to come in between (VisionHome.enter). */
+    private static final long LEAVE_MS = 800;
+    /** How long the opening waits, on black, for the home screen to have its apps and pictures. */
+    private static final long HOME_MS = 1500;
     /** Ease out, the way things come to rest. */
     private static final Interpolator EASE = Motion.ENTER;
 
@@ -40,9 +44,9 @@ final class BootSplash extends Dialog {
 
     private final Activity home;
     private final boolean still;
-    private long start;
-    private boolean begun, leaving;
+    private boolean begun, leaving, homeReady, focused, soundReady;
     private OpeningView opening;
+    private final ColorDrawable black = new ColorDrawable(0xFF000000);
     private android.media.MediaPlayer sound;
     private ValueAnimator clock;
     private Runnable onGone;
@@ -81,6 +85,14 @@ final class BootSplash extends Dialog {
         return s != null && s.home == home && s.isShowing();
     }
 
+    /** The home screen behind has what it shows and has nothing left to do: the opening can play. */
+    static void homeReady(Activity home) {
+        BootSplash s = showing;
+        if (s == null || s.home != home || s.homeReady) return;
+        s.homeReady = true;
+        if (s.focused) s.begin();
+    }
+
     /** The home screen is going away: close the start-up screen with it, at once. */
     static void dismissFor(Activity home) {
         BootSplash s = showing;
@@ -104,14 +116,18 @@ final class BootSplash extends Dialog {
         Context c = getContext();
 
         FrameLayout root = new FrameLayout(c);
-        opening = new OpeningView(c);
+        root.setBackground(black);
+        opening = new OpeningView(c, true);
         root.addView(opening, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
 
         Window w = getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(0xFF000000));
+            // See-through from the start, the black being drawn inside: changing it at the end would make Android
+            // build the window's surface again in the middle of the fade.
+            w.setBackgroundDrawable(new ColorDrawable(0));
+            w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
             w.setWindowAnimations(0);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -124,6 +140,13 @@ final class BootSplash extends Dialog {
             home.getWindow().getDecorView().postDelayed(this::leave, MIN_MS);
             return;
         }
+        // Loaded now, started with the first picture.
+        if (Vision.on(home, Vision.START_SOUND)) {
+            sound = sound(home, m -> {
+                soundReady = true;
+                if (begun) m.start();
+            });
+        }
         // The timeline starts once the screen is really shown: at boot the home screen can take seconds to draw
         // its first frame, and the start-up screen appears with it.
         home.getWindow().getDecorView().postDelayed(this::begin, 6000);
@@ -132,18 +155,20 @@ final class BootSplash extends Dialog {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) begin();
+        if (!hasFocus || focused) return;
+        focused = true;
+        if (homeReady) begin();
+        else home.getWindow().getDecorView().postDelayed(this::begin, HOME_MS);
     }
 
     private void begin() {
         if (begun || leaving || still || !isShowing()) return;
         begun = true;
-        start = SystemClock.uptimeMillis();
-        if (Vision.on(home, Vision.START_SOUND)) sound = sound(home);
+        if (sound != null && soundReady) sound.start();
         clock = ValueAnimator.ofFloat(0f, 1f);
         clock.setDuration(MIN_MS);
         clock.setInterpolator(null);
-        clock.addUpdateListener(a -> tick(SystemClock.uptimeMillis() - start));
+        clock.addUpdateListener(a -> opening.at(a.getAnimatedFraction()));
         clock.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
@@ -153,12 +178,7 @@ final class BootSplash extends Dialog {
         clock.start();
     }
 
-    /** One frame of the timeline, t ms after the start. */
-    private void tick(long t) {
-        opening.at(Math.min(1f, (float) t / MIN_MS));
-    }
-
-    /** Fades out while the home screen behind settles into place. */
+    /** Fades out while the home screen's parts arrive. */
     private void leave() {
         if (leaving) return;
         leaving = true;
@@ -169,18 +189,19 @@ final class BootSplash extends Dialog {
             dismiss();
             return;
         }
-        // The black goes with the name, and the home comes up through it to its place.
-        Window w = getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(0));
-        w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
-        if (content != null) {
+        // The black goes with the name, and the home comes up through it: Vision's part by part, the classic one whole.
+        if (!MiboxInit.enter(home) && content != null) {
             content.setScaleX(1.05f);
             content.setScaleY(1.05f);
             content.animate().scaleX(1f).scaleY(1f).setDuration(900).setInterpolator(EASE).start();
         }
-        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f).setDuration(560);
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f).setDuration(LEAVE_MS);
         a.setInterpolator(null);
-        a.addUpdateListener(x -> opening.leave((float) x.getAnimatedValue()));
+        a.addUpdateListener(x -> {
+            float share = (float) x.getAnimatedValue();
+            black.setAlpha(OpeningView.black(share));
+            opening.leave(share);
+        });
         a.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
@@ -196,6 +217,7 @@ final class BootSplash extends Dialog {
         sound = null;
         super.dismiss();
         if (showing == this) showing = null;
+        MiboxInit.enter(home);   // nothing to do when it already came in
         Runnable r = onGone;
         onGone = null;
         if (r != null) r.run();
@@ -213,6 +235,10 @@ final class BootSplash extends Dialog {
 
     /** Plays the opening's sound at the chosen level; null at night, or when Android will not. */
     static android.media.MediaPlayer sound(Context c) {
+        return sound(c, android.media.MediaPlayer::start);
+    }
+
+    private static android.media.MediaPlayer sound(Context c, android.media.MediaPlayer.OnPreparedListener ready) {
         if (Vision.night(Vision.hour(), 22, 7)) return null;
         try {
             android.media.MediaPlayer m = new android.media.MediaPlayer();
@@ -223,7 +249,7 @@ final class BootSplash extends Dialog {
             }
             float v = Vision.number(c, Vision.START_VOLUME) / 100f;
             m.setVolume(v, v);
-            m.setOnPreparedListener(android.media.MediaPlayer::start);
+            m.setOnPreparedListener(ready);
             m.setOnCompletionListener(android.media.MediaPlayer::release);
             m.prepareAsync();
             return m;
@@ -243,7 +269,10 @@ final class BootSplash extends Dialog {
     private static void soften(android.media.MediaPlayer m) {
         if (m == null) return;
         try {
-            if (!m.isPlaying()) return;
+            if (!m.isPlaying()) {
+                m.release();
+                return;
+            }
         } catch (IllegalStateException e) {
             return;   // finished and released
         }

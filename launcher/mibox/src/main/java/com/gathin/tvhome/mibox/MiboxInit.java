@@ -81,6 +81,13 @@ public final class MiboxInit extends ContentProvider {
     private static final Map<Activity, HomeExtras> EXTRAS = new WeakHashMap<>();
     private static final Map<Activity, VisionHome> VISIONS = new WeakHashMap<>();
 
+    /** Lets Vision's home come in from behind the start-up screen; false when the classic home is the one shown. */
+    static boolean enter(Activity home) {
+        VisionHome vision = VISIONS.get(home);
+        if (vision != null) vision.enter();
+        return vision != null;
+    }
+
     private static final class Callbacks implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityResumed(Activity activity) {
@@ -174,6 +181,7 @@ public final class MiboxInit extends ContentProvider {
                 EXTRAS.put(activity, extras);
             }
             extras.resume();
+            BootSplash.homeReady(activity);
         }
 
         /**

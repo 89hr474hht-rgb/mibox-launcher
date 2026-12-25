@@ -72,7 +72,10 @@ final class VisionHome extends FrameLayout {
 
     /** Pictures survive the screen being rebuilt; an app updated since is read again. */
     private static final Map<String, Pic> PICS = new HashMap<>();
-    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> new Thread(() -> {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT + 4);   // the screen goes first
+        r.run();
+    }, "apps"));
 
     private final Activity home;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -84,6 +87,7 @@ final class VisionHome extends FrameLayout {
     private final HorizontalScrollView scroll;
     private final TextView empty;
     private final View[] sections;
+    private final View when;
     private final View[] last = new View[4];
     private final float scale;
     private SceneView scene;
@@ -175,6 +179,7 @@ final class VisionHome extends FrameLayout {
         int side = Vision.px(home, 48), top = Vision.px(home, 32);
         String look = Vision.get(home, Vision.CLOCK);
         LinearLayout when = column();
+        this.when = when;
         boolean big = "grande".equals(look);
         date = Vision.text(home, "", (big ? Vision.BODY : Vision.SMALL) * k, Vision.IVORY, false);
         if (UiFonts.medium(home) != null) date.setTypeface(UiFonts.medium(home));
@@ -232,6 +237,7 @@ final class VisionHome extends FrameLayout {
         empty.setPadding(0, Vision.px(home, 40), 0, 0);
 
         sections = new View[]{capsule, widgets, tabs, cards};
+        for (View v : new View[]{when, capsule, widgets, tabs}) v.forceHasOverlappingRendering(false);
         time();
         capsule();
         marks();
@@ -260,6 +266,7 @@ final class VisionHome extends FrameLayout {
 
     void resume() {
         resumed = true;
+        held = BootSplash.isShowing(home);
         hideClassic();
         IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
         f.addAction(Intent.ACTION_TIME_CHANGED);
@@ -315,6 +322,44 @@ final class VisionHome extends FrameLayout {
         freeScene.run();
     }
 
+    // ---- behind the start-up screen ----
+
+    /** While the start-up screen plays: everything is loaded and drawn once behind it, and then nothing moves. */
+    private boolean held;
+    private boolean picturesIn, sceneIn;
+
+    /** The opening waits for the apps' pictures and the wallpaper's first one, then for the frame that draws them. */
+    private void ready() {
+        if (held && picturesIn && sceneIn) main.postDelayed(() -> BootSplash.homeReady(home), 80);
+    }
+
+    /** The start-up screen is fading: the top comes down, the rest rises, and the apps follow one after the other. */
+    void enter() {
+        if (!held) return;
+        held = false;
+        if (!Vision.moves(home)) {
+            if (scene != null && resumed) scene.resume();
+            return;
+        }
+        float dp = Vision.dp(home);
+        come(when, -14 * dp, 420);
+        come(capsule, -14 * dp, 480);
+        come(widgets, 20 * dp, 480);
+        come(tabs, 20 * dp, 520);
+        for (int i = 0; i < Math.min(8, cards.getChildCount()); i++) come(cards.getChildAt(i), 40 * dp, 560 + 60L * i);
+        // The wallpaper starts to move once the apps are in place.
+        main.postDelayed(() -> {
+            if (scene != null && resumed) scene.resume();
+        }, 1600);
+    }
+
+    private static void come(View v, float from, long after) {
+        v.setAlpha(0f);
+        v.setTranslationY(from);
+        v.animate().alpha(1f).translationY(0f).setStartDelay(after).setDuration(560)
+                .setInterpolator(com.gathin.launchos.design.Motion.ENTER).start();
+    }
+
     // ---- wallpaper ----
 
     private final Runnable freeScene = () -> {
@@ -330,6 +375,8 @@ final class VisionHome extends FrameLayout {
         SceneView.Look look = Vision.look(home, tone);
         if (look == null) {
             freeScene.run();
+            sceneIn = true;
+            ready();
             return;
         }
         if (scene == null) {
@@ -340,7 +387,10 @@ final class VisionHome extends FrameLayout {
             s.setListener(new SceneView.Listener() {
                 @Override
                 public void ready() {
-                    s.animate().alpha(1f).setDuration(Vision.moves(home) ? 700 : 0).start();
+                    if (held) s.setAlpha(1f);
+                    else s.animate().alpha(1f).setDuration(Vision.moves(home) ? 700 : 0).start();
+                    sceneIn = true;
+                    VisionHome.this.ready();
                     main.postDelayed(() -> SafetyNet.sceneDrawn(home), 1500);
                 }
 
@@ -348,12 +398,14 @@ final class VisionHome extends FrameLayout {
                 public void failed() {
                     SafetyNet.sceneDrawn(home);
                     if (scene == s) freeScene.run();
+                    sceneIn = true;
+                    VisionHome.this.ready();
                 }
             });
             addView(s, 0, match());
         }
         scene.show(look);
-        scene.resume();
+        if (!held) scene.resume();
     }
 
     // ---- top ----
@@ -574,6 +626,11 @@ final class VisionHome extends FrameLayout {
                 if (!same) forget(found);
                 if (!same || "recentes".equals(tab) || !prefs.getString(FAVORITES, "").equals(filledWith)) fill();
                 greet();
+                // The pictures asked for just above are read in turn: this comes after the last one.
+                if (held) WORK.execute(() -> main.post(() -> {
+                    picturesIn = true;
+                    ready();
+                }));
             });
         });
     }
@@ -648,7 +705,7 @@ final class VisionHome extends FrameLayout {
 
     /** The cards come in one after the other, from the side the pill went to; from below (0) when the home first shows. */
     private void arrive(int from) {
-        if (!Vision.moves(home)) return;
+        if (!Vision.moves(home) || held) return;
         float far = 44 * Vision.dp(home);
         for (int i = 0; i < Math.min(8, cards.getChildCount()); i++) {
             View v = cards.getChildAt(i);
@@ -699,6 +756,8 @@ final class VisionHome extends FrameLayout {
     private View card(HomeApps.App a) {
         LinearLayout box = column();
         box.setTag(a);
+        // Fades without a buffer of its own, which would cost more and cut the ring's halo off.
+        box.forceHasOverlappingRendering(false);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setFocusable(true);
         box.setClickable(true);
