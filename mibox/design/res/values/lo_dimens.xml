@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Radii, spacing steps and the page frame shared by both apps. -->
 <resources>
-    <dimen name="lo_radius_row">12dp</dimen>
-    <dimen name="lo_radius_panel">20dp</dimen>
+    <dimen name="lo_radius_row">14dp</dimen>
+    <dimen name="lo_radius_panel">24dp</dimen>
     <dimen name="lo_radius_pill">100dp</dimen>
 
     <dimen name="lo_space_1">4dp</dimen>

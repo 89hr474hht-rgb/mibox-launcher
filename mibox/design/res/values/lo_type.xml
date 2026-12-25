@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The type scale. Sizes and colours only: each app sets Inter itself. Readable at three metres: 14 sp at least,
+<!-- The type scale. Sizes and colours only: each app sets Manrope itself. Readable at three metres: 14 sp at least,
      13 sp only for a short label. -->
 <resources>
     <style name="Lo.Text" parent="">

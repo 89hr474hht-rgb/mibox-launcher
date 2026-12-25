@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A text field: the second surface, with the light edge, cold to warm, while it has the focus. -->
+<!-- A text field: the second surface, with an ivory line around it while it has the focus. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="120">
     <item android:state_focused="true">
-        <layer-list>
-            <item><shape><gradient android:angle="315" android:startColor="#FF8FCBFF" android:centerColor="#FFF6F4EF" android:endColor="#FFFF9A6B" /><corners android:radius="@dimen/lo_radius_row" /></shape></item>
-            <item android:bottom="2dp" android:left="2dp" android:right="2dp" android:top="2dp"><shape><solid android:color="@color/lo_surface_2" /><corners android:radius="10dp" /></shape></item>
-        </layer-list>
+        <shape><solid android:color="@color/lo_surface_2" /><stroke android:width="2dp" android:color="@color/lo_focus" /><corners android:radius="@dimen/lo_radius_row" /></shape>
     </item>
     <item>
         <shape><solid android:color="@color/lo_surface_2" /><corners android:radius="@dimen/lo_radius_row" /></shape>

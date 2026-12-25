@@ -2,9 +2,9 @@
 <!-- The palette shared by LaunchOS and LaunchOS TV (see mibox/design/README.md). lo_accent is set by each app. -->
 <resources>
     <color name="lo_black">#FF000000</color>
-    <color name="lo_surface_1">#FF0E0F11</color>
-    <color name="lo_surface_2">#FF17181B</color>
-    <color name="lo_surface_3">#FF222327</color>
+    <color name="lo_surface_1">#FF10131A</color>
+    <color name="lo_surface_2">#FF191D26</color>
+    <color name="lo_surface_3">#FF272C38</color>
     <color name="lo_text">#FFF4F3F0</color>
     <color name="lo_text_2">#B8F4F3F0</color>
     <color name="lo_text_3">#9EF4F3F0</color>
