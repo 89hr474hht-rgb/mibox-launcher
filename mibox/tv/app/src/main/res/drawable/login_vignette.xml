@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Darkens the edges of the poster wall so the card stands out. -->
+<!-- Darkens the poster wall towards its bottom left, where the name stands. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:type="radial" android:gradientRadius="700dp" android:centerX="0.5" android:centerY="0.5"
-        android:startColor="#00000000" android:centerColor="#80000000" android:endColor="#F2000000" />
+    <gradient android:angle="45" android:startColor="#F2080A10" android:centerColor="#8C080A10" android:endColor="#40080A10" />
 </shape>

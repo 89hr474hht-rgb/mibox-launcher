@@ -3,19 +3,19 @@
      category is activated (a faint fill, its text in the accent). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/lo_set_category"
+    android:layout_height="46dp"
     android:layout_marginBottom="@dimen/lo_space_1"
     android:background="@drawable/lo_focus_row"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
+    android:paddingStart="14dp"
     android:paddingEnd="12dp">
 
     <ImageView
         android:id="@+id/cat_icon"
-        android:layout_width="@dimen/lo_set_icon"
-        android:layout_height="@dimen/lo_set_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
         android:duplicateParentState="true"
         android:importantForAccessibility="no"
         android:tint="@color/lo_icon_on_focus" />
@@ -28,10 +28,10 @@
         android:layout_weight="1"
         android:duplicateParentState="true"
         android:ellipsize="end"
-        android:fontFamily="@font/launchos_medium"
+        android:fontFamily="@font/launchos_semibold"
         android:singleLine="true"
         android:textColor="@color/lo_text_on_focus"
-        android:textSize="@dimen/lo_set_text_body" />
+        android:textSize="@dimen/lo_text_body" />
 
     <View
         android:id="@+id/cat_dot"

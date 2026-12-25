@@ -4,6 +4,8 @@
   lo_accent.xml. These two are the loading placeholders' fill and the light that sweeps over it (SkeletonView).
 -->
 <resources>
+    <!-- Behind every page: a black with a little blue in it, so pictures and panels stand on something. -->
+    <color name="page">#FF080A10</color>
     <color name="skeleton">#14FFFFFF</color>
     <color name="skeleton_shine">#22FFFFFF</color>
 </resources>

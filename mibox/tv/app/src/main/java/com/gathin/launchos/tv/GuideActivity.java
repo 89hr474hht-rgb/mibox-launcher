@@ -267,6 +267,14 @@ public final class GuideActivity extends Activity {
         status(channels.isEmpty() ? getString(R.string.empty) : null);
         adapter.refresh();
         rows.scrollToPosition(0);
+        placeNow();
+        // What is told above the grid is about this group, not about the one before.
+        if (channels.isEmpty()) {
+            detailTitle.setText(group == null ? "" : group.name);
+            detailText.setText("");
+        } else {
+            detail(channels.get(0), onAir(channels.get(0)));
+        }
         // The first list goes straight to the grid; later ones keep the focus on the group just chosen.
         View f = getCurrentFocus();
         if (!shownOnce || f == null || !Root.inside(f, findViewById(R.id.guide_groups))) focusFirstWhenLaid();
@@ -332,7 +340,7 @@ public final class GuideActivity extends Activity {
     private void placeNow() {
         if (px <= 0) return;
         float m = Timeline.nowAt(System.currentTimeMillis() / 1000, from, WINDOW_MIN);
-        nowLine.setVisibility(m < 0 ? View.GONE : View.VISIBLE);
+        nowLine.setVisibility(m < 0 || channels.isEmpty() ? View.GONE : View.VISIBLE);
         nowLine.setTranslationX(stripStart + m * px);
     }
 
@@ -374,6 +382,8 @@ public final class GuideActivity extends Activity {
                         if (!channels.get(i).id.equals(id)) continue;
                         adapter.notifyItemChanged(i, RowAdapter.STRIP);
                         View f = getCurrentFocus();
+                        // While a group's name has the focus, its first channel is the one told about.
+                        if (i == 0 && Root.inside(f, findViewById(R.id.guide_groups))) detail(channels.get(0), onAir(channels.get(0)));
                         if (f == null || f.getId() != R.id.guide_channel) continue;
                         RecyclerView.ViewHolder h = rows.findViewHolderForAdapterPosition(i);
                         if (h == null || !Root.inside(f, h.itemView)) continue;
@@ -457,7 +467,8 @@ public final class GuideActivity extends Activity {
         String name = LivePage.display(this, c);
         if (p == null) {
             detailTitle.setText(name);
-            detailText.setText(R.string.live_no_guide);
+            // Still being fetched: nothing yet, rather than wrongly "no guide".
+            detailText.setText(CACHE.get(c.id) == null ? "" : getString(R.string.live_no_guide));
             return;
         }
         detailTitle.setText(p.title);

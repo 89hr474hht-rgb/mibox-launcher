@@ -3,7 +3,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="18dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
     android:orientation="vertical">
 
     <TextView
@@ -12,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/launchos_bold"
-        android:textSize="@dimen/lo_set_text_title" />
+        android:textSize="@dimen/lo_text_title" />
 
     <TextView
         android:id="@+id/pane_hint"
@@ -22,5 +24,5 @@
         android:breakStrategy="balanced"
         android:lineSpacingMultiplier="1.15"
         android:textColor="@color/lo_text_2"
-        android:textSize="@dimen/lo_set_text_small" />
+        android:textSize="@dimen/lo_text_small" />
 </LinearLayout>

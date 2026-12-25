@@ -3,6 +3,7 @@
     style="@style/Label"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="12dp"
-    android:layout_marginBottom="4dp"
-    android:textSize="@dimen/text_smallest" />
+    android:layout_marginTop="18dp"
+    android:layout_marginBottom="8dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp" />

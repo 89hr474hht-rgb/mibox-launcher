@@ -37,17 +37,29 @@ final class Rows {
         TextView t = (TextView) LayoutInflater.from(column.getContext()).inflate(R.layout.item_section, column, false);
         t.setText(label);
         column.addView(t);
+        column.setTag(R.id.rows_group, null);
+    }
+
+    /** The rounded group the column's next row goes in: a new one after a label, else the one already open. */
+    private static ViewGroup group(ViewGroup column) {
+        Object open = column.getTag(R.id.rows_group);
+        if (open instanceof ViewGroup && ((ViewGroup) open).getParent() == column) return (ViewGroup) open;
+        ViewGroup g = (ViewGroup) LayoutInflater.from(column.getContext()).inflate(R.layout.view_group, column, false);
+        column.addView(g);
+        column.setTag(R.id.rows_group, g);
+        return g;
     }
 
     /** A row: icon, title, a line under it (hidden until set) and room for a state, a switch or an arrow. */
     static Row add(ViewGroup column, int icon, int title) {
-        View v = LayoutInflater.from(column.getContext()).inflate(R.layout.item_setting_row, column, false);
+        ViewGroup group = group(column);
+        View v = LayoutInflater.from(column.getContext()).inflate(R.layout.item_setting_row, group, false);
         Row r = new Row(v);
         r.icon.setImageResource(icon);
         r.title.setText(title);
         r.sub.setVisibility(View.GONE);
         Focus.lift(v, Focus.SCALE_LARGE);
-        column.addView(v);
+        group.addView(v);
         return r;
     }
 
@@ -57,12 +69,13 @@ final class Rows {
      */
     static Choice choice(ViewGroup column, int icon, int title, CharSequence[] labels, IntConsumer pick) {
         LayoutInflater in = LayoutInflater.from(column.getContext());
-        View v = in.inflate(R.layout.item_setting_choice, column, false);
+        ViewGroup group = group(column);
+        View v = in.inflate(R.layout.item_setting_choice, group, false);
         Choice c = new Choice(v, labels.length);
         ((ImageView) v.findViewById(R.id.icon)).setImageResource(icon);
         c.title.setText(title);
         c.sub.setVisibility(View.GONE);
-        c.bar.setPill(column.getContext().getColor(R.color.lo_surface_3), column.getContext().getColor(R.color.lo_accent));
+        c.bar.setPill(column.getContext().getColor(R.color.lo_surface_3), column.getContext().getColor(R.color.lo_surface_3));
         c.bar.setTrack(column.getContext().getColor(R.color.lo_surface_2));
         for (int i = 0; i < labels.length; i++) {
             TextView t = (TextView) in.inflate(R.layout.item_segment, c.bar, false);
@@ -77,7 +90,7 @@ final class Rows {
             c.bar.addView(t);
             c.items[i] = t;
         }
-        column.addView(v);
+        group.addView(v);
         return c;
     }
 

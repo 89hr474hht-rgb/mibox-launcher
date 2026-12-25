@@ -17,14 +17,9 @@
     <string name="shelf_regional">Régionales</string>
     <string name="shelf_other">Autres chaînes</string>
     <string name="shelf_adult">Adultes</string>
-    <string name="tv_tab_live">En direct</string>
     <string name="tv_tab_guide">Guide</string>
     <string name="channel_play_version">Regarder en %1$s</string>
     <string name="channel_play_version_n">Regarder la version %1$d</string>
-    <plurals name="count_shelves">
-        <item quantity="one">%d rayon</item>
-        <item quantity="other">%d rayons</item>
-    </plurals>
     <plurals name="count_versions">
         <item quantity="one">%d version</item>
         <item quantity="other">%d versions</item>

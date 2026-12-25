@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Connexion: a panel split in two in the middle of the screen, over the posters already on the box, dimmed to 15 %
-  and still. Left, the logo and the name; right, the form (server, user name, password with an eye to show it) and
+  Connexion: the screen in two halves. Left, the posters already on the box, still and dimmed, with the logo and the
+  name at the bottom; right, on its own surface, the form (server, user name, password with an eye to show it) and
   Se connecter, which turns into a spinner while the server answers. The form is kept out of autofill: the account
   stays on the box only.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lo_black">
+    android:background="@color/page">
 
     <com.gathin.launchos.tv.PosterWall
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.15" />
+        android:alpha="0.45" />
 
     <View
         android:layout_width="match_parent"
@@ -28,15 +28,12 @@
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="32dp"
-            android:paddingBottom="32dp">
+            android:layout_height="wrap_content">
 
             <LinearLayout
-                android:layout_width="820dp"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:layout_gravity="center"
-                android:background="@drawable/lo_panel"
                 android:baselineAligned="false"
                 android:clipChildren="false"
                 android:orientation="horizontal">
@@ -44,10 +41,10 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_weight="4"
-                    android:gravity="center_vertical"
+                    android:layout_weight="1"
+                    android:gravity="bottom"
                     android:orientation="vertical"
-                    android:padding="@dimen/lo_space_6">
+                    android:padding="@dimen/lo_space_7">
 
                     <ImageView
                         android:layout_width="64dp"
@@ -56,16 +53,14 @@
                         android:src="@drawable/logo_mark" />
 
                     <TextView
-                        style="@style/Title"
+                        style="@style/Title.Large"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="22dp"
-                        android:fontFamily="@font/launchos_bold"
-                        android:letterSpacing="-0.02"
                         android:breakStrategy="balanced"
                         android:lineSpacingMultiplier="0.9"
                         android:text="@string/login_brand"
-                        android:textSize="@dimen/lo_text_display" />
+                        android:textSize="@dimen/hero_title" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -80,13 +75,15 @@
 
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="6"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@color/lo_surface_1"
+                    android:gravity="center_vertical"
                     android:clipChildren="false"
                     android:clipToPadding="false"
                     android:importantForAutofill="noExcludeDescendants"
                     android:orientation="vertical"
-                    android:padding="@dimen/lo_space_6">
+                    android:padding="@dimen/lo_space_7">
 
                     <TextView
                         style="@style/Title"

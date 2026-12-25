@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Over the live player: the channel's number at the top right, what is on in one glass panel at the bottom (full
-     screen), the error panel, and the small window's caption. -->
+<!-- Over the live player: the channel's number at the top right, what is on along the bottom of the picture itself (full screen, no panel), the error panel, and the small window's caption. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
-
     <TextView
         android:id="@+id/live_number"
-        style="@style/Title"
+        style="@style/Title.Large"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="24dp"
         android:layout_marginEnd="@dimen/lo_page_x"
-        android:fontFamily="@font/launchos_bold"
         android:shadowColor="#CC000000"
         android:shadowRadius="12"
-        android:textSize="56sp"
+        android:textSize="64sp"
         android:visibility="gone" />
 
     <TextView
@@ -23,7 +20,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="88dp"
+        android:layout_marginTop="96dp"
         android:layout_marginEnd="@dimen/lo_page_x"
         android:shadowColor="#CC000000"
         android:shadowRadius="10"
@@ -35,24 +32,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginStart="@dimen/lo_page_x"
-        android:layout_marginEnd="@dimen/lo_page_x"
-        android:layout_marginBottom="@dimen/lo_page_y"
-        android:background="@drawable/glass_panel"
-        android:gravity="center_vertical"
+        android:background="@drawable/osd_bottom"
+        android:gravity="bottom"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingTop="20dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="18dp"
+        android:paddingStart="@dimen/lo_page_x"
+        android:paddingTop="110dp"
+        android:paddingEnd="@dimen/lo_page_x"
+        android:paddingBottom="34dp"
         android:visibility="gone">
-
         <FrameLayout
-            android:layout_width="120dp"
-            android:layout_height="72dp"
-            android:layout_marginEnd="22dp"
+            android:layout_width="138dp"
+            android:layout_height="86dp"
+            android:layout_marginEnd="26dp"
             android:background="@drawable/logo_bg">
-
             <TextView
                 android:id="@+id/info_initials"
                 style="@style/Title"
@@ -67,7 +59,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:padding="8dp"
+                android:padding="10dp"
                 android:scaleType="fitCenter" />
         </FrameLayout>
 
@@ -76,13 +68,11 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
-
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
                 <TextView
                     android:id="@+id/info_badge"
                     android:layout_width="wrap_content"
@@ -109,13 +99,13 @@
 
             <TextView
                 android:id="@+id/info_title"
-                style="@style/Title"
+                style="@style/Title.Large"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textSize="@dimen/lo_text_title" />
+                android:textSize="@dimen/page_title" />
 
             <LinearLayout
                 android:id="@+id/info_guide"
@@ -124,7 +114,6 @@
                 android:layout_marginTop="10dp"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     android:id="@+id/info_now"
                     android:layout_width="match_parent"
@@ -138,9 +127,8 @@
                     android:id="@+id/info_track"
                     android:layout_width="match_parent"
                     android:layout_height="4dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/lo_track">
-
                     <View
                         android:id="@+id/info_bar"
                         android:layout_width="match_parent"
@@ -152,7 +140,7 @@
                     android:id="@+id/info_next"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:textColor="@color/lo_text_2"
@@ -163,7 +151,7 @@
                 android:id="@+id/info_keys"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:text="@string/live_keys"
                 android:textColor="@color/lo_text_3"
                 android:textSize="@dimen/lo_text_small" />
@@ -180,7 +168,6 @@
         android:orientation="vertical"
         android:padding="30dp"
         android:visibility="gone">
-
         <TextView
             style="@style/Title"
             android:layout_width="wrap_content"
@@ -193,8 +180,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:gravity="center"
             android:breakStrategy="balanced"
+            android:gravity="center"
             android:lineSpacingMultiplier="1.2"
             android:textColor="@color/lo_text_2"
             android:textSize="@dimen/lo_text_body" />

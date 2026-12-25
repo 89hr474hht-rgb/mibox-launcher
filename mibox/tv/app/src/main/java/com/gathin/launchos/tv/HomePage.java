@@ -33,6 +33,7 @@ final class HomePage {
     private static final long SPOT_DELAY_MS = 180, PICTURE_DELAY_MS = 420, INFO_DELAY_MS = 550;
     private static final int SKELETON_CARDS = 5;
     private static final long RISE_MS = 320;
+    private static final int HERO_RISE_DP = 20;
 
     private static final class Shelf {
         final String key, title;
@@ -50,7 +51,7 @@ final class HomePage {
     private final MainActivity activity;
     final View root;
     private final Backdrop backdrop;
-    private final View buttons, skeleton, star;
+    private final View hero, buttons, skeleton, star;
     private final TextView label, title, meta, plot, play, status;
     private final RecyclerView rowsView;
     private final LinearLayoutManager rowsLayout;
@@ -62,6 +63,8 @@ final class HomePage {
     private Xtream api;
     private Item heroItem;
     private boolean heroResume;
+    /** Whether the hero's buttons are on screen. */
+    private boolean actions = true;
     private Item pending;
     private int shownGeneration = -1, shownHistory = -1, shownGroups = -1, shownSaved = -1;
     /** How far the shelves sit below their highest place while the hero has all its room. */
@@ -77,6 +80,7 @@ final class HomePage {
         this.activity = activity;
         this.root = root;
         backdrop = new Backdrop(root.findViewById(R.id.backdrop_a), root.findViewById(R.id.backdrop_b));
+        hero = root.findViewById(R.id.home_hero);
         buttons = root.findViewById(R.id.home_buttons);
         skeleton = root.findViewById(R.id.home_skeleton);
         label = root.findViewById(R.id.home_label);
@@ -115,7 +119,7 @@ final class HomePage {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     activity.getResources().getDimensionPixelSize(R.dimen.wide_width),
                     activity.getResources().getDimensionPixelSize(R.dimen.wide_height));
-            lp.setMarginEnd(Ui.dp(activity, 12));
+            lp.setMarginEnd(Ui.dp(activity, 10));
             cards.addView(s, lp);
         }
     }
@@ -283,6 +287,11 @@ final class HomePage {
 
     private void picture(Item i) {
         if (i == null) return;
+        if (i.kind == Item.Kind.LIVE) {
+            // A channel only has a logo: stretched over the page it would be a blur behind the text.
+            backdrop.of(i.title);
+            return;
+        }
         Xtream.VodInfo vi = i.kind == Item.Kind.MOVIE ? Details.cached(i.id) : null;
         backdrop.of(i.title, vi != null ? vi.backdrop : "", i.backdrop, vi != null ? vi.poster : "", i.image);
     }
@@ -302,7 +311,10 @@ final class HomePage {
     /** A card got the focus: the hero follows it a moment later. */
     private void cardFocused(Shelf shelf, Item item) {
         pending = item;
-        rise(shelf.shape == Cards.Shape.POSTER);
+        boolean poster = shelf.shape == Cards.Shape.POSTER;
+        rise(poster);
+        // The buttons act on the hero's title: they step aside while the page tells about another one.
+        actions(!poster && item != null && heroItem != null && item.kind == heroItem.kind && item.id.equals(heroItem.id));
         root.removeCallbacks(spotNow);
         root.removeCallbacks(pictureNow);
         root.removeCallbacks(infoNow);
@@ -317,26 +329,39 @@ final class HomePage {
         if (i != null) fill(i);
     }
 
-    /** The shelves rise for a row of posters and the actions step aside; both come back for the hero. */
+    /** The shelves rise for a row of posters and come back for the hero. */
     private void rise(boolean up) {
         if (up == risen) return;
         risen = up;
-        float y = up ? 0 : rest, alpha = up ? 0f : 1f;
+        float y = up ? 0 : rest;
         shelves.setBase(y);
         rowsView.animate().cancel();
-        buttons.animate().cancel();
+        hero.animate().cancel();
+        // The text follows the shelves up, into the room the actions leave.
+        float with = up ? -Ui.dp(activity, HERO_RISE_DP) : 0;
         if (!Motion.on()) {
             rowsView.setTranslationY(y);
-            buttons.setAlpha(alpha);
+            hero.setTranslationY(with);
             return;
         }
+        hero.animate().translationY(with).setDuration(RISE_MS).setInterpolator(Motion.ENTER).start();
         rowsView.animate().translationY(y).setDuration(RISE_MS).setInterpolator(Motion.ENTER).start();
-        buttons.animate().alpha(alpha).setDuration(Motion.MEDIUM).start();
+    }
+
+    private void actions(boolean shown) {
+        if (shown == actions) return;
+        actions = shown;
+        buttons.animate().cancel();
+        if (Motion.on()) buttons.animate().alpha(shown ? 1f : 0f).setDuration(Motion.MEDIUM).start();
+        else buttons.setAlpha(shown ? 1f : 0f);
     }
 
     /** The focus moved on this page: back on the hero's buttons, the hero shows its own title again. */
     void focusChanged(View now) {
-        if (Root.inside(now, buttons)) rise(false);
+        if (Root.inside(now, buttons)) {
+            rise(false);
+            actions(true);
+        }
         if (Root.inside(now, buttons) && pending != null) {
             pending = null;
             root.removeCallbacks(spotNow);
@@ -379,7 +404,7 @@ final class HomePage {
         return !Root.inside(focused, rowsView);
     }
 
-    /** Where an arrow goes inside the page; null hands it to the main screen (Up: the bar; else nothing moves). */
+    /** Where an arrow goes inside the page; null hands it to the main screen (Left: the rail; else nothing moves). */
     View route(View focused, int direction, View proposed) {
         boolean inRows = Root.inside(focused, rowsView);
         if (inRows) {
@@ -401,7 +426,7 @@ final class HomePage {
                 View card = shelves.cardIn(0, -1);
                 return card != null ? card : focused;
             }
-            if (direction == View.FOCUS_UP) return null;   // the bar
+            if (direction == View.FOCUS_UP) return focused;
             if (direction == View.FOCUS_LEFT) return Root.inside(proposed, buttons) ? proposed : null;
             if (direction == View.FOCUS_RIGHT) return Root.inside(proposed, buttons) ? proposed : focused;
         }
@@ -440,6 +465,7 @@ final class HomePage {
                         open(item);
                     }
                 });
+                if (shape == Cards.Shape.POSTER) cards.bare();
                 list.setAdapter(cards);
             }
         }

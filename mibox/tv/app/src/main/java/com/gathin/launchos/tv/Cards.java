@@ -15,7 +15,7 @@ import java.util.List;
  * Cards for films, series and channels (rows, grids and search): a poster (or a logo) with its title underneath, a
  * quality tag, and how far a film was watched. A row can end with a "Tout voir" card. Pictures load through
  * {@link Images}. Main thread only.
- * Focused, a card's picture comes forward ({@link Lift}) with an edge of light (focus_edge); while it loads, a skeleton
+ * Focused, a card's picture comes forward ({@link Lift}) inside an ivory ring (focus_edge); while it loads, a skeleton
  * holds its place, and without a picture it takes the title's colours ({@link Tint}).
  */
 final class Cards {
@@ -41,6 +41,13 @@ final class Cards {
         /** How many there are in all when the row ends with "Tout voir"; -1 for no such card. */
         private int moreCount = -1;
         private int position = -1;
+        private boolean bare;
+
+        /** Without the names under the posters: the page tells the focused one's already. */
+        Adapter bare() {
+            bare = true;
+            return this;
+        }
 
         Adapter(Shape shape, Listener listener) {
             this.shape = shape;
@@ -99,7 +106,9 @@ final class Cards {
         public Holder onCreateViewHolder(ViewGroup parent, int type) {
             int layout = shape == Shape.LOGO ? R.layout.item_card_logo
                     : shape == Shape.WIDE ? R.layout.item_card_wide : R.layout.item_card;
-            return new Holder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));
+            Holder h = new Holder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));
+            if (bare) h.title.setVisibility(View.GONE);
+            return h;
         }
 
         @Override
@@ -124,7 +133,7 @@ final class Cards {
             // A wide card has its title inside already.
             h.initials.setText(shape == Shape.WIDE ? "" : title);
             h.initials.setBackground(shape == Shape.LOGO ? null : Tint.card(title));
-            int width = shape == Shape.LOGO ? 176 : shape == Shape.WIDE ? 212 : 124;
+            int width = shape == Shape.LOGO ? 176 : shape == Shape.WIDE ? 240 : 128;
             Images.load(h.image, shape == Shape.WIDE ? wide(item) : item.image, Ui.dp(v.getContext(), width), h.initials,
                     h.skeleton);
             String badge = item.tag;

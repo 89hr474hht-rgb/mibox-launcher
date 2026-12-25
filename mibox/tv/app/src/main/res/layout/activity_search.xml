@@ -3,44 +3,28 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lo_black"
+    android:background="@color/page"
     android:orientation="vertical"
     android:paddingTop="@dimen/screen_top">
 
-    <LinearLayout
+    <EditText
+        android:id="@+id/query"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/lo_page_x"
-        android:paddingEnd="@dimen/lo_page_x">
-
-        <FrameLayout
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/header_tile_bg">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_search" />
-        </FrameLayout>
-
-        <EditText
-            android:id="@+id/query"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="18dp"
-            android:layout_weight="1"
-            android:minHeight="56dp"
-            android:hint="@string/search_hint"
-            android:imeOptions="actionSearch|flagNoExtractUi"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:textSize="@dimen/lo_text_heading" />
-    </LinearLayout>
+        android:layout_marginStart="@dimen/lo_page_x"
+        android:layout_marginEnd="@dimen/lo_page_x"
+        android:background="@drawable/search_field"
+        android:drawableStart="@drawable/ic_search"
+        android:drawablePadding="18dp"
+        android:fontFamily="@font/launchos_semibold"
+        android:hint="@string/search_hint"
+        android:imeOptions="actionSearch|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:minHeight="68dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:textSize="26sp" />
 
     <TextView
         android:id="@+id/status"
@@ -70,6 +54,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             android:paddingTop="@dimen/lo_space_5"
             android:paddingBottom="30dp" />

@@ -28,6 +28,6 @@ final class Tint {
     /** For a whole page: the light comes from the right, the text's side stays dark. */
     static Drawable page(String title) {
         int[] p = pair(title);
-        return new GradientDrawable(GradientDrawable.Orientation.TR_BL, new int[]{p[0], p[1], 0xFF000000});
+        return new GradientDrawable(GradientDrawable.Orientation.TR_BL, new int[]{p[0], p[1], 0xFF080A10});
     }
 }

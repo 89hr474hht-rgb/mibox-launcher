@@ -2,38 +2,36 @@ package com.gathin.launchos.tv;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-
-import com.gathin.launchos.design.Monogram;
 
 /**
  * The start-up screen, shown over the activity's window when the app is opened from the launcher (not when coming
- * back to it): the "lo" monogram writes itself, its dot settles, and "LaunchOS TV" comes in beside it; then it fades
- * out. {@link #LENGTH_MS} in all, one animator; MainActivity calls {@link #leave} on any key and lets the key through.
- * With Android's animations off it is shown still, briefly. Main thread only.
+ * back to it). It is LaunchOS's own opening, shorter and without a sound: a point of light opens into a line,
+ * "LaunchOS TV" rises out of it, and the line closes. {@link #LENGTH_MS} in all, one animator; MainActivity calls
+ * {@link #leave} on any key and lets the key through. With Android's animations off it is shown still, briefly.
+ * Main thread only.
  *
  * <p>While it covers the window, the app behind it is made fully transparent: the renderer then skips it, so each
- * frame of the animation draws only the monogram instead of the whole page under it, and the box's GPU and CPU are
+ * frame of the animation draws only the name instead of the whole page under it, and the box's GPU and CPU are
  * left to the first load. {@link #leave} gives the page back before the fade.
  */
 final class StartScreen {
     private static final long LENGTH_MS = 1500;
     private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-    private static final PathInterpolator WRITE = new PathInterpolator(0.55f, 0f, 0.25f, 1f);
+    private static final PathInterpolator BOTH = new PathInterpolator(0.65f, 0f, 0.35f, 1f);
 
     private final Activity activity;
     private final FrameLayout screen;
-    private final LinearLayout lockup;
-    private final Monogram mark;
-    private final ImageView name;
+    private final NameView name;
     private final boolean still;
     private ValueAnimator clock;
     private boolean leaving;
@@ -41,23 +39,12 @@ final class StartScreen {
     private StartScreen(Activity a) {
         activity = a;
         still = Settings.Global.getFloat(a.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
-        float dp = a.getResources().getDisplayMetrics().density;
         screen = new FrameLayout(a);
-        screen.setBackgroundColor(a.getColor(R.color.lo_black));
+        screen.setBackgroundColor(a.getColor(R.color.page));
         screen.setClickable(true);
-        lockup = new LinearLayout(a);
-        lockup.setOrientation(LinearLayout.HORIZONTAL);
-        lockup.setGravity(Gravity.CENTER_VERTICAL);
-        mark = new Monogram(a, a.getColor(R.color.lo_accent));
-        lockup.addView(mark, new LinearLayout.LayoutParams(Math.round(104 * dp), Math.round(104 * dp)));
-        name = new ImageView(a);
-        name.setImageResource(R.drawable.wordmark);
-        name.setAdjustViewBounds(true);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * dp));
-        nl.setMarginStart(Math.round(-4 * dp));
-        lockup.addView(name, nl);
-        screen.addView(lockup, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        name = new NameView(a);
+        screen.addView(name, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     /** Covers the activity's window with the start-up screen and plays it; returns it so keys can end it. */
@@ -83,14 +70,17 @@ final class StartScreen {
             screen.postDelayed(this::leave, 600);
             return;
         }
-        mark.written = 0f;
-        mark.dot = 0f;
-        name.setAlpha(0f);
-        long begin = SystemClock.uptimeMillis();
+        name.at(0);
+        // Counted from the first frame really drawn: the first load can hold the thread for a moment.
+        long[] begin = {0};
         clock = ValueAnimator.ofFloat(0f, 1f);
         clock.setDuration(LENGTH_MS);
         clock.setInterpolator(null);
-        clock.addUpdateListener(v -> tick(SystemClock.uptimeMillis() - begin));
+        clock.addUpdateListener(v -> {
+            long now = SystemClock.uptimeMillis();
+            if (begin[0] == 0) begin[0] = now;
+            name.at(now - begin[0]);
+        });
         clock.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
@@ -99,19 +89,6 @@ final class StartScreen {
         });
         // The first frame of the app can take a moment: start once the screen is laid out.
         screen.post(clock::start);
-    }
-
-    private void tick(long t) {
-        float dp = activity.getResources().getDisplayMetrics().density;
-        mark.written = WRITE.getInterpolation(clamp((t - 50) / 560f));
-        float d = clamp((t - 530) / 280f);
-        mark.dot = d <= 0 ? 0 : (float) (1 + 0.2 * Math.sin(Math.PI * d) * (1 - d)) * EASE.getInterpolation(d);
-        mark.invalidate();
-        float s = EASE.getInterpolation(clamp((t - 700) / 450f));
-        LinearLayout.LayoutParams nl = (LinearLayout.LayoutParams) name.getLayoutParams();
-        lockup.setTranslationX((name.getWidth() + nl.getMarginStart()) / 2f * (1 - s));
-        name.setAlpha(s);
-        name.setTranslationX(-12 * dp * (1 - s));
     }
 
     /** Fades out while the app behind settles into place; any key calls it early. */
@@ -126,7 +103,7 @@ final class StartScreen {
             content.setScaleY(1.03f);
             content.animate().scaleX(1f).scaleY(1f).setDuration(450).setInterpolator(EASE).start();
         }
-        lockup.animate().scaleX(1.03f).scaleY(1.03f).alpha(0f).setDuration(300).setInterpolator(EASE).start();
+        name.animate().scaleX(1.03f).scaleY(1.03f).alpha(0f).setDuration(300).setInterpolator(EASE).start();
         screen.animate().alpha(0f).setStartDelay(still ? 0 : 60).setDuration(still ? 200 : 360).setInterpolator(EASE)
                 .withEndAction(() -> {
                     ViewGroup parent = (ViewGroup) screen.getParent();
@@ -136,5 +113,47 @@ final class StartScreen {
 
     private static float clamp(float v) {
         return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
+    /** The line and the name, drawn for a moment of the opening (settled until {@link #at} is called). */
+    private static final class NameView extends View {
+        private final Drawable word;
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float dp;
+        private float ms = LENGTH_MS;
+
+        NameView(Context c) {
+            super(c);
+            dp = c.getResources().getDisplayMetrics().density;
+            word = c.getDrawable(R.drawable.wordmark).mutate();
+            line.setColor(c.getColor(R.color.lo_focus));
+        }
+
+        void at(long to) {
+            ms = to;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float h = 44 * dp, w = h * word.getIntrinsicWidth() / word.getIntrinsicHeight();
+            float cx = getWidth() / 2f, base = getHeight() / 2f + h / 2 + 10 * dp;
+            float open = EASE.getInterpolation(clamp((ms - 60) / 480f)), close = BOTH.getInterpolation(clamp((ms - 860) / 420f));
+            float rise = EASE.getInterpolation(clamp((ms - 330) / 560f));
+            if (rise > 0) {
+                float top = base - 10 * dp - h + (1 - rise) * (h + 10 * dp);
+                int s = c.save();
+                c.clipRect(0, 0, getWidth(), base);
+                word.setBounds(Math.round(cx - w / 2), Math.round(top), Math.round(cx + w / 2), Math.round(top + h));
+                word.setAlpha(Math.round(255 * rise));
+                word.draw(c);
+                c.restoreToCount(s);
+            }
+            float half = (2 * dp + (w / 2 + 26 * dp) * open) * (1 - close);
+            if (close < 1) {
+                line.setAlpha(Math.round(255 * clamp(ms / 120f) * (1 - close * close)));
+                c.drawRoundRect(cx - half, base - 1 * dp, cx + half, base + 1 * dp, dp, dp, line);
+            }
+        }
     }
 }

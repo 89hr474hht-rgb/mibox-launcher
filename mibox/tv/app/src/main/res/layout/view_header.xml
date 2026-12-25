@@ -1,49 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The top of every secondary screen: its icon, its title and one line on what it is for. -->
+<!-- The top of every secondary screen: its title with its icon in the accent, and one line on what it is for. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="22dp"
-    android:baselineAligned="false"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-
-    <FrameLayout
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:background="@drawable/header_tile_bg">
-
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
         <ImageView
             android:id="@+id/page_icon"
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:layout_gravity="center"
+            android:layout_marginEnd="14dp"
             android:importantForAccessibility="no"
-            android:tint="@color/lo_text" />
-    </FrameLayout>
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="18dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+            android:tint="@color/lo_accent" />
 
         <TextView
             android:id="@+id/page_title"
-            style="@style/Title"
+            style="@style/Title.Large"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="@dimen/lo_text_title" />
-
-        <TextView
-            android:id="@+id/page_hint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:breakStrategy="balanced"
-            android:lineSpacingMultiplier="1.15"
-            android:textColor="@color/lo_text_2"
-            android:textSize="@dimen/lo_text_small" />
+            android:textSize="@dimen/page_title" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/page_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:breakStrategy="balanced"
+        android:lineSpacingMultiplier="1.15"
+        android:textColor="@color/lo_text_2"
+        android:textSize="@dimen/lo_text_small" />
 </LinearLayout>

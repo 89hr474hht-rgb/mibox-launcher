@@ -7,7 +7,6 @@
     <string name="group_all_channels">Toutes les chaînes</string>
     <string name="favourites_hint">Tes chaînes les plus regardées apparaîtront ici. Appui long sur OK sur une chaîne pour l’ajouter.</string>
     <string name="live_ok_hint">OK pour regarder</string>
-    <string name="live_now">Maintenant</string>
     <string name="live_next">Ensuite</string>
     <string name="live_no_guide">Pas de guide des programmes pour cette chaîne.</string>
     <string name="live_keys">Haut / Bas\u00a0: chaîne · les maintenir\u00a0: chaîne précédente · Maintenir OK\u00a0: options · Retour\u00a0: mini-lecteur</string>
@@ -89,7 +88,6 @@
     <string name="group_rename_hint">Laisse vide pour le nom d’origine</string>
     <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
-    <string name="group_options_hint">Appui long sur OK\u00a0: options du groupe ou de la chaîne</string>
     <string name="nav_settings_update">Réglages · mise à jour</string>
     <string name="settings_account_none">Aucun compte\u00a0: à remplir pour commencer</string>
     <string name="settings_account_saved">Compte enregistré</string>

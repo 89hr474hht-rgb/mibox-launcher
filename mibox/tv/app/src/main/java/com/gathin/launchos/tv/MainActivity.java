@@ -16,13 +16,12 @@ import com.gathin.launchos.design.Motion;
 import java.util.List;
 
 /**
- * The main screen: the navigation bar along the top (Réglages, Rechercher, Accueil, TV, Films, Séries, and
- * the app's logo) and one page at a time (HomePage, LivePage with the {@link LivePlayer}, or a BrowsePage for Films
+ * The main screen: the {@link Rail} along the left edge (Rechercher, Accueil, TV, Films, Séries, Réglages) and one page at a time (HomePage, LivePage with the {@link LivePlayer}, or a BrowsePage for Films
  * and Séries). Main thread only.
  *
- * <p>Focus: every arrow goes through {@link Root}'s router ({@link #route}). Up at the top of a page enters the bar on
- * the section shown; Left and Right move along the bar, showing a section after a short pause; Down goes back into
- * the page where it was. The bar fades out while the remote is down in a page's rows. Back steps out one level at a
+ * <p>Focus: every arrow goes through {@link Root}'s router ({@link #route}). Left at the edge of a page enters the
+ * rail on the section shown; Up and Down move along it, showing a section after a short pause; Right goes back into
+ * the page where it was. Back steps out one level at a
  * time (full screen, small window, panel, the bar), then leaves the app.
  *
  * <p>Lifecycle: the account is read again in onResume (a changed account reloads every page); the live stream stops
@@ -41,10 +40,11 @@ public final class MainActivity extends Activity {
     private static boolean loginOffered;
 
     private Root root;
-    private ViewGroup bar;
-    /** The bar's items by NAV_*, and in the order they sit on screen (for Left and Right). */
+    private Rail bar;
+    /** The rail's items by NAV_*, and in the order they sit on screen (for Up and Down). */
     private View[] navItems, barOrder;
-    private boolean barShown = true;
+    /** An arrow held down: a list left scrolling must not end in the rail. */
+    private boolean held;
     private View[] sectionItems;
     private View navUpdates;
     private TextView banner, status;
@@ -90,7 +90,8 @@ public final class MainActivity extends Activity {
         }
         Options.applyGlobals(this);
         root = findViewById(R.id.root);
-        bar = findViewById(R.id.topbar);
+        bar = findViewById(R.id.rail);
+        bar.setShade(findViewById(R.id.rail_shade));
         status = findViewById(R.id.status);
         banner = findViewById(R.id.update_banner);
         liveLayer = findViewById(R.id.live_layer);
@@ -98,12 +99,9 @@ public final class MainActivity extends Activity {
         int[] ids = {R.id.nav_search, R.id.nav_home, R.id.nav_live, R.id.nav_movies, R.id.nav_series,
                 R.id.nav_settings};
         navItems = new View[ids.length];
-        for (int i = 0; i < ids.length; i++) {
-            navItems[i] = findViewById(ids[i]);
-            Focus.lift(navItems[i]);
-        }
-        barOrder = new View[]{navItems[NAV_HOME], navItems[NAV_LIVE], navItems[NAV_MOVIES], navItems[NAV_SERIES],
-                navItems[NAV_SEARCH], navItems[NAV_SETTINGS]};
+        for (int i = 0; i < ids.length; i++) navItems[i] = findViewById(ids[i]);
+        barOrder = new View[]{navItems[NAV_SEARCH], navItems[NAV_HOME], navItems[NAV_LIVE], navItems[NAV_MOVIES],
+                navItems[NAV_SERIES], navItems[NAV_SETTINGS]};
         sectionItems = new View[]{navItems[NAV_LIVE], navItems[NAV_MOVIES], navItems[NAV_SERIES]};
         // Réglages holds the account, the lists' refresh and the updates.
         navUpdates = navItems[NAV_SETTINGS];
@@ -379,9 +377,7 @@ public final class MainActivity extends Activity {
         for (Xtream.Section x : Xtream.Section.values()) pageRoot(x).setVisibility(View.GONE);
         View page = homePage.root;
         if (page.getVisibility() != View.VISIBLE) {
-            page.setAlpha(0f);
-            page.setVisibility(View.VISIBLE);
-            page.animate().alpha(1f).setDuration(220).start();
+            arrive(page);
         }
         homePage.show(api);
         pageFocus = null;
@@ -400,9 +396,7 @@ public final class MainActivity extends Activity {
             View page = pageRoot(x);
             boolean on = x == s;
             if (on && page.getVisibility() != View.VISIBLE) {
-                page.setAlpha(0f);
-                page.setVisibility(View.VISIBLE);
-                page.animate().alpha(1f).setDuration(220).start();
+                arrive(page);
             } else if (!on) {
                 page.setVisibility(View.GONE);
             }
@@ -414,6 +408,14 @@ public final class MainActivity extends Activity {
         }
         pageFocus = null;
         if (focusPage) root.post(this::enterPage);
+    }
+
+    /** A page coming in: it rises a little as it fades in. */
+    private void arrive(View page) {
+        page.setAlpha(0f);
+        page.setVisibility(View.VISIBLE);
+        page.setTranslationY(Motion.on() ? Ui.dp(this, 18) : 0);
+        page.animate().alpha(1f).translationY(0f).setDuration(Motion.on() ? 320 : 0).setInterpolator(Motion.ENTER).start();
     }
 
     /** Accueil is the page shown. */
@@ -459,7 +461,7 @@ public final class MainActivity extends Activity {
         if (player.isFull()) return focused;
         if (focused == null) return proposed;
         if (Root.inside(focused, bar)) {
-            if (direction == View.FOCUS_DOWN) {
+            if (direction == View.FOCUS_RIGHT) {
                 if (api == null) return focused;
                 bar.removeCallbacks(switchSection);
                 if (pendingHome && !home) showHome(false);
@@ -467,8 +469,8 @@ public final class MainActivity extends Activity {
                 View v = pageTarget();
                 return v != null ? v : focused;
             }
-            if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
-                return barStep(focused, direction == View.FOCUS_RIGHT ? 1 : -1);
+            if (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN) {
+                return barStep(focused, direction == View.FOCUS_DOWN ? 1 : -1);
             }
             return focused;
         }
@@ -476,16 +478,16 @@ public final class MainActivity extends Activity {
         if (home) r = homePage.route(focused, direction, proposed);
         else if (section == Xtream.Section.LIVE) r = live.route(focused, direction, proposed);
         else r = (section == Xtream.Section.MOVIES ? moviesPage : seriesPage).route(focused, direction, proposed);
-        // A page hands Up at its top (null) to the bar, on the section shown; other edges stay where they are.
+        // A page hands Left at its edge (null) to the rail, on the section shown; other edges stay where they are.
         if (r == null || Root.inside(r, bar)) {
-            return direction == View.FOCUS_UP ? shownItem() : focused;
+            return direction == View.FOCUS_LEFT && !held ? shownItem() : focused;
         }
         return r;
     }
 
     /**
-     * Left and Right in the bar go to the next item, in screen order. Android's own search could jump down into the
-     * page from an item far from its neighbour; this keeps the remote on the bar.
+     * Up and Down in the rail go to the next item, in screen order. Android's own search could jump into the page from
+     * an item far from its neighbour; this keeps the remote on the rail.
      */
     private View barStep(View focused, int step) {
         int at = -1;
@@ -507,31 +509,8 @@ public final class MainActivity extends Activity {
             else if (section == Xtream.Section.MOVIES) moviesPage.focusChanged(now);
             else if (section == Xtream.Section.SERIES) seriesPage.focusChanged(now);
         }
-        showBar(inBar || pageAtTop(now));
+        bar.open(inBar);
         if (stale) root.post(this::refreshStale);
-    }
-
-    /** True while the focus is at the top of the page shown (not down in the rows of Accueil, Films or Séries). */
-    private boolean pageAtTop(View focused) {
-        if (home) return homePage.atTop(focused);
-        if (section == Xtream.Section.MOVIES) return moviesPage.atTop(focused);
-        if (section == Xtream.Section.SERIES) return seriesPage.atTop(focused);
-        return true;
-    }
-
-    /** The bar fades out while the remote is down in a page's rows, and back in at the top. */
-    private void showBar(boolean show) {
-        if (show == barShown) return;
-        barShown = show;
-        bar.animate().cancel();
-        float up = -Ui.dp(this, 12);
-        if (!Motion.on()) {
-            bar.setAlpha(show ? 1f : 0f);
-            bar.setTranslationY(show ? 0 : up);
-            return;
-        }
-        bar.animate().alpha(show ? 1f : 0f).translationY(show ? 0 : up).setDuration(show ? Motion.MEDIUM : Motion.SHORT)
-                .setInterpolator(show ? Motion.ENTER : Motion.MOVE).start();
     }
 
     /** The first focus is given before the window is shown, when no focus change is reported: catch up here. */
@@ -547,6 +526,7 @@ public final class MainActivity extends Activity {
             // Any key ends the start-up screen, and still does what it does (OK, Back, an arrow are not lost).
             start.leave();
         }
+        held = event.getRepeatCount() > 0;
         if (player.key(event)) return true;
         return super.dispatchKeyEvent(event);
     }

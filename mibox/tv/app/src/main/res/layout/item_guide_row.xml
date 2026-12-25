@@ -22,7 +22,8 @@
 
         <FrameLayout
             android:layout_width="56dp"
-            android:layout_height="34dp">
+            android:layout_height="34dp"
+            android:duplicateParentState="true">
 
             <com.gathin.launchos.tv.SkeletonView
                 android:id="@+id/guide_logo_skeleton"
@@ -34,8 +35,9 @@
                 style="@style/Title"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:duplicateParentState="true"
                 android:gravity="center"
-                android:textColor="@color/lo_text_3"
+                android:textColor="@color/guide_initials"
                 android:textSize="@dimen/lo_text_small" />
 
             <ImageView

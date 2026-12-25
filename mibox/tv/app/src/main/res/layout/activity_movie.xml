@@ -6,7 +6,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lo_black"
+    android:background="@color/page"
     android:clipChildren="false">
 
     <ImageView
@@ -37,26 +37,28 @@
         android:layout_height="match_parent"
         android:layout_marginStart="@dimen/lo_page_x"
         android:clipChildren="false"
-        android:gravity="center_vertical"
-        android:orientation="vertical">
+        android:clipToPadding="false"
+        android:gravity="bottom"
+        android:orientation="vertical"
+        android:paddingBottom="54dp">
 
         <TextView
             android:id="@+id/label"
             style="@style/Label"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+                android:textColor="@color/lo_accent"
+                android:textSize="@dimen/lo_text_small" />
 
         <TextView
             android:id="@+id/title"
-            style="@style/Title"
+            style="@style/Title.Large"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/lo_space_2"
             android:ellipsize="end"
-            android:fontFamily="@font/launchos_bold"
-            android:lineSpacingMultiplier="0.95"
             android:maxLines="2"
-            android:textSize="@dimen/lo_text_display" />
+            android:textSize="@dimen/hero_title" />
 
         <TextView
             android:id="@+id/meta"

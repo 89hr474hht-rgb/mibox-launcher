@@ -1,30 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The navigation bar along the top of the main screen, and where a page's content starts under it. -->
-    <dimen name="topbar_height">64dp</dimen>
-    <dimen name="page_top">76dp</dimen>
-    <!-- Where a page's text starts: the page frame. -->
-    <dimen name="page_start">48dp</dimen>
-    <!-- A row's first card, so its focus ring lines up with the titles. -->
-    <dimen name="row_start">39dp</dimen>
-    <dimen name="pip_width">306dp</dimen>
-    <dimen name="pip_height">172dp</dimen>
-    <!-- Accueil, Films and Séries: where the title shown starts under the bar, and its size. -->
-    <dimen name="hero_top">84dp</dimen>
-    <dimen name="hero_title">40sp</dimen>
-    <!-- A shelf of low cards (Reprendre, Direct), with the page's margin under it. -->
-    <dimen name="low_row_height">186dp</dimen>
-    <dimen name="rows_height">276dp</dimen>
-    <dimen name="row_height">266dp</dimen>
-    <dimen name="poster_width">124dp</dimen>
-    <dimen name="poster_height">186dp</dimen>
-    <dimen name="logo_width">176dp</dimen>
-    <dimen name="logo_height">104dp</dimen>
-    <dimen name="wide_width">212dp</dimen>
-    <dimen name="wide_height">120dp</dimen>
+    <!-- The rail along the left edge of the main screen: its width at rest, and open with its names. -->
+    <dimen name="rail_width">76dp</dimen>
+    <dimen name="rail_open">232dp</dimen>
+    <!-- Where a main page's text starts, right of the rail; and a row's first card, so its picture lines up with it. -->
+    <dimen name="page_start">104dp</dimen>
+    <dimen name="page_row_start">94dp</dimen>
+    <!-- The same first card on the screens without the rail. -->
+    <dimen name="row_start">38dp</dimen>
+    <!-- TV's preview, 16:9: the channel in the window, or its logo. -->
+    <dimen name="pip_width">344dp</dimen>
+    <dimen name="pip_height">194dp</dimen>
+    <!-- Accueil, Films and Séries: the size of the title shown. -->
+    <dimen name="hero_title">46sp</dimen>
+    <!-- A shelf of low cards (Reprendre, Direct), with the page's margin under it; the shelves' area; a shelf of posters. -->
+    <dimen name="low_row_height">206dp</dimen>
+    <dimen name="rows_height">274dp</dimen>
+    <dimen name="row_height">262dp</dimen>
+    <!-- The cards, with the 5 dp their ring takes on each side. -->
+    <dimen name="poster_width">138dp</dimen>
+    <dimen name="poster_height">202dp</dimen>
+    <dimen name="logo_width">186dp</dimen>
+    <dimen name="logo_height">114dp</dimen>
+    <dimen name="wide_width">250dp</dimen>
+    <dimen name="wide_height">145dp</dimen>
     <!-- The one-column secondary screens (Mises à jour, the groups, the hidden channels): one column, at the same place. -->
     <dimen name="screen_width">680dp</dimen>
     <dimen name="screen_top">40dp</dimen>
+    <!-- The title of a page: guide, settings, search, a whole group. -->
+    <dimen name="page_title">34sp</dimen>
+    <dimen name="set_nav">232dp</dimen>
+    <dimen name="set_row">54dp</dimen>
     <!-- The smallest text of the app: 24 px on a 1080p screen. -->
     <dimen name="text_smallest">12sp</dimen>
 </resources>

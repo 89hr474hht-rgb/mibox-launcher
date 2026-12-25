@@ -32,7 +32,9 @@ final class BrowsePage {
     private static final long SPOT_DELAY_MS = 160, PICTURE_DELAY_MS = 420, INFO_DELAY_MS = 550;
     private static final int ROW_ITEMS = 40;
     /** How far the rows sit under the spotlight while it shows. */
-    private static final int ROWS_SHIFT_DP = 114;
+    private static final int ROWS_SHIFT_DP = 112;
+    /** How far the text goes up with the rows, into the room the buttons leave. */
+    private static final int TEXT_RISE_DP = 38;
 
     private enum RowKind { CONTINUE, RECENT, GROUP }
 
@@ -419,11 +421,14 @@ final class BrowsePage {
         heroMode = on;
         rowsView.animate().translationY(on ? heroShift() : 0).setDuration(320)
                 .setInterpolator(new DecelerateInterpolator(1.4f)).start();
-        // Above the rows there is room for two lines of summary.
-        plot.setMaxLines(on ? 3 : 2);
         badge.animate().alpha(on ? 1f : 0f).setDuration(200).start();
-        heroButtons.setVisibility(on && !hero.isEmpty() ? View.VISIBLE : View.GONE);
-        dots.setVisibility(on && hero.size() > 1 ? View.VISIBLE : View.GONE);
+        // The buttons fade in their place: the text above them only glides.
+        heroButtons.animate().alpha(on ? 1f : 0f).setDuration(200).start();
+        dots.animate().alpha(on ? 1f : 0f).setDuration(200).start();
+        android.animation.ObjectAnimator glide = android.animation.ObjectAnimator.ofFloat(spotlight, View.TRANSLATION_Y,
+                on ? 0f : -Ui.dp(activity, TEXT_RISE_DP));
+        glide.setDuration(320).setInterpolator(new DecelerateInterpolator(1.4f));
+        glide.start();
         topActions.animate().alpha(on ? 1f : 0f).setDuration(200).start();
         if (on) {
             crossfadeText(() -> {
@@ -521,12 +526,7 @@ final class BrowsePage {
         return root.findViewById(R.id.action_search);
     }
 
-    /** Where an arrow goes inside the page; null hands it to the main screen (Up: the bar; else nothing moves). */
-    /** True while the focus is above the shelves (the bar stays shown). */
-    boolean atTop(View focused) {
-        return !Root.inside(focused, rowsView);
-    }
-
+    /** Where an arrow goes inside the page; null hands it to the main screen (Left: the rail; else nothing moves). */
     View route(View focused, int direction, View proposed) {
         boolean inRows = Root.inside(focused, rowsView);
         boolean inHero = Root.inside(focused, heroButtons);
@@ -571,7 +571,7 @@ final class BrowsePage {
         }
         if (inTop) {
             if (direction == View.FOCUS_DOWN) return !hero.isEmpty() ? heroPlay : shelves.cardIn(0, -1);
-            if (direction == View.FOCUS_UP) return null;   // the bar
+            if (direction == View.FOCUS_UP) return focused;
             if (direction == View.FOCUS_LEFT) return Root.inside(proposed, topActions) ? proposed : null;
             if (direction == View.FOCUS_RIGHT) return Root.inside(proposed, topActions) ? proposed : focused;
         }
@@ -615,6 +615,7 @@ final class BrowsePage {
                         if (row != null && row.kind == RowKind.GROUP) openGrid(row.category, row.title);
                     }
                 });
+                cards.bare();
                 list.setAdapter(cards);
             }
         }

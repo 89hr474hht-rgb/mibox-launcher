@@ -225,6 +225,23 @@ public final class SeriesActivity extends GuardedActivity {
         episodesView.scrollToPosition(0);
     }
 
+    /**
+     * Down from the buttons and Up from the episodes land on the season shown. The nearest chip would be another one,
+     * and a chip shows its season as soon as it has the focus.
+     */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int code = e.getKeyCode();
+        View f = getCurrentFocus();
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && f != null
+                && (code == android.view.KeyEvent.KEYCODE_DPAD_DOWN && Root.inside(f, findViewById(R.id.actions))
+                || code == android.view.KeyEvent.KEYCODE_DPAD_UP && Root.inside(f, episodesView))) {
+            View chip = seasonsView.getLayoutManager() == null ? null : seasonsView.getLayoutManager().findViewByPosition(season);
+            if (chip != null && seasonsView.isShown() && chip.requestFocus()) return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     /** Only a season's name may have changed (its focus stays). */
     private static final Object SEEN = new Object();
 

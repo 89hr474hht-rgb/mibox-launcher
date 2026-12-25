@@ -8,7 +8,7 @@ import com.gathin.launchos.design.Motion;
 
 /** A card taking the focus: it comes forward from its foot with a slight spring, at once when animations are off. */
 final class Lift {
-    static final float SCALE = 1.08f;
+    static final float SCALE = 1.05f;
     private static final Interpolator SPRING = new PathInterpolator(0.2f, 0.9f, 0.3f, 1.12f);
 
     private Lift() {

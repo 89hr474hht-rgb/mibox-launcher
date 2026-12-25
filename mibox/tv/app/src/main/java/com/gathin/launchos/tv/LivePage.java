@@ -19,10 +19,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * TV, En direct: three panels side by side. The shelves (Favoris, Récentes, the themes, other countries, see
+ * TV, En direct: the shelves as a line of chips (Favoris, Récentes, the themes, other countries, see
  * {@link TvShelves}; the panel's own groups one step further), the chosen shelf's channels with what is on now and
- * the versions each comes in, and the focused channel's details above the small player's slot. Guide, next to En
- * direct, opens the guide. Left and Right move from panel to panel, Up and Down stay inside one. Main thread only; the list
+ * the versions each comes in, and the small player's slot over the focused channel's details. Guide opens the
+ * guide. Up and Down go from the guide to the shelves and the channels, Left at the edge to the rail. Main thread only; the list
  * comes from {@link Library}, the programmes from {@link Epg}, and playing goes to the {@link LivePlayer}.
  */
 final class LivePage {
@@ -82,8 +82,8 @@ final class LivePage {
     final View root;
     private final LivePlayer player;
     private final RecyclerView groupsView, channelsView;
-    private final TextView groupsCount, groupTitle, groupCount, channelsStatus;
-    private final View groupsColumn, channelsColumn, pipSlot, retry, tabs, tabLive;
+    private final TextView groupTitle, groupCount, channelsStatus;
+    private final View channelsColumn, pipSlot, retry, tabGuide;
     private final GroupAdapter groupAdapter = new GroupAdapter();
     private final ChannelAdapter channelAdapter = new ChannelAdapter();
     private final Detail detail;
@@ -110,14 +110,12 @@ final class LivePage {
         this.player = player;
         groupsView = root.findViewById(R.id.groups);
         channelsView = root.findViewById(R.id.channels);
-        groupsCount = root.findViewById(R.id.groups_count);
         groupTitle = root.findViewById(R.id.group_title);
         groupCount = root.findViewById(R.id.group_count);
         channelsStatus = root.findViewById(R.id.channels_status);
-        groupsColumn = root.findViewById(R.id.groups_column);
         channelsColumn = root.findViewById(R.id.channels_column);
         pipSlot = root.findViewById(R.id.pip_slot);
-        // The detail above it changes height from channel to channel: the window playing there follows the slot.
+        // The window playing follows the slot, wherever the page puts it.
         pipSlot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (t != ot || l != ol) player.followWindow();
         });
@@ -127,17 +125,20 @@ final class LivePage {
             show(this.api);
         });
         Focus.lift(retry);
-        // TV's two views: En direct is this page (marked as shown), Guide opens the guide's own screen.
-        tabs = root.findViewById(R.id.tv_tabs);
-        tabLive = root.findViewById(R.id.tab_live);
-        View tabGuide = root.findViewById(R.id.tab_guide);
-        tabLive.setActivated(true);
-        tabLive.setOnClickListener(v -> focusGroups());
+        tabGuide = root.findViewById(R.id.tab_guide);
         tabGuide.setOnClickListener(v -> activity.startActivity(new android.content.Intent(activity, GuideActivity.class)));
-        Focus.lift(tabLive);
         Focus.lift(tabGuide);
         detail = new Detail(root);
-        groupsView.setLayoutManager(new LinearLayoutManager(activity));
+        groupsView.setLayoutManager(new LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false) {
+            /** The chip after the focused one stays in sight, so the line never seems to end there. */
+            @Override
+            public boolean requestChildRectangleOnScreen(RecyclerView parent, View child, android.graphics.Rect rect,
+                                                         boolean immediate, boolean focusedChildVisible) {
+                android.graphics.Rect wide = new android.graphics.Rect(rect);
+                wide.inset(-Ui.dp(activity, 70), 0);
+                return super.requestChildRectangleOnScreen(parent, child, wide, immediate, focusedChildVisible);
+            }
+        });
         groupsView.setAdapter(groupAdapter);
         groupsView.setItemAnimator(null);
         channelsView.setLayoutManager(new LinearLayoutManager(activity));
@@ -175,7 +176,6 @@ final class LivePage {
             return;
         }
         if (!lib.ready()) {
-            groupsCount.setText("");
             status(activity.getString(R.string.loading));
         }
         lib.load(api, () -> {
@@ -224,8 +224,6 @@ final class LivePage {
                 if (items != null && !items.isEmpty()) providers.count++;
             }
             list.add(providers);
-            groupsCount.setText(activity.getResources().getQuantityString(R.plurals.count_shelves, list.size() - 1,
-                    list.size() - 1));
         } else {
             if (providerMode) list.add(new Group(Kind.BACK, null, activity.getString(R.string.shelf_back), null));
             if (everything != null && !everything.isEmpty()) {
@@ -233,7 +231,6 @@ final class LivePage {
                 all.channels = arranged(everything, all.versions);
                 list.add(all);
             }
-            int shownGroups = 0;
             for (Xtream.Category c : g == null ? cats : g.ordered(Xtream.Section.LIVE, cats, false)) {
                 List<Item> items = access.items(Xtream.Section.LIVE, c.id);
                 if (!lib.partial() && (items == null || items.isEmpty())) continue;   // empty groups are left out
@@ -241,9 +238,7 @@ final class LivePage {
                         : g.name(Xtream.Section.LIVE, c), null);
                 if (items != null) one.channels = arranged(items, one.versions);
                 list.add(one);
-                shownGroups++;
             }
-            groupsCount.setText(activity.getResources().getQuantityString(R.plurals.count_groups, shownGroups, shownGroups));
         }
         groupAdapter.set(list);
         if (list.isEmpty()) {
@@ -411,8 +406,19 @@ final class LivePage {
         if (mode == LivePlayer.Mode.FULL) return;
         if (mode == LivePlayer.Mode.HIDDEN) channelAdapter.markPlaying(null);
         // Back on the list: the focus goes to the channel that was playing.
-        if (activity.showing(this)) focusChannels(true);
-        if (shownHistory != History.version() && mode == LivePlayer.Mode.HIDDEN) rebuild(false);
+        boolean here = activity.showing(this);
+        if (here) focusChannels(true);
+        if (shownHistory == History.version() || mode != LivePlayer.Mode.HIDDEN) return;
+        // The lists are made again (Récentes has one more): the focus stays on the same channel.
+        int at = lastChannel;
+        String key = groupKey;
+        rebuild(false);
+        if (here && key != null && key.equals(groupKey)) {
+            lastChannel = at;
+            channelsView.post(() -> {
+                if (activity.showing(this) && !activity.inBar() && player.mode() == LivePlayer.Mode.HIDDEN) focusChannelAt(at);
+            });
+        }
     }
 
     /**
@@ -551,52 +557,39 @@ final class LivePage {
         return v;
     }
 
-    /** Where an arrow goes inside the page; null hands it back to the main screen (Up: the bar; else nothing moves). */
+    /** Where an arrow goes inside the page; null hands it back to the main screen (Left: the rail; else nothing moves). */
     View route(View focused, int direction, View proposed) {
-        boolean inGroups = Root.inside(focused, groupsColumn);
+        boolean inGroups = Root.inside(focused, groupsView);
         boolean inChannels = Root.inside(focused, channelsColumn);
         boolean inPip = focused == activity.liveLayer();
-        boolean vertical = direction == View.FOCUS_UP || direction == View.FOCUS_DOWN;
-        if (!vertical && Root.inside(focused, tabs)) {
-            return Root.inside(proposed, tabs) ? proposed : focused;   // Left and Right stay on En direct / Guide
+        if (direction == View.FOCUS_UP) {
+            if (inGroups) return tabGuide;
+            if (inChannels && !Root.inside(proposed, channelsColumn)) return or(groupRow(), focused);
+            return inChannels ? proposed : focused;
         }
-        if (vertical) {
-            // Up and Down stay in a panel; Up at the top of the shelves goes to En direct / Guide, then to the bar.
-            boolean up = direction == View.FOCUS_UP;
-            if (Root.inside(focused, tabs)) {
-                View row = groupRow();
-                return up ? null : row != null ? row : focused;
-            }
-            if (inGroups && up && !Root.inside(proposed, groupsView)) return tabLive;
-            if (inGroups && !Root.inside(proposed, groupsColumn)) return up ? null : focused;
-            if (inChannels && !Root.inside(proposed, channelsColumn)) return up ? null : focused;
-            if (inPip) return focused;
-            return proposed;
-        }
-        if (direction == View.FOCUS_RIGHT) {
+        if (direction == View.FOCUS_DOWN) {
+            if (focused == tabGuide) return or(groupRow(), focused);
             if (inGroups) {
                 channelsView.removeCallbacks(applyGroup);
                 showGroup();
-                View v = channelRow(true);
-                return v != null ? v : focused;
+                return or(retry.getVisibility() == View.VISIBLE ? retry : channelRow(true), focused);
             }
-            if (inChannels) {
-                return player.mode() == LivePlayer.Mode.MINI ? activity.liveLayer() : focused;
-            }
-            if (inPip) return focused;
+            return inChannels && Root.inside(proposed, channelsColumn) ? proposed : focused;
         }
         if (direction == View.FOCUS_LEFT) {
-            if (inPip) {
-                View v = channelRow(true);
-                return v != null ? v : focused;
-            }
-            if (inChannels) {
-                View v = groupRow();
-                return v != null ? v : focused;
-            }
-            if (inGroups) return focused;
+            if (inPip) return or(channelRow(true), focused);
+            return inGroups && Root.inside(proposed, groupsView) ? proposed : null;   // the rail
+        }
+        if (direction == View.FOCUS_RIGHT) {
+            if (inGroups) return Root.inside(proposed, groupsView) ? proposed : focused;
+            if (inChannels && player.mode() == LivePlayer.Mode.MINI) return activity.liveLayer();
+            return focused;
         }
         return proposed;
+    }
+
+    private static View or(View v, View otherwise) {
+        return v != null ? v : otherwise;
     }
 
     /** Back inside the page: closes the small window first, then steps out one panel at a time. */
@@ -609,7 +602,7 @@ final class LivePage {
             focusGroups();
             return true;
         }
-        if (providerMode && Root.inside(focused, groupsColumn)) {
+        if (providerMode && Root.inside(focused, groupsView)) {
             openProviders(false);   // from the panel's groups, Back comes back to the shelves first
             return true;
         }
@@ -620,7 +613,7 @@ final class LivePage {
 
     private final class Detail {
         final TextView name, tag, watched, now, nowTime, desc, next, noGuide, initials;
-        final View guide, bar, nowLabel, track;
+        final View guide, bar, track;
         final ImageView logo;
         String shownId;
 
@@ -631,7 +624,7 @@ final class LivePage {
             now = v.findViewById(R.id.detail_now);
             nowTime = v.findViewById(R.id.detail_now_time);
             desc = v.findViewById(R.id.detail_desc);
-            // Whole lines only, as many as the room above the small player holds.
+            // Whole lines only, as many as the room under the small player holds.
             desc.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
                 int lines = Math.max(1, Math.min(3, (b - t) / desc.getLineHeight()));
                 if (lines != desc.getMaxLines()) desc.post(() -> desc.setMaxLines(lines));
@@ -640,7 +633,6 @@ final class LivePage {
             noGuide = v.findViewById(R.id.detail_no_guide);
             guide = v.findViewById(R.id.detail_guide);
             bar = v.findViewById(R.id.detail_bar);
-            nowLabel = v.findViewById(R.id.detail_now_label);
             track = v.findViewById(R.id.detail_track);
             logo = v.findViewById(R.id.slot_logo);
             initials = v.findViewById(R.id.slot_initials);
@@ -685,7 +677,7 @@ final class LivePage {
             guide.setVisibility(View.VISIBLE);
             // Between two programmes only "Ensuite" is shown.
             int nowShown = p == null ? View.GONE : View.VISIBLE;
-            for (View v : new View[]{nowLabel, now, nowTime, track}) v.setVisibility(nowShown);
+            for (View v : new View[]{now, nowTime, track}) v.setVisibility(nowShown);
             now.setText(p == null ? "" : p.title);
             nowTime.setText(p == null ? "" : Players.clock(p.start) + " – " + Players.clock(p.end));
             bar.setPivotX(0);
@@ -1014,7 +1006,9 @@ final class LivePage {
             long sec = System.currentTimeMillis() / 1000;
             Epg.Programme p = listing == null ? null : listing.now(sec);
             h.now.setText(p == null ? "" : p.title);
-            h.track.setVisibility(p == null ? View.INVISIBLE : View.VISIBLE);
+            // Without a guide the name stands alone in the middle of the row.
+            h.now.setVisibility(p == null ? View.GONE : View.VISIBLE);
+            h.track.setVisibility(p == null ? View.GONE : View.VISIBLE);
             if (p == null) return;
             h.bar.setPivotX(0);
             h.bar.setScaleX(p.progress(sec));

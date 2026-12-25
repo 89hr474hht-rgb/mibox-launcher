@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Accueil, on black: the picture of the title shown fills the page; its name, a line about it, its summary and three
-  actions on the left; the shelves along the foot (Reprendre, Direct, Nouveautés, Favoris). While a shelf of posters has
+  Accueil: the picture of the title shown fills the page; its name, a line about it, its summary and three
+  actions at the lower left; the shelves along the foot (Reprendre, Direct, Nouveautés, Favoris). While a shelf of posters has
   the focus the shelves rise and the actions step aside (HomePage).
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -35,10 +35,11 @@
 
     <LinearLayout
         android:id="@+id/home_hero"
-        android:layout_width="520dp"
+        android:layout_width="600dp"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
         android:layout_marginStart="@dimen/page_start"
-        android:layout_marginTop="@dimen/hero_top"
+        android:layout_marginBottom="222dp"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical">
@@ -48,21 +49,17 @@
             style="@style/Label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:drawableStart="@drawable/logo_mark_small"
-            android:drawablePadding="6dp"
-            android:gravity="center_vertical"
-            android:textColor="@color/lo_text"
-            android:textSize="@dimen/lo_text_label" />
+            android:textColor="@color/lo_accent"
+            android:textSize="@dimen/lo_text_small" />
 
         <TextView
             android:id="@+id/home_title"
-            style="@style/Title"
+            style="@style/Title.Large"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:ellipsize="end"
-            android:fontFamily="@font/launchos_bold"
-            android:singleLine="true"
+            android:maxLines="2"
             android:textSize="@dimen/hero_title" />
 
         <TextView
@@ -83,7 +80,6 @@
             android:ellipsize="end"
             android:lineSpacingMultiplier="1.2"
             android:maxLines="2"
-            android:minLines="2"
             android:textColor="@color/lo_text"
             android:textSize="@dimen/lo_text_small" />
 
@@ -127,7 +123,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_marginTop="354dp"
+        android:layout_marginTop="352dp"
         android:paddingStart="@dimen/page_start">
 
         <com.gathin.launchos.tv.SkeletonView

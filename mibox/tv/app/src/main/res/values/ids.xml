@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="image_url" type="id" />
+    <!-- On a column of rows: the group open in it (Rows). -->
+    <item name="rows_group" type="id" />
 </resources>

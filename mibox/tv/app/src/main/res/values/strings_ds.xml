@@ -58,7 +58,7 @@
     </plurals>
 
     <!-- Connexion -->
-    <string name="login_brand" translatable="false">LaunchOS\nTV</string>
+    <string name="login_brand" translatable="false">LaunchOS TV</string>
     <string name="login_tagline">Vos chaînes, films et séries, sur le grand écran.</string>
     <string name="login_connect">Se connecter</string>
     <string name="login_continue">Continuer</string>

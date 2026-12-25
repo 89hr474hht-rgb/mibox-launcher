@@ -1,35 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A shelf of TV, as a chip: its icon, its name and how many channels it has. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="@dimen/lo_button_height"
-    android:layout_marginBottom="2dp"
-    android:background="@drawable/lo_focus_row"
+    android:layout_width="wrap_content"
+    android:layout_height="44dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="8dp"
+    android:background="@drawable/lo_focus_chip"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp">
+    android:paddingStart="14dp"
+    android:paddingEnd="16dp">
 
     <ImageView
         android:id="@+id/icon"
         android:layout_width="18dp"
         android:layout_height="18dp"
-        android:layout_marginEnd="10dp"
         android:duplicateParentState="true"
         android:importantForAccessibility="no"
         android:tint="@color/lo_icon_on_focus" />
 
     <TextView
         android:id="@+id/name"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
+        android:layout_marginStart="8dp"
         android:duplicateParentState="true"
+        android:fontFamily="@font/launchos_semibold"
+        android:maxWidth="240dp"
         android:ellipsize="end"
-        android:fontFamily="@font/launchos_medium"
         android:singleLine="true"
         android:textColor="@color/lo_text_on_focus"
-        android:textSize="@dimen/lo_text_body" />
+        android:textSize="@dimen/lo_text_small" />
 
     <TextView
         android:id="@+id/count"
@@ -37,6 +39,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:duplicateParentState="true"
+        android:singleLine="true"
         android:textColor="@color/lo_text_2_on_focus"
-        android:textSize="@dimen/lo_text_small" />
+        android:textSize="@dimen/lo_text_label" />
 </LinearLayout>

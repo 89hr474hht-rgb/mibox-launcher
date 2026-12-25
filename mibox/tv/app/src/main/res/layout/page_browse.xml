@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Films or Séries, on black: the picture of the title shown fills the page, fading from one title to the next behind
+<!-- Films or Séries: the picture of the title shown fills the page, fading from one title to the next behind
      the text (the newest titles with Regarder and Plus d'infos, or the focused title); a small badge says when it came,
      the search and the whole list sit at the right; the rows by group come underneath and rise when they have the
      focus (BrowsePage). -->
@@ -40,34 +40,53 @@
 
         <LinearLayout
             android:id="@+id/spotlight"
-            android:layout_width="520dp"
+            android:layout_width="600dp"
             android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
             android:layout_marginStart="@dimen/page_start"
-            android:layout_marginTop="@dimen/hero_top"
+            android:layout_marginBottom="176dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/spot_label"
-                style="@style/Label"
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:drawableStart="@drawable/logo_mark_small"
-                android:drawablePadding="6dp"
+                android:layout_height="26dp"
                 android:gravity="center_vertical"
-                android:textColor="@color/lo_text"
-                android:textSize="@dimen/lo_text_label" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/spot_label"
+                    style="@style/Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/lo_accent"
+                    android:textSize="@dimen/lo_text_small" />
+
+                <TextView
+                    android:id="@+id/hero_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="12dp"
+                    android:background="@drawable/hero_badge_bg"
+                    android:fontFamily="@font/launchos_semibold"
+                    android:gravity="center_vertical"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/lo_text"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/spot_title"
-                style="@style/Title"
+                style="@style/Title.Large"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/launchos_bold"
-                android:singleLine="true"
+                android:maxLines="2"
                 android:textSize="@dimen/hero_title" />
 
             <TextView
@@ -87,7 +106,7 @@
                 android:layout_marginTop="8dp"
                 android:ellipsize="end"
                 android:lineSpacingMultiplier="1.2"
-                android:maxLines="3"
+                android:maxLines="2"
                 android:textColor="@color/lo_text"
                 android:textSize="@dimen/lo_text_small" />
 
@@ -127,7 +146,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|end"
-            android:layout_marginTop="@dimen/hero_top"
+            android:layout_marginTop="@dimen/lo_page_y"
             android:layout_marginEnd="@dimen/lo_page_x"
             android:clipChildren="false"
             android:orientation="horizontal">
@@ -144,25 +163,6 @@
                 android:drawableStart="@drawable/ic_grid" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/hero_badge"
-            android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="336dp"
-            android:layout_marginEnd="@dimen/lo_page_x"
-            android:background="@drawable/hero_badge_bg"
-            android:drawableStart="@drawable/ic_guide"
-            android:drawablePadding="6dp"
-            android:drawableTint="@color/lo_accent"
-            android:fontFamily="@font/launchos_semibold"
-            android:gravity="center_vertical"
-            android:paddingStart="10dp"
-            android:paddingEnd="12dp"
-            android:singleLine="true"
-            android:textColor="@color/lo_text"
-            android:textSize="12sp"
-            android:visibility="gone" />
     </FrameLayout>
 
     <androidx.recyclerview.widget.RecyclerView

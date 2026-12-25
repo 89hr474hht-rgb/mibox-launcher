@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   LaunchOS TV's theme and widget styles, on the shared design system (mibox/design): lo_* colours, radii and type
-  sizes. The font (Inter) is set here, since the shared Lo.Text styles carry sizes and colours only.
+  sizes. The font (Manrope) is set here, since the shared Lo.Text styles carry sizes and colours only.
   Two button looks: Button (secondary, dark pill) and Button.Primary (the accent); Chip for filters and groups;
   OsdButton for the player's round controls. Focus is the same everywhere: white fill, dark text and icon.
 -->
 <resources>
     <style name="Theme.LaunchOSTV" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/lo_black</item>
+        <item name="android:windowBackground">@color/page</item>
         <item name="android:colorAccent">@color/lo_accent</item>
-        <item name="android:colorBackground">@color/lo_black</item>
+        <item name="android:colorBackground">@color/page</item>
         <item name="android:textColorPrimary">@color/lo_text</item>
         <item name="android:textColorSecondary">@color/lo_text_2</item>
         <item name="android:textViewStyle">@style/Text</item>
@@ -18,7 +18,7 @@
     </style>
 
     <style name="Theme.LaunchOSTV.Player">
-        <item name="android:windowBackground">@color/lo_black</item>
+        <item name="android:windowBackground">@color/page</item>
     </style>
 
     <style name="Text" parent="android:Widget.Material.TextView">
@@ -27,11 +27,19 @@
     </style>
 
     <style name="Title">
-        <item name="android:fontFamily">@font/launchos_semibold</item>
+        <item name="android:fontFamily">@font/launchos_bold</item>
+        <item name="android:letterSpacing">-0.015</item>
         <item name="android:textColor">@color/lo_text</item>
     </style>
 
-    <!-- The one text field: the second surface, outlined in white while focused. -->
+    <!-- The large title of a page or of the film shown: heavy and tight. -->
+    <style name="Title.Large">
+        <item name="android:fontFamily">@font/launchos_extrabold</item>
+        <item name="android:letterSpacing">-0.035</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">0.94</item>
+    </style>
+    <!-- The one text field: the second surface, outlined in ivory while focused. -->
     <style name="Field" parent="android:Widget.Material.EditText">
         <item name="android:fontFamily">@font/launchos_regular</item>
         <item name="android:textColor">@color/lo_text</item>
@@ -106,22 +114,34 @@
         <item name="android:tint">@color/lo_icon_on_focus</item>
     </style>
 
-    <!-- A section in the top bar: its name, white when focused, in the accent while it is shown. -->
-    <style name="NavTab">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">36dp</item>
-        <item name="android:layout_marginEnd">@dimen/lo_space_1</item>
+    <!-- An item of the rail: its icon, and its name once the rail is open. -->
+    <style name="RailItem">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
         <item name="android:background">@drawable/nav_tab_bg</item>
         <item name="android:focusable">true</item>
-        <item name="android:gravity">center</item>
-        <item name="android:paddingStart">@dimen/lo_space_4</item>
-        <item name="android:paddingEnd">@dimen/lo_space_4</item>
-        <item name="android:fontFamily">@font/launchos_medium</item>
-        <item name="android:textSize">@dimen/lo_text_small</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">13dp</item>
+    </style>
+    <style name="RailIcon">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:tint">@color/lo_icon_on_focus</item>
+    </style>
+    <style name="RailName" parent="Text">
+        <item name="android:layout_width">140dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">18dp</item>
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:fontFamily">@font/launchos_semibold</item>
+        <item name="android:textSize">@dimen/lo_text_body</item>
         <item name="android:textColor">@color/nav_tab_text</item>
         <item name="android:singleLine">true</item>
     </style>
-
     <!-- A smaller chip over a picture (the spotlight card's corner). -->
     <style name="Chip.Glass">
         <item name="android:layout_height">34dp</item>
@@ -140,15 +160,6 @@
         <item name="android:focusable">true</item>
         <item name="android:padding">10dp</item>
         <item name="android:tint">@color/lo_icon_on_focus</item>
-    </style>
-
-    <!-- An icon in the top bar (Réglages, Rechercher): round, white when focused. -->
-    <style name="NavIcon">
-        <item name="android:layout_width">36dp</item>
-        <item name="android:layout_height">36dp</item>
-        <item name="android:layout_marginEnd">@dimen/lo_space_1</item>
-        <item name="android:background">@drawable/nav_tab_bg</item>
-        <item name="android:focusable">true</item>
     </style>
 
     <!-- A tiny badge (quality, Épinglé): the only text allowed at the label size. -->
@@ -171,7 +182,5 @@
         <item name="android:fontFamily">@font/launchos_semibold</item>
         <item name="android:textColor">@color/lo_text_2</item>
         <item name="android:textSize">@dimen/lo_text_label</item>
-        <item name="android:letterSpacing">0.08</item>
-        <item name="android:textAllCaps">true</item>
     </style>
 </resources>

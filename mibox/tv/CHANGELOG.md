@@ -27,10 +27,12 @@ partout et les identifiants circulent moins.
 - Code parental : après cinq codes faux de suite, une minute d'attente.
 
 ### Modifié
-- Nouvelle apparence : fond noir, couleur chaude, bord clair autour de ce qui est sélectionné. Le titre mis en avant
-  dans Films et Séries ne défile plus tout seul.
-- Textes et alignements revus : petits textes des Réglages agrandis, vignettes au même bord que les titres, heure et logo
-  à la hauteur des onglets, recherche et grilles aux mêmes marges que le reste.
+- Toute nouvelle apparence, sur tous les écrans : un menu vertical à gauche remplace la barre du haut, l'image du titre
+  choisi remplit la page, les titres sont très grands, la sélection est ivoire. Nouvelle police.
+- Page TV refaite : groupes en ligne, chaînes en grandes lignes, petit écran et programme en cours à droite.
+- Lecteurs sans panneau : titre, barre et boutons sont posés sur l'image. Réglages en groupes arrondis. Compte en deux moitiés.
+- Ouverture assortie à celle de LaunchOS.
+- Le titre mis en avant dans Films et Séries ne défile plus tout seul. Petits textes agrandis, mêmes marges partout.
 - Un direct figé ou coupé est relancé par essais de plus en plus espacés, une seule connexion à la fois.
 - Numéros TNT de la liste nationale de l'Arcom, de 1 à 26 : France 4 au 4, LCP au 8, Gulli au 12, BFM TV au 13, CNEWS
   au 14, LCI au 15, franceinfo: au 16, T18, NOVO19, RMC Life au 25, Paris Première au 26. Canal+, C8 et NRJ 12 n'ont
@@ -42,6 +44,9 @@ partout et les identifiants circulent moins.
 - Réglages n'affiche plus l'identifiant du compte.
 
 ### Corrigé
+- Direct : après avoir fermé le petit écran, la sélection reste sur la chaîne au lieu de sauter sur Guide.
+- Fiche série : descendre depuis « Regarder » ou remonter des épisodes ne change plus de saison.
+- Guide : une catégorie vide n'affiche plus le programme de la précédente ; l'initiale de la chaîne choisie reste lisible.
 - Direct : le petit écran de la chaîne ne touche plus le programme suivant et ne descend plus sous le bord de la page.
 - Contrôle parental : tant que le code est demandé, les contenus adultes n'apparaissent plus dans Reprendre, Favoris,
   Récentes, le guide, les grilles, la recherche, la liste des groupes ni celle des chaînes masquées, et ne se lancent
