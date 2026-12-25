@@ -64,7 +64,28 @@ public class VisionTest {
     @Test
     public void everyFamilyIsSearchable() {
         for (int f = 0; f < VisionSettingsActivity.FAMILIES.length; f++) assertNotNull(VisionSearchActivity.options(f));
-        assertEquals(13, VisionSettingsActivity.FAMILIES.length);
+        assertEquals(10, VisionSettingsActivity.FAMILIES.length);
+    }
+
+    /** Android 11's bar stands from 20 to 60 dp off the right edge and is 267 dp high: none of it may show. */
+    @Test
+    public void theBarCoversAndroidsWhateverItsStyleAndSize() {
+        for (String style : new String[]{"epure", "colonne", "filet", "chiffre"}) {
+            for (float size : new float[]{0.85f, 1f, 1.22f}) {
+                float middle = BarView.Look.coverEdge(style, size) * size, half = BarView.Look.coverWidth(style, size) * size / 2;
+                assertTrue(style + size, middle - half < 20 && middle + half > 60);
+                assertTrue(style + size, middle - half > 5);   // and it stays on the screen
+                float high = BarView.Look.coverHeight(size) * size;
+                assertTrue(style + size, high > 270 && high < 440);
+            }
+        }
+    }
+
+    @Test
+    public void androidsInterfaceIsWatchedOnlyToCoverItsBar() {
+        assertEquals(0, RemoteKeysService.watchedApps(new String[0], false).length);
+        assertEquals("com.android.systemui", RemoteKeysService.watchedApps(new String[]{"a"}, true)[1]);
+        assertEquals(1, RemoteKeysService.watchedApps(new String[]{"a"}, false).length);
     }
 
     @Test
@@ -230,5 +251,83 @@ public class VisionTest {
         assertEquals(10, VisionSettingsActivity.next(new int[]{5, 10, 15}, 5));
         assertEquals(5, VisionSettingsActivity.next(new int[]{5, 10, 15}, 15));
         assertEquals(5, VisionSettingsActivity.next(new int[]{5, 10, 15}, -1));
+    }
+
+    @Test
+    public void onlyWhatTheFamilyInstalledCanBeUninstalled() {
+        assertTrue(HomeApps.removable("org.example.game", false));
+        assertFalse(HomeApps.removable("org.example.game", true));
+        assertFalse(HomeApps.removable("com.sfr.androidtv.launcher", false));
+        assertFalse(HomeApps.removable("com.gathin.launchos.tv", false));
+    }
+
+    @Test
+    public void aHeavyWallpaperIsDrawnSmaller() {
+        int pixels = 640 * 360;
+        assertEquals(1f, SceneView.share(20, pixels, 20), 0);       // 4.6 ms of the 12.5 allowed
+        assertEquals(0.52f, SceneView.share(200, pixels, 20), 0.01); // 46 ms: a quarter of the pixels
+        assertEquals(0.45f, SceneView.share(5000, pixels, 20), 0);
+    }
+
+    @Test
+    public void theMonitorReadsTheProcessorFromItsSleep() {
+        assertEquals(25f, Vitals.busy(750_000, 1_000_000), 0.01);
+        assertEquals(0f, Vitals.busy(1_002_000, 1_000_000), 0);     // the two clocks are not read at the same instant
+        assertTrue(Float.isNaN(Vitals.busy(10, 0)));
+        assertEquals(100_000f, Vitals.ceiling(3_000, 100_000), 0);
+        assertEquals(500_000f, Vitals.ceiling(240_000, 100_000), 1);
+        assertEquals(1_000_000f, Vitals.ceiling(700_000, 100_000), 1);
+        assertEquals("1,5 Mo/s", Vitals.rate(1_500_000));
+        assertEquals("…", Vitals.rate(Float.NaN));
+        Vitals.Track t = new Vitals.Track();
+        t.add(4);
+        t.add(9);
+        assertEquals(9f, t.last(), 0);
+        assertEquals(9f, t.max(), 0);
+        assertTrue(Float.isNaN(t.v[0]));
+    }
+
+    @Test
+    public void everyIconGestureStartsAndEndsAtRest() {
+        float[] pose = new float[4];
+        for (com.gathin.launchos.design.IconMotion m : com.gathin.launchos.design.IconMotion.values()) {
+            for (float t : new float[]{0f, 1f}) {
+                m.pose(t, pose);
+                assertEquals(m + " across", 0f, pose[0], 0.001f);
+                assertEquals(m + " down", 0f, pose[1], 0.001f);
+                assertEquals(m + " scale", 1f, pose[2], 0.001f);
+                assertEquals(m + " angle", 0f, pose[3] % 360, 0.01f);
+            }
+            for (float t = 0; t <= 1; t += 0.05f) {
+                m.pose(t, pose);
+                assertTrue(m + " stays near its place", Math.abs(pose[0]) < 0.3f && Math.abs(pose[1]) < 0.3f && pose[2] > 0.7f && pose[2] < 1.3f);
+            }
+        }
+    }
+
+    @Test
+    public void anIconGetsTheGestureOfWhatItShows() {
+        assertEquals(com.gathin.launchos.design.IconMotion.TURN, com.gathin.launchos.design.IconMotion.of("mibox_sym_settings"));
+        assertEquals(com.gathin.launchos.design.IconMotion.SWING, com.gathin.launchos.design.IconMotion.of("mibox_ic_bedtime"));
+        assertEquals(com.gathin.launchos.design.IconMotion.PULSE, com.gathin.launchos.design.IconMotion.of("mibox_sym_wifi"));
+        assertEquals(com.gathin.launchos.design.IconMotion.POP, com.gathin.launchos.design.IconMotion.of("anything"));
+        assertEquals(com.gathin.launchos.design.IconMotion.SPIN, com.gathin.launchos.design.IconMotion.of("ic_restart"));
+        assertEquals(com.gathin.launchos.design.IconMotion.NUDGE, com.gathin.launchos.design.IconMotion.of("mibox_ic_tune"));
+        assertEquals(com.gathin.launchos.design.IconMotion.DROP, com.gathin.launchos.design.IconMotion.of("mibox_tile_box"));
+    }
+
+    @Test
+    public void theRowsSpringArrivesWithoutPassingItsGoal() {
+        float at = 0, speed = 0;
+        for (int i = 0; i < 40; i++) {
+            float[] p = Strip.spring(at, speed, 1, 15, 1 / 60f);
+            assertTrue("forward and never past", p[0] >= at && p[0] <= 1);
+            at = p[0];
+            speed = p[1];
+        }
+        assertEquals(1, at, 0.002f);
+        // The same place, however many pictures it took.
+        float[] once = Strip.spring(0, 0, 1, 15, 0.1f), half = Strip.spring(0, 0, 1, 15, 0.05f), twice = Strip.spring(half[0], half[1], 1, 15, 0.05f);
+        assertEquals(once[0], twice[0], 0.0001f);
     }
 }

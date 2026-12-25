@@ -29,7 +29,7 @@ final class Row extends LinearLayout {
         setClickable(true);
         setBackground(ground(c, 14));
 
-        icon = new ImageView(c);
+        icon = Vision.icon(c);
         LayoutParams ip = new LayoutParams(Vision.px(c, 20), Vision.px(c, 20));
         ip.setMarginEnd(Vision.px(c, 14));
         addView(icon, ip);

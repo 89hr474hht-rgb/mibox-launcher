@@ -18,6 +18,11 @@ final class Logs {
         Log.w(TAG, where + ": " + (t == null ? "failed" : t.getClass().getSimpleName()));
     }
 
+    /** A measure of our own, in plain figures. */
+    static void measure(String line) {
+        Log.i(TAG, line);
+    }
+
     /** Something expected was not there (a view, a resource, a setting); nothing was thrown. */
     static void missing(String where, String what) {
         Log.w(TAG, where + ": missing " + what);

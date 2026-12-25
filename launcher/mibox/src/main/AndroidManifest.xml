@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- PackageInstaller sessions for the launcher's own updates; Android still asks the user every time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- "Désinstaller" in an app's menu; Android asks the user every time. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Keeps the 24 h update check scheduled across reboots (JobInfo.setPersisted). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The sleep timer's alarms on time (granted at install up to Android 12; the box runs Android 11, which needs
@@ -116,6 +118,11 @@
             android:theme="@style/MiboxUpdatesTheme" />
         <activity
             android:name=".ScenesActivity"
+            android:exported="false"
+            android:theme="@style/MiboxUpdatesTheme" />
+        <!-- The live figures and everything the box says about itself, from the settings. -->
+        <activity
+            android:name=".MonitorActivity"
             android:exported="false"
             android:theme="@style/MiboxUpdatesTheme" />
         <activity

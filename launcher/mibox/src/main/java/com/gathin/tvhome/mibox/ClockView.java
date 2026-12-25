@@ -13,12 +13,14 @@ import com.gathin.launchos.design.Motion;
 
 /**
  * The time in the chosen face ({@link Vision#FACE}), measured to its ink: the figures start exactly where the view does,
- * each takes its own width, and the colon sits at their middle. A figure that changes rolls: the old one
- * leaves upwards while the new one rises into its place. Nothing is drawn between two minutes.
+ * and the colon sits at their middle. A figure that changes rolls inside a window of its own height: the old one leaves
+ * by the top as the new one follows it from below, never one over the other. Nothing is drawn between two minutes.
  */
 @SuppressLint("ViewConstructor")
 final class ClockView extends View {
-    private static final long ROLL_MS = 620, STAGGER_MS = 80;
+    private static final long ROLL_MS = 760, STAGGER_MS = 70;
+
+    private static final android.view.animation.Interpolator ROLL = new android.view.animation.PathInterpolator(0.6f, 0f, 0.1f, 1f);
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect ink = new Rect();
@@ -36,7 +38,7 @@ final class ClockView extends View {
         p.setTextSize(dp * scale(face) * Vision.dp(c));
         p.setColor(color);
         // How close the figures stand: large ones want less air than the font gives them.
-        tight = "large".equals(face) ? 0.965f : "elegante".equals(face) ? 0.99f : "compacte".equals(face) ? 0.98f : 0.95f;
+        tight = "large".equals(face) ? 0.965f : "compacte".equals(face) ? 0.98f : 0.95f;
         p.getTextBounds("0", 0, 1, ink);
         cap = ink.height();
         float middle = ink.exactCenterY();
@@ -48,7 +50,7 @@ final class ClockView extends View {
 
     /** Each face's size for the same height of figure. */
     private static float scale(String face) {
-        return "large".equals(face) ? 0.98f : "compacte".equals(face) ? 1.16f : "elegante".equals(face) ? 1.02f : 1f;
+        return "large".equals(face) ? 0.98f : "compacte".equals(face) ? 1.16f : 1f;
     }
 
     void shadow() {
@@ -107,14 +109,18 @@ final class ClockView extends View {
             } else {
                 float f = Math.max(0, Math.min(1, (t - (order[i] - 1) * STAGGER_MS) / (float) ROLL_MS));
                 if (f < 1) more = true;
-                float out = Motion.MOVE.getInterpolation(Math.min(1, f * 1.5f)), in = Motion.ENTER.getInterpolation(f), travel = cap * 0.62f;
-                if (out < 1) {
-                    p.setAlpha(Math.round(alpha * (1 - out)));
-                    c.drawText(before, i, i + 1, x, y - out * travel, p);
+                // One movement for both, a figure and a little air apart: they pass through the window like a counter's drum.
+                float gone = ROLL.getInterpolation(f), step = cap * 1.18f, edge = cap * 0.05f;
+                int s = c.save();
+                c.clipRect(x - cap, y - cap - edge, x + cap * 2, y + edge);
+                if (gone < 1) {
+                    p.setAlpha(Math.round(alpha * (1 - gone)));
+                    c.drawText(before, i, i + 1, x, y - gone * step, p);
                 }
-                p.setAlpha(Math.round(alpha * Math.min(1, f * 2)));
-                c.drawText(now, i, i + 1, x, y + (1 - in) * travel, p);
+                p.setAlpha(Math.round(alpha * Math.min(1, 0.15f + gone * 1.1f)));
+                c.drawText(now, i, i + 1, x, y + (1 - gone) * step, p);
                 p.setAlpha(alpha);
+                c.restoreToCount(s);
             }
             x = place + width(k);
             if (rolling != 0) was += width(before.charAt(i));

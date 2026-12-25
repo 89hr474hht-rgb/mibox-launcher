@@ -13,4 +13,8 @@ Both builds add `res/` and `java/` from here to their own sources, so a value ch
 - `java/.../Motion.java`: two curves and three durations; `Focus.java`; `Monogram.java`: the reference shape of the "lo"
   mark, which MonogramTest compares LaunchOS's icon, logo and banner to (LaunchOS TV has its own: `tv_mark.xml`). `res/drawable/lo_mark.xml` is the same mark as a vector.
 
+- `java/.../IconMotion.java`, `LiveIcon.java`: the icon gestures. A `LiveIcon` makes one short gesture that suits its
+  picture (a gear turns a little, a heart beats, a bell swings) when the remote reaches it or the button it stands in, then rests.
+  The gesture is found from the drawable's name; nothing runs when Android's animations are off.
+
 Fonts are not referenced here: each app sets Manrope its own way.

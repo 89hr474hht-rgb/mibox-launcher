@@ -41,15 +41,11 @@ final class Health {
                 + " en 5 min");
         out.put("Android", Build.VERSION.RELEASE + ", correctif de " + month(Build.VERSION.SECURITY_PATCH));
         out.put("LaunchOS", BuildConfig.MIBOX_VERSION);
-        int n = 0;
-        for (Map.Entry<Long, String> a : heaviest(c)) {
-            if (n++ == 3) break;
-            out.put("Grosse appli " + n, a.getValue() + ", " + size(a.getKey()));
-        }
         return out;
     }
 
-    private static List<Map.Entry<Long, String>> heaviest(Context c) {
+    /** The apps with a TV screen, the largest first. Reads files: not on the main thread. */
+    static List<Map.Entry<Long, String>> heaviest(Context c) {
         PackageManager pm = c.getPackageManager();
         List<Map.Entry<Long, String>> l = new ArrayList<>();
         List<String> seen = new ArrayList<>();
@@ -66,7 +62,7 @@ final class Health {
         return l;
     }
 
-    private static String heat(Context c) {
+    static String heat(Context c) {
         PowerManager pm = c.getSystemService(PowerManager.class);
         if (Build.VERSION.SDK_INT < 29 || pm == null) return "Non lisible";
         int t = pm.getCurrentThermalStatus();

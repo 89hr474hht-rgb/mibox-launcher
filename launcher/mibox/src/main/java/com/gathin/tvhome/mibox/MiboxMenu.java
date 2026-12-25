@@ -197,8 +197,7 @@ final class MiboxMenu {
         if (body != null) st.setTypeface(body);
         if (edged) {
             row.setBackground(Row.ground(home, 14));
-            title.setDuplicateParentStateEnabled(true);
-            ((View) title.getParent()).setDuplicateParentStateEnabled(true);
+            title.setDuplicateParentStateEnabled(true);   // the line itself keeps its own state: it is what has the focus
             title.setTextColor(Row.ink(Vision.IVORY));
         }
         row.findViewById(R.id.mibox_bt_dot).setVisibility(good ? View.VISIBLE : View.GONE);

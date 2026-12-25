@@ -17,8 +17,9 @@
         android:layout_height="28dp"
         android:background="@drawable/mibox_bt_circle_off">
 
-        <ImageView
+        <com.gathin.launchos.design.LiveIcon
             android:id="@+id/mibox_bt_icon"
+            android:duplicateParentState="true"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_gravity="center"

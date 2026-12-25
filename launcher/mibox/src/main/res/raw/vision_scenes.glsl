@@ -5,12 +5,14 @@ uniform vec2 r;
 uniform float t;
 uniform float light;
 uniform float fx;
+uniform mediump sampler2D tx;
 uniform vec3 a;
 uniform vec3 b;
 uniform vec3 c;
 uniform vec3 d;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+// Smooth noise read from a picture of 256 random points a side, made once by SceneView.
+float n2(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(tx,(i+f*f*(3.-2.*f)+.5)/256.).r;}
 float fb(vec2 p){float v=0.,w=.5;for(int i=0;i<4;i++){v+=w*n2(p);p=p*2.03+vec2(17.3,9.1);w*=.5;}return v;}
 float st(vec2 p,float s,float k){vec2 q=p*s,i=floor(q),f=fract(q)-.5;float h=h1(i);vec2 o=(vec2(h1(i+3.1),h1(i+7.7))-.5)*.7;float m=smoothstep(.09,.0,length(f-o))*step(k,h);return m*(.55+.45*sin(t*(.6+h*1.7)+h*40.));}
 float ridge(float x,float s,float o){return n2(vec2(x*s+o,o))*.65+n2(vec2(x*s*2.7+o,o+4.))*.25+n2(vec2(x*s*7.+o,o+9.))*.1;}
@@ -156,11 +158,11 @@ return o*(.34+.86*smoothstep(.2,.68,f));}
 #LIGNES
 vec3 scene(vec2 u,vec2 p){
 vec3 o=vec3(0.);
-for(int i=0;i<18;i++){float j=float(i)/17.;
+for(int i=0;i<16;i++){float j=float(i)/15.;
 float x=p.x*(1.1+j*.3);
-float y=.12+j*.56+(n2(vec2(x*1.5+t*.045,j*2.4+t*.03))-.5)*(.36-.16*j)+(n2(vec2(x*4.1-t*.05,j*6.))-.5)*.05;
-float e=smoothstep(.0042,.0008,abs(u.y-y));
-o+=mix(c,b,j)*e*(.62-.3*j)*(.35+.65*n2(vec2(x*1.2-t*.06,j*3.)));}
+float y=.12+j*.56+(n2(vec2(x*1.5+t*.045,j*2.4+t*.03))-.5)*(.36-.16*j)+.011*sin(x*5.3-t*.09+j*19.);
+float e=abs(u.y-y);
+if(e<.0042)o+=mix(c,b,j)*smoothstep(.0042,.0008,e)*(.62-.3*j)*(.35+.65*n2(vec2(x*1.2-t*.06,j*3.)));}
 return o+a*.05;}
 #BULLES
 vec3 scene(vec2 u,vec2 p){

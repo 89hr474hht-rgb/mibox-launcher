@@ -44,16 +44,22 @@ final class UiFonts {
             case "compacte":
                 id = R.font.mibox_clock_tall;
                 break;
-            case "elegante":
-                id = R.font.mibox_clock_serif;
-                break;
             default:
                 return semibold(context);
         }
+        return font(context, id);
+    }
+
+    /** The serif of the word "Vision" in the opening. */
+    static Typeface opening(Context context) {
+        return font(context, R.font.mibox_clock_signature);
+    }
+
+    private static Typeface font(Context context, int id) {
         try {
             return context.getResources().getFont(id);
         } catch (RuntimeException e) {
-            Logs.failed("UiFonts.clock", e);
+            Logs.failed("UiFonts.font", e);
             return semibold(context);
         }
     }

@@ -115,6 +115,11 @@ final class DreamSettings {
         return (int) (ms / 3_600_000L);
     }
 
+    /** The same in minutes, for a value set elsewhere; 0 when unknown. */
+    static int offMinutes(Context c) {
+        return (int) Math.max(0, Settings.Secure.getLong(c.getContentResolver(), SLEEP_TIMEOUT, 0) / 60_000L);
+    }
+
     static boolean setOffHours(Context c, int hours) {
         if (!canWrite(c)) return false;
         try {

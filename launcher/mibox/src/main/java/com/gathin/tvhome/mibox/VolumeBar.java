@@ -27,6 +27,8 @@ final class VolumeBar {
     /** The cap gives way after this many presses against it, each within this time of the last. */
     private static final int INSIST = 3;
     private static final long INSIST_MS = 3000;
+    /** Android's bar slides away about 3 s after the last press: ours is back at the edge by then, and outlasts it. */
+    private static final int COVER_MS = 3700, ANDROID_MS = 2650;
     /** The sleep timer's fade moves the volume itself: no bar, no cap meanwhile. */
     static boolean quiet;
 
@@ -35,12 +37,12 @@ final class VolumeBar {
     private final WindowManager wm;
     private final Handler main = new Handler(Looper.getMainLooper());
     private BarView view;
-    private boolean leaving;
+    private boolean leaving, seen;
     private int lastLevel = -1;
     private boolean lastMute;
     private String lastOut;
     /** When Android last said the volume moved, and on which speaker: the one whose keys the box itself answers. */
-    private long heardAt;
+    private long heardAt, shownAt;
     private String heardOn = "";
     private int against;
     private long againstAt, freeUntil;
@@ -53,7 +55,11 @@ final class VolumeBar {
             if (i.getIntExtra(STREAM, -1) == AudioManager.STREAM_MUSIC) changed();
         }
     };
-    private final Runnable hide = this::hide;
+    private final Runnable hide = this::hide, rest = () -> {
+        if (view != null && !seen) view.rest();
+    }, edge = () -> {
+        if (view != null) view.dockAgain();
+    };
 
     VolumeBar(Context service) {
         c = service;
@@ -68,6 +74,21 @@ final class VolumeBar {
         lastLevel = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         lastMute = am.isStreamMute(AudioManager.STREAM_MUSIC);
         lastOut = AudioOut.read(c).name;
+        // Made ahead and drawn once out of sight, or Android's bar would be seen for half a second at the first press.
+        if (Vision.on(c, Vision.BAR) && Vision.on(c, Vision.BAR_COVER) && window(new BarView.Look(c, Vision.get(c, Vision.BAR_STYLE)), false)) {
+            view.level((float) lastLevel / Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), lastMute, "", false, true);
+            view.rest();
+        }
+    }
+
+    /** Android's own bar just came up: with nothing left to turn it says no more than that, and ours goes over it. */
+    void androidBar() {
+        long at = SystemClock.uptimeMillis();
+        main.postDelayed(() -> {
+            if (quiet || heardAt >= at - 500 || !Vision.on(c, Vision.BAR) || !Vision.on(c, Vision.BAR_COVER)) return;
+            int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            show((float) am.getStreamVolume(AudioManager.STREAM_MUSIC) / max, am.isStreamMute(AudioManager.STREAM_MUSIC), AudioOut.read(c), false);
+        }, 0);
     }
 
     void stop() {
@@ -155,35 +176,60 @@ final class VolumeBar {
 
     private void show(float level, boolean mute, AudioOut out, boolean capped) {
         main.removeCallbacks(hide);
-        boolean first = view == null;
+        boolean first = view == null || !seen;
         BarView.Look look = new BarView.Look(c, Vision.get(c, Vision.BAR_STYLE));
         if (first) {
-            view = new BarView(c);
-            view.look(look);
+            if (!window(look, true)) return;
             view.animated(Vision.moves(c));
-            try {
-                wm.addView(view, place(look));
-            } catch (RuntimeException e) {
-                Logs.failed("VolumeBar.show", e);   // the service is going away: Android's own bar is still there
-                view = null;
-                return;
-            }
         }
         view.level(level, mute, out.bluetooth ? out.name : "", capped, first);
         if (first || leaving) view.enter();
+        long now = SystemClock.uptimeMillis();
+        if (look.cover && (first || now - shownAt > ANDROID_MS)) view.dock();
+        shownAt = now;
         leaving = false;
-        main.postDelayed(hide, Vision.number(c, Vision.BAR_TIME));
+        int time = Vision.number(c, Vision.BAR_TIME);
+        main.removeCallbacks(edge);
+        if (look.cover) main.postDelayed(edge, ANDROID_MS);
+        main.postDelayed(hide, look.cover ? COVER_MS : time);
+    }
+
+    /**
+     * The bar's window, made or moved to where it is set now. Out of sight it is fully transparent, which Android leaves
+     * out of the picture altogether, and it draws nothing.
+     */
+    private boolean window(BarView.Look look, boolean show) {
+        try {
+            WindowManager.LayoutParams p = place(look);
+            p.alpha = show ? 1 : 0;
+            if (view == null) {
+                BarView v = new BarView(c);
+                v.look(look);
+                wm.addView(v, p);
+                view = v;
+            } else {
+                if (show) view.look(look);
+                wm.updateViewLayout(view, p);
+            }
+            seen = show;
+            return true;
+        } catch (RuntimeException e) {
+            Logs.failed("VolumeBar.window", e);   // the service is going away: Android's own bar is still there
+            view = null;
+            return false;
+        }
     }
 
     private WindowManager.LayoutParams place(BarView.Look l) {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
+        p.setTitle("LaunchOS volume");
         p.gravity = gravity(l.place);
+        if (l.cover) return p;   // the bar knows its own distance from the edge
         // The bar's own room for its shadow takes it to the safe area's edge.
         p.x = Vision.px(c, (p.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL ? 0 : 32);
         p.y = Vision.px(c, (p.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.CENTER_VERTICAL ? 0 : 14);
-        p.setTitle("LaunchOS volume");
         return p;
     }
 
@@ -208,12 +254,15 @@ final class VolumeBar {
         if (view == null || leaving) return;
         leaving = true;
         view.leave(() -> {
-            if (leaving) remove();
+            if (!leaving) return;
+            if (!Vision.on(c, Vision.BAR_COVER)) remove();
+            else if (window(new BarView.Look(c, Vision.get(c, Vision.BAR_STYLE)), false)) main.postDelayed(rest, 300);
+            leaving = false;
         });
     }
 
     private void remove() {
-        leaving = false;
+        leaving = seen = false;
         if (view == null) return;
         try {
             wm.removeViewImmediate(view);

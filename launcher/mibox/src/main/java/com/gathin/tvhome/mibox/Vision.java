@@ -31,10 +31,10 @@ final class Vision {
     static final Option CLOCK = Option.choice("clock_look", "Horloge", "En haut à gauche de l’accueil.", "grande",
             "grande", "Grande", "petite", "Discrète", "aucune", "Masquée");
     static final Option FACE = Option.choice("clock_face", "Police de l’heure", "Pour l’accueil et l’écran de veille.", "moderne",
-            "moderne", "Moderne", "fine", "Fine", "large", "Large", "compacte", "Compacte", "elegante", "Élégante");
+            "moderne", "Simple", "fine", "Fine", "large", "Large", "compacte", "Compacte");
     static final Option RESUME = Option.toggle("resume_card", "Carte Reprendre", "Le film ou l’épisode en cours dans LaunchOS TV.", true);
-    static final Option CAP_NET = Option.toggle("capsule_network", "Réseau dans la barre haute", "Le nom du Wi-Fi n’est jamais affiché.", true);
-    static final Option CAP_AUDIO = Option.toggle("capsule_audio", "Sortie audio dans la barre haute", "Montre où part le son.", true);
+    static final Option CAP_NET = Option.toggle("capsule_network", "Réseau en haut", "Dans la barre haute. Le nom du Wi-Fi n’est jamais affiché.", true);
+    static final Option CAP_AUDIO = Option.toggle("capsule_audio", "Sortie du son en haut", "Montre où part le son, dans la barre haute.", true);
     static final Option TAB = Option.choice("first_tab", "Onglet d’ouverture", "Celui qui s’affiche en revenant à l’accueil.", "favoris",
             "favoris", "Favoris", "recentes", "Récentes", "video", "Vidéo", "musique", "Musique", "toutes", "Toutes");
 
@@ -58,9 +58,10 @@ final class Vision {
 
     // Sound
     static final Option BAR = Option.toggle("bar", "Barre de volume LaunchOS", "Pour le son de la box et de l’enceinte. Le son de la TV garde la barre de la TV.", true);
+    static final Option BAR_COVER = Option.toggle("bar_cover", "Remplacer la barre d’Android", "La barre LaunchOS se pose à droite, exactement par-dessus celle d’Android.", true);
     static final Option BAR_STYLE = Option.choice("bar_style", "Style", "Le mode cinéma prend toujours Filet.", "epure",
             "epure", "Épure", "colonne", "Colonne", "filet", "Filet", "chiffre", "Chiffre");
-    static final Option BAR_PLACE = Option.choice("bar_place", "Position", "Colonne et Filet se dressent sur les côtés.", "hautdroite",
+    static final Option BAR_PLACE = Option.choice("bar_place", "Position", "Sert quand la barre d’Android n’est pas remplacée.", "hautdroite",
             "haut", "En haut au centre", "droite", "À droite", "gauche", "À gauche", "hautdroite", "En haut à droite", "hautgauche", "En haut à gauche", "bas", "En bas");
     static final Option BAR_SIZE = Option.choice("bar_size", "Taille", null, "moyenne",
             "petite", "Petite", "moyenne", "Moyenne", "grande", "Grande");
@@ -68,7 +69,7 @@ final class Vision {
             "70", "70 %", "82", "82 %", "92", "92 %", "100", "100 %");
     static final Option BAR_MOVE = Option.choice("bar_move", "Entrée et sortie", null, "glisser",
             "glisser", "Glisser et se fondre", "fondu", "Fondu", "zoom", "Grandir");
-    static final Option BAR_TIME = Option.choice("bar_time", "Durée d’affichage", null, "2500",
+    static final Option BAR_TIME = Option.choice("bar_time", "Durée d’affichage", "Sert quand la barre d’Android n’est pas remplacée.", "2500",
             "1500", "1,5 s", "2500", "2,5 s", "4000", "4 s");
     static final Option BAR_NAME = Option.toggle("bar_name", "Nom de l’enceinte", "Dans la barre, quand le son part en Bluetooth.", true);
     static final Option BAR_TICK = Option.toggle("bar_tick", "Son à chaque cran", "Un tic discret.", false);
@@ -79,8 +80,8 @@ final class Vision {
     static final Option NIGHT_TO = Option.choice("night_to", "Fin de la nuit", null, "7", "6", "6 h", "7", "7 h", "8", "8 h", "9", "9 h");
 
     // Sleep screen, start-up
-    static final Option AMBIENT = Option.choice("ambient", "Ambiance", "Tout est surtout noir et se déplace, pour ménager l’écran.", "horloge",
-            "noir", "Noir pur", "horloge", "Horloge", "lecture", "En lecture", "lignes", "Lignes", "bulles", "Verre liquide",
+    static final Option AMBIENT = Option.choice("ambient", "Ambiance", "Presque tout reste noir, et rien ne garde sa place : parfait pour un écran OLED.", "vision",
+            "vision", "Mon fond d’écran", "horloge", "Horloge seule", "noir", "Noir pur", "lecture", "En lecture", "lignes", "Lignes", "bulles", "Verre liquide",
             "particules", "Particules", "cinema", "Cinéma");
     static final Option FADE = Option.toggle("timer_fade", "Fondu avant la veille", "La minuterie baisse le son pendant les 30 dernières secondes.", true);
     static final Option START_ANIM = Option.toggle("start_anim", "Animation d’ouverture", "Après un vrai redémarrage. Une touche la passe.", true);
@@ -91,10 +92,10 @@ final class Vision {
     static final Option PROFILE = Option.choice("profile", "Profil", "Équilibré est le réglage d’origine.", "equilibre",
             "performance", "Performance", "equilibre", "Équilibré", "cinematique", "Cinématique");
 
-    static final Option[] LOOK = {HOME, ACCENT, TEXT, CLOCK, FACE, RESUME, CAP_NET, CAP_AUDIO, TAB};
+    static final Option[] LOOK = {CLOCK, FACE, TAB, RESUME, TEXT, ACCENT, CAP_NET, CAP_AUDIO, HOME};
     static final Option[] MOTIONS = {MOTION, FOCUS};
     static final Option[] SCENES = {SCENE, PALETTE, EFFECT, SPEED, LIGHT, TURN};
-    static final Option[] SOUND = {BAR, BAR_STYLE, BAR_PLACE, BAR_SIZE, BAR_ALPHA, BAR_MOVE, BAR_TIME, BAR_NAME, BAR_TICK};
+    static final Option[] SOUND = {BAR, BAR_COVER, BAR_STYLE, BAR_PLACE, BAR_SIZE, BAR_ALPHA, BAR_MOVE, BAR_TIME, BAR_NAME, BAR_TICK};
     static final Option[] NIGHTS = {NIGHT, NIGHT_LEVEL, NIGHT_FROM, NIGHT_TO};
     static final Option[] SLEEP = {AMBIENT, FADE};
     static final Option[] START = {START_ANIM, START_SOUND, START_VOLUME};
@@ -224,7 +225,7 @@ final class Vision {
         if ("performance".equals(profile) || !moves(c) || "reduites".equals(get(c, MOTION))) pace = 0f;
         float l = "discret".equals(light) ? 0.62f : "clair".equals(light) ? 1.2f : 0.9f;
         return new SceneView.Look(scene, Scenes.colors(s, palette, appColor, hour()), Scenes.effect(effect), pace, l,
-                "cinematique".equals(profile) ? 30 : 20);
+                30);
     }
 
     static SceneView sceneView(Context c) {
@@ -275,6 +276,14 @@ final class Vision {
         if (s == null || s.length() == 0) return s;
         return s.toString().replace('\'', '\u2019').replace(" :", "\u00A0:").replace(" ?", "\u202F?").replace(" !", "\u202F!")
                 .replace(" ;", "\u202F;").replace(" %", "\u202F%").replace("\u00AB ", "\u00AB\u00A0").replace(" \u00BB", "\u00A0\u00BB");
+    }
+
+    /** An icon that makes a small gesture when the remote reaches it (the shared library's), unless motions are off. */
+    static com.gathin.launchos.design.LiveIcon icon(Context c) {
+        com.gathin.launchos.design.LiveIcon i = new com.gathin.launchos.design.LiveIcon(c);
+        i.still(!moves(c) || "reduites".equals(get(c, MOTION)));
+        i.setDuplicateParentStateEnabled(true);
+        return i;
     }
 
     /** The focus every Vision card and button shares: a little larger, on a curve any key can interrupt. */

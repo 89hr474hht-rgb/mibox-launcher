@@ -98,6 +98,9 @@ public final class MiboxInit extends ContentProvider {
             String name = activity.getClass().getName();
             if (HOME.equals(name)) {
                 resumedHome = new WeakReference<>(activity);
+                // Started again in the middle of its own update, the home screen can be taken for a see-through one by
+                // Android 11: the app left with the Home key then stays on screen, over a home that has the keys.
+                if (Build.VERSION.SDK_INT >= 30) activity.setTranslucent(false);
                 home(activity);
                 // The Mi Box S Netflix key's stand-in follows Netflix being disabled or back (NetflixKeyActivity).
                 NetflixKeyActivity.sync(activity);

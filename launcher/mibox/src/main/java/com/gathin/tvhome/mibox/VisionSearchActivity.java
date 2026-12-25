@@ -139,9 +139,10 @@ public final class VisionSearchActivity extends Activity {
     /** The settings each family shows, for the search. */
     static List<Option> options(int family) {
         List<Option> out = new ArrayList<>();
-        Option[][] of = {Vision.LOOK, Vision.MOTIONS, Vision.SCENES, Vision.SOUND, {}, {}, {}, Vision.SLEEP, Vision.START, Vision.PERF, {}, {}, {}};
+        Option[][] of = {Vision.LOOK, Vision.SCENES, Vision.SOUND, Vision.SLEEP, Vision.START, {}, {}, Vision.PERF, {}, {}};
         out.addAll(java.util.Arrays.asList(of[family]));
-        if (family == 3) out.addAll(java.util.Arrays.asList(Vision.NIGHTS));
+        if (family == VisionSettingsActivity.HOME) out.addAll(java.util.Arrays.asList(Vision.MOTIONS));
+        if (family == VisionSettingsActivity.SOUND) out.addAll(java.util.Arrays.asList(Vision.NIGHTS));
         return out;
     }
 

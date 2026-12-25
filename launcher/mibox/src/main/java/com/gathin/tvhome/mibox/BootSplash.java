@@ -21,9 +21,10 @@ import com.gathin.launchos.design.Motion;
 
 /**
  * LaunchOS's start-up screen: once per boot, the first time the home screen comes up after the box starts (never when
- * coming back to Home). On true black, a star becomes a horizon whose light spreads over the name (OpeningView), with
+ * coming back to Home). On true black, seven strings of light open on the name (OpeningView), with
  * the opening's sound when it is on. The home screen gets ready behind the black first and then keeps still, so the
- * opening has the box to itself for {@link #MIN_MS}; the black then fades while the home's parts arrive. It is
+ * opening has the box to itself for {@link #MIN_MS}; the black then fades onto the wallpaper, and once this window is
+ * gone the home's parts arrive: never two screens drawn at a time, the box being at its busiest. It is
  * its own full-screen window, so the remote's keys do nothing until it is gone, and any key ends it. With Android's
  * animations off, the finished mark and the name are shown for the same time.
  */
@@ -32,8 +33,8 @@ final class BootSplash extends Dialog {
     private static final String PREFS = "mibox_splash", KEY_BOOT = "boot";
     /** A first run of this version long after the box started (an update, say) is not a boot. */
     private static final long LATE_START_MS = 10 * 60_000L;
-    /** The name goes, then the black; the home's parts start to come in between (VisionHome.enter). */
-    private static final long LEAVE_MS = 800;
+    /** The name goes, then the black; the home's parts start to come right after (VisionHome.enter). */
+    static final long LEAVE_MS = 640;
     /** How long the opening waits, on black, for the home screen to have its apps and pictures. */
     private static final long HOME_MS = 1500;
     /** Ease out, the way things come to rest. */
@@ -45,6 +46,7 @@ final class BootSplash extends Dialog {
     private final Activity home;
     private final boolean still;
     private boolean begun, leaving, homeReady, focused, soundReady;
+    private final long asked = SystemClock.uptimeMillis();
     private OpeningView opening;
     private final ColorDrawable black = new ColorDrawable(0xFF000000);
     private android.media.MediaPlayer sound;
@@ -80,9 +82,21 @@ final class BootSplash extends Dialog {
         s.show();
     }
 
+    /** Again, full screen, for whoever asks from the settings. */
+    static void replay(Activity from) {
+        show(from, null);
+        homeReady(from);
+    }
+
     static boolean isShowing(Activity home) {
         BootSplash s = showing;
         return s != null && s.home == home && s.isShowing();
+    }
+
+    /** From the opening's first picture to its last: whatever the home behind has to change waits. */
+    static boolean playing(Activity home) {
+        BootSplash s = showing;
+        return s != null && s.home == home && s.begun && s.isShowing();
     }
 
     /** The home screen behind has what it shows and has nothing left to do: the opening can play. */
@@ -164,6 +178,7 @@ final class BootSplash extends Dialog {
     private void begin() {
         if (begun || leaving || still || !isShowing()) return;
         begun = true;
+        count();
         if (sound != null && soundReady) sound.start();
         clock = ValueAnimator.ofFloat(0f, 1f);
         clock.setDuration(MIN_MS);
@@ -176,6 +191,31 @@ final class BootSplash extends Dialog {
             }
         });
         clock.start();
+    }
+
+    /**
+     * Counts the pictures really shown, from the opening's first to the home in its place, and writes one line to the log:
+     * the box is at its busiest here, and only the box can say how smooth it was.
+     */
+    private void count() {
+        long shown = SystemClock.uptimeMillis();
+        android.view.Choreographer ch = android.view.Choreographer.getInstance();
+        StringBuilder late = new StringBuilder();
+        ch.postFrameCallback(new android.view.Choreographer.FrameCallback() {
+            private long first, last;
+            private int n;
+
+            @Override
+            public void doFrame(long now) {
+                if (first == 0) first = now;
+                else if (now - last > 40_000_000L) late.append(' ').append((last - first) / 1_000_000).append('+').append((now - last) / 1_000_000);
+                last = now;
+                n++;
+                if (now - first < (MIN_MS + 2200) * 1_000_000L) ch.postFrameCallback(this);
+                else Logs.measure("opening: waited " + (shown - asked) + " ms, home ready " + homeReady + ", " + n + " pictures in "
+                        + (now - first) / 1_000_000 + " ms, late:" + late);
+            }
+        });
     }
 
     /** Fades out while the home screen's parts arrive. */

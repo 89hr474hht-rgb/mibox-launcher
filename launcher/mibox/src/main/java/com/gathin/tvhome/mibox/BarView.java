@@ -23,25 +23,47 @@ final class BarView extends View {
         final String style, place, move;
         final float size, alpha;
         final boolean name;
+        /** Standing exactly over Android's own volume bar, which nothing can switch off. */
+        final boolean cover;
 
         Look(Context c, String style) {
             this.style = style;
-            place = Vision.get(c, Vision.BAR_PLACE);
+            cover = Vision.on(c, Vision.BAR_COVER);
+            place = cover ? "droite" : Vision.get(c, Vision.BAR_PLACE);
             move = Vision.get(c, Vision.BAR_MOVE);
             String s = Vision.get(c, Vision.BAR_SIZE);
             size = "petite".equals(s) ? 0.85f : "grande".equals(s) ? 1.22f : 1f;
-            alpha = Vision.number(c, Vision.BAR_ALPHA) / 100f;
+            alpha = cover ? 1 : Vision.number(c, Vision.BAR_ALPHA) / 100f;
             name = Vision.on(c, Vision.BAR_NAME);
         }
 
         /** Colonne and Filet stand up at the sides of the screen, and lie down at its top and foot. */
         boolean upright() {
-            return ("colonne".equals(style) || "filet".equals(style)) && ("droite".equals(place) || "gauche".equals(place));
+            return cover || ("colonne".equals(style) || "filet".equals(style)) && ("droite".equals(place) || "gauche".equals(place));
+        }
+
+        // Android 11's bar, in dp: 40 wide and 267 high, its middle 40 from the right edge and half-way down the
+        // screen. Ours is a little larger at every size of its own.
+
+        /** The standing capsule's width over Android's bar, before the size is applied. */
+        static float coverWidth(String style, float size) {
+            float w = "colonne".equals(style) ? 66 : "filet".equals(style) ? 50 : "chiffre".equals(style) ? 84 : 58;
+            return Math.max(w, 48 / size);
+        }
+
+        static float coverHeight(float size) {
+            return Math.max(276, 276 / size);
+        }
+
+        /** From the capsule's middle to the screen's edge, before the size is applied. */
+        static float coverEdge(String style, float size) {
+            return Math.max(40 / size, coverWidth(style, size) / 2 + 14 / size);
         }
     }
 
     /** Room around the bar for its shadow. */
-    private static final float ROOM = 16;
+    private static final float ROOM = 16, COVER_ROOM = 34;
+    private static final int DOCK_MS = 450;
     private static final int PLATE = 0x101216, DARK = 0xFF101216;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -54,6 +76,12 @@ final class BarView extends View {
     private boolean mute, animated = true, capped;
     private String out = "";
     private long at;
+    /** From 0, standing clear, to 1, joined to the edge of the screen. */
+    private float edge, edgeTo;
+    private final Runnable undock = () -> {
+        edgeTo = 0;
+        wake();
+    };
     private Runnable gone;
 
     BarView(Context c) {
@@ -111,7 +139,32 @@ final class BarView extends View {
     void enter() {
         inTo = 1;
         gone = null;
-        if (!animated) in = 1;
+        if (!animated || look.cover) in = 1;   // at once: Android's bar is coming up under it
+        wake();
+    }
+
+    /**
+     * Over Android's bar, ours starts joined to the screen's edge, comes away from it, and joins it again before it
+     * leaves: Android's slides in and out through that edge, and would be seen going by.
+     */
+    void dock() {
+        edge = edgeTo = 1;
+        removeCallbacks(undock);
+        postDelayed(undock, DOCK_MS);
+        wake();
+    }
+
+    /** Drawn whole and at the edge while its window is out of sight: that picture is the first one seen next time. */
+    void rest() {
+        in = inTo = edge = edgeTo = 1;
+        gone = null;
+        removeCallbacks(undock);
+        wake();
+    }
+
+    void dockAgain() {
+        removeCallbacks(undock);
+        edgeTo = 1;
         wake();
     }
 
@@ -135,7 +188,10 @@ final class BarView extends View {
     protected void onMeasure(int ws, int hs) {
         float w, h;
         boolean up = look.upright();
-        switch (look.style) {
+        if (look.cover) {
+            w = Look.coverEdge(look.style, look.size) + 90;
+            h = Look.coverHeight(look.size) + 2 * COVER_ROOM;
+        } else switch (look.style) {
             case "colonne":
                 w = up ? 150 : 316;
                 h = up ? 262 : 92;
@@ -183,6 +239,10 @@ final class BarView extends View {
             muted = !animated ? silent : silent > muted ? Math.min(1, muted + dt / 0.16f) : Math.max(0, muted - dt / 0.16f);
             more = true;
         }
+        if (edge != edgeTo) {
+            edge = !animated ? edgeTo : edgeTo > edge ? Math.min(1, edge + dt / 0.16f) : Math.max(0, edge - dt / 0.26f);
+            more = true;
+        }
         // In within 280 ms, out within 180.
         if (in != inTo) {
             in = inTo > in ? Math.min(1, in + dt / 0.28f) : Math.max(0, in - dt / 0.18f);
@@ -213,7 +273,8 @@ final class BarView extends View {
         c.translate(up ? 0 : push * d, up ? -push * d : 0);
         c.scale(d * look.size, d * look.size);   // from here on, every measure is in dp
         float w = getWidth() / (d * look.size), h = getHeight() / (d * look.size);
-        switch (look.style) {
+        if (look.cover) cover(c, w, h);
+        else switch (look.style) {
             case "colonne":
                 if (up) column(c, w);
                 else row(c, w, h);
@@ -331,9 +392,14 @@ final class BarView extends View {
     /** Colonne: the capsule is the gauge, filling with ivory; what the light reaches turns dark. */
     private void column(Canvas c, float w) {
         r.set(w / 2 - 33, ROOM, w / 2 + 33, ROOM + 200);
+        fill(c, w / 2);
+        under(c, w / 2, r.bottom + 23, w - 12);
+    }
+
+    private void fill(Canvas c, float x) {
         plate(c, 26, 1);
         float y = r.bottom - r.height() * Math.max(0, Math.min(1, shown));
-        inside(c, w / 2, Vision.IVORY);
+        inside(c, x, Vision.IVORY);
         path.reset();
         path.addRoundRect(r, 26, 26, Path.Direction.CW);
         c.save();
@@ -341,9 +407,31 @@ final class BarView extends View {
         c.clipRect(r.left, y, r.right, r.bottom);
         p.setColor(capped ? Vision.WARM : Vision.IVORY);
         c.drawRect(r, p);
-        inside(c, w / 2, DARK);
+        inside(c, x, DARK);
         c.restore();
-        under(c, w / 2, r.bottom + 23, w - 12);
+    }
+
+    /** Every style standing over Android's bar: the figure on top, the gauge, the speaker at the foot. */
+    private void cover(Canvas c, float w, float h) {
+        float x = w - Look.coverEdge(look.style, look.size), half = Look.coverWidth(look.style, look.size) / 2, tall = Look.coverHeight(look.size) / 2;
+        r.set(x - half, h / 2 - tall, x + half, h / 2 + tall);
+        r.right += (w + 30 - r.right) * edge * edge * (3 - 2 * edge);
+        if ("colonne".equals(look.style)) {
+            fill(c, x);
+        } else {
+            boolean thin = "filet".equals(look.style), big = "chiffre".equals(look.style);
+            plate(c, Math.min(half, 29), 1);
+            float size = big ? 38 : thin ? 16 : 21, wide = thin ? 1.5f : 2.75f, top = r.top + (big ? 74 : 56), bottom = r.bottom - 58;
+            float y = bottom - (bottom - top) * Math.max(0, Math.min(1, shown));
+            write(c, number(), x, r.top + (big ? 50 : 38), mute ? big ? 22 : 14 : size, Vision.IVORY, Paint.Align.CENTER, semibold);
+            p.setColor(0x33FFFFFF);
+            c.drawRoundRect(x - wide, top, x + wide, bottom, wide, wide, p);
+            p.setColor(capped ? Vision.WARM : Vision.IVORY);
+            if (shown > 0.004f) c.drawRoundRect(x - wide, Math.min(y, bottom - 2 * wide), x + wide, bottom, wide, wide, p);
+            icon(c, x + 1, r.bottom - 31, thin ? 21 : 25, Vision.IVORY);
+        }
+        String s = label(w - 24, 13);
+        under(c, Math.min(x, w - 12 - text.measureText(s) / 2), r.bottom + 23, w - 24);
     }
 
     private void inside(Canvas c, float x, int color) {

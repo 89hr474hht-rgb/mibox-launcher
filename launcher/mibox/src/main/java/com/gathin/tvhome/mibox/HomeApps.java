@@ -72,6 +72,15 @@ final class HomeApps {
         return out;
     }
 
+    private static final java.util.Set<String> KEPT = new java.util.HashSet<>(java.util.Arrays.asList("com.sfr.androidtv.launcher",
+            "com.sfr.androidtv.selfcare", "com.netflix.ninja", "com.google.android.youtube.tv", "com.google.android.youtube.tvmusic",
+            "com.amazon.amazonvideo.livingroom", "com.google.android.tv.remote.service", "com.gathin.launchos.tv"));
+
+    /** Whether the menu of an app offers to uninstall it. */
+    static boolean removable(String pkg, boolean system) {
+        return !system && !KEPT.contains(pkg);
+    }
+
     /** The first favourites: the order the family already has on the classic home, then what is installed. */
     static List<String> firstFavorites(List<String> classicOrder, List<App> all) {
         LinkedHashSet<String> out = new LinkedHashSet<>();
