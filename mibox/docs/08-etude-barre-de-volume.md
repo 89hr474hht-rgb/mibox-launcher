@@ -111,6 +111,23 @@ La barre dégradée du prototype est remplacée par une barre fine et blanche da
 principe ne change pas : elle marche quand c'est la box qui règle le son (JBL en Bluetooth) ; avec le son sur la TV, c'est
 la Samsung qui règle et affiche. Toujours pas testée sur la box.
 
+## Essai sur la box (25/12/2026)
+
+Touches Volume envoyées par ADB, son en HDMI, JBL éteinte. Ce n'est pas encore un essai avec la vraie télécommande.
+
+- **Ce jour-là, la box réglait elle-même le son HDMI** (niveau 9 à 10 sur 15) et montrait une barre blanche à droite. Le
+  tableau du début disait le contraire (volume envoyé à la Samsung) : le cas dépend donc de l'état de la télé.
+- La barre blanche vient de l'interface système de Xiaomi (`VolumVerticalDialog`, dans `com.android.systemui`). Elle mesure
+  40 × 267 dp. On ne peut pas la désactiver sans root.
+- **Nouveau réglage « Remplacer la barre d'Android »**, actif par défaut : la barre LaunchOS se dresse à droite, opaque, un
+  peu plus grande que l'autre, dans les quatre styles et les trois tailles. Elle reste 3,7 s, plus que celle d'Android.
+- La fenêtre est créée d'avance et reste transparente : la barre apparaît avant celle d'Android, au lieu de 0,4 s après.
+- Elle sort du bord droit, s'en détache, puis y revient avant de partir, car celle d'Android glisse par ce bord.
+- Filmée sur la box en style Épure, taille moyenne : la barre blanche ne se voit plus, ni à l'arrivée ni au départ. Les autres
+  styles et tailles sont vérifiés par un test sur leurs dimensions, pas à l'écran.
+- Au bout de l'échelle, rien ne change et Android ne prévient pas : le service est donc averti de l'ouverture d'une
+  fenêtre de l'interface système. Il n'en lit pas le contenu.
+
 ## Ce qu'il me faut de toi
 
 1. **Le test d'une minute**, sur un créneau libre :

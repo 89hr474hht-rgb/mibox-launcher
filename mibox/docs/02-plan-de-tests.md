@@ -626,22 +626,32 @@ Vérifié sur l'émulateur Android TV (1920 × 1080) avec l'APK de release sign�
 
 | ID | Test | Procédure | Critère de réussite | Méthode | Résultat |
 |---|---|---|---|---|---|
-| VIS-01 | Mise à jour par-dessus | Installer sur la version actuelle | Anciens réglages et ordre des applis gardés, accueil Vision affiché | MIXTE | Non testé |
+| VIS-01 | Mise à jour par-dessus | Installer sur la version actuelle | Anciens réglages et ordre des applis gardés, accueil Vision affiché | MIXTE | Test partiel (box, 25/12/2026 : mise à jour faite, accueil affiché ; à confirmer par le propriétaire) |
 | VIS-02 | Navigation | Les quatre directions depuis chaque bord, avec la vraie télécommande | La sélection ne se perd jamais, tout reste fluide | MANUEL | Test partiel (émulateur) |
 | VIS-03 | Fond animé | Rester 10 min sur l'accueil, en « Lent » puis « Normal » | Animation fluide, box pas plus chaude, navigation rapide | MANUEL | Non testé |
 | VIS-04 | Retour au classique | Réglages → Apparence → Accueil → Classique, puis retour | Les deux accueils s'affichent, rien n'est perdu | MANUEL | Test partiel (émulateur) |
-| VIS-05 | Barre et JBL | Volume + et − sur la JBL | Seule la barre LaunchOS s'affiche, avec le nom de l'enceinte | MANUEL | Non testé |
-| VIS-06 | Barre et TV | Volume + et −, son sur la Samsung | La barre de la Samsung s'affiche, comme avant | MANUEL | Non testé |
+| VIS-05 | Barre et JBL | Volume + et − sur la JBL | Seule la barre LaunchOS s'affiche, avec le nom de l'enceinte | MANUEL | Test partiel (box, touches envoyées par ADB et son en HDMI : seule la barre LaunchOS se voit ; JBL et vraie télécommande à faire) |
+| VIS-06 | Barre et TV | Volume + et −, son sur la Samsung | Une seule barre : celle de LaunchOS si la box règle le son, sinon celle de la Samsung | MANUEL | Non testé |
 | VIS-07 | SFR TV | Ouvrir SFR TV, changer le volume | SFR TV marche, sans barre LaunchOS | MANUEL | Non testé |
-| VIS-08 | Ouverture | Redémarrer la box en journée | Animation fluide, puis fondu et arrivée des applis une par une, son cinématographique au bon volume | MANUEL | Test partiel (émulateur, sans le son ; fluidité à juger sur la box) |
+| VIS-08 | Ouverture | Redémarrer la box en journée | Les cordes de lumière suivent le son, « Vision » s'ouvre, puis les applis arrivent ; son au bon volume | MANUEL | Test partiel (box, filmé ; son à juger à l'oreille) |
 | VIS-09 | Minuterie | 15 min, attendre la fin | Le son descend pendant 30 s, veille, puis volume d'avant au réveil | MANUEL | Test partiel (émulateur : 7 à 0 en 30 s, volume rendu, y compris en quittant l'écran pendant le fondu) |
-| VIS-10 | Veille | Laisser la box jusqu'à l'écran de veille | L'ambiance choisie s'affiche ; une touche ramène là où tu étais | MANUEL | Test partiel (émulateur, aperçu) |
+| VIS-10 | Veille | Laisser la box jusqu'à l'écran de veille | Le fond choisi, assombri, avec la date et l'heure, sans son ; une touche ramène là où tu étais | MANUEL | Test partiel (box : lancée seule après 10 min, aperçu mesuré ; retour par la vraie télécommande à vérifier) |
 | VIS-11 | Textes et alignements | Depuis le canapé : accueil, centre de contrôle, Réglages, puis Accueil, Direct, Films et Réglages de LaunchOS TV | Tout se lit sans se pencher, rien de coupé, bords gauches alignés | MANUEL | Test partiel (émulateur, écrans revus un par un) |
 | VIS-12 | Heure et police | Essayer les cinq polices de l'heure depuis le canapé | Heure nette, chiffres qui glissent, choix gardé | MANUEL | Test partiel (émulateur) |
 | VIS-13 | Volume au bout | JBL au maximum puis à zéro, appuyer encore | La barre se montre et bute légèrement | MANUEL | Non testé (l'émulateur ne peut pas envoyer la vraie touche) |
 | VIS-14 | Menu de LaunchOS TV | Gauche depuis chaque page, choisir une section, Retour | Le menu s'ouvre avec les noms, la page choisie s'affiche | MANUEL | Test partiel (émulateur) |
 | VIS-15 | Petit écran du Direct | OK sur une chaîne, Retour, Retour | La sélection reste sur la chaîne regardée | MANUEL | Test partiel (émulateur) |
 | VIS-16 | Fond animé dans la durée | Laisser l'accueil affiché 30 min puis naviguer | Le fond reste entier | MANUEL | Test partiel (émulateur, quelques minutes) |
+| VIS-17 | Contour de sélection | Passer d'une appli à l'autre, vite et lentement | Le contour reste entier, sans coins isolés ni teinte sur la voisine | MANUEL | Test partiel (box, filmé avec des touches envoyées par ADB) |
+| VIS-18 | Touche Accueil | Depuis les Paramètres d'Android, puis depuis l'accueil déjà affiché | L'accueil apparaît, sur le premier onglet et la première appli | MANUEL | Test partiel (box, touche envoyée par ADB) |
+| VIS-19 | Galerie des fonds | Réglages, Fonds d'écran, Galerie, parcourir vite puis s'arrêter | Aucun à-coup, le fond s'anime quand la sélection s'arrête | MANUEL | Test partiel (box, mesuré avec des touches envoyées par ADB) |
+| VIS-20 | Appui long | OK maintenu sur une appli, descendre dans le menu | La ligne choisie est la seule éclairée ; « Désinstaller » absent des applis à garder | MANUEL | Test partiel (box, touche Menu envoyée par ADB, désinstallation annulée) |
+| VIS-21 | Performances et Système | Réglages, Performances, Moniteur en direct, puis Système | Les courbes avancent chaque seconde, toutes les lignes se lisent | MANUEL | Test partiel (box, par ADB) |
+| VIS-22 | Icônes animées | Passer sur les boutons du haut, le centre de contrôle, les réglages | Un geste court par icône, puis plus rien ne bouge | MANUEL | Test partiel (box, filmé avec des touches envoyées par ADB) |
+| VIS-23 | Changement de minute | Regarder l'heure de l'accueil passer à la minute suivante | Seul le chiffre qui change roule, sans saut | MANUEL | Test partiel (box, filmé) |
+| VIS-24 | Glissement entre les applis | Gauche et Droite, un par un puis maintenu | Le contour glisse sans saut et s'arrête net | MANUEL | Test partiel (box, mesuré avec des touches envoyées par ADB) |
+| VIS-25 | La veille dans la durée | Regarder la veille 25 minutes | L'heure change de place toutes les 2 minutes ; le fond s'éteint au bout de 20 minutes | MANUEL | À tester |
+| VIS-26 | Touches de LaunchOS TV | Droite maintenue en bout de rangée, double OK, Retour maintenu, Haut et Bas en plein écran | Rien ne s'ouvre ni ne change sans l'avoir voulu | MANUEL | Test partiel (box, Droite et double OK envoyés par ADB) |
 
 ## D. Applications
 
