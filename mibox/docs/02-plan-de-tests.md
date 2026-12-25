@@ -653,6 +653,27 @@ Vérifié sur l'émulateur Android TV (1920 × 1080) avec l'APK de release sign�
 | VIS-25 | La veille dans la durée | Regarder la veille 25 minutes | L'heure change de place toutes les 2 minutes ; le fond s'éteint au bout de 20 minutes | MANUEL | À tester |
 | VIS-26 | Touches de LaunchOS TV | Droite maintenue en bout de rangée, double OK, Retour maintenu, Haut et Bas en plein écran | Rien ne s'ouvre ni ne change sans l'avoir voulu | MANUEL | Test partiel (box, Droite et double OK envoyés par ADB) |
 
+### Lecteur de musique refait
+
+Essayé sur l'émulateur Android TV (1920 × 1080) le 25/12/2026, avec 61 pistes fabriquées pour l'essai (pochettes, paroles, sans
+étiquettes), puis 1 561. **Pas encore avec une vraie clé USB sur la box.** Ces lignes remplacent M17 et M18 pour le lecteur
+lui-même. Détail : [12-lecteur-musique.md](12-lecteur-musique.md).
+
+| ID | Test | Procédure | Critère de réussite | Méthode | Résultat |
+|---|---|---|---|---|---|
+| MUS-01 | Premier lancement | Ouvrir Musique sans l'autorisation | Une phrase et un bouton ; la bibliothèque arrive après l'accord | MANUEL | Test partiel (émulateur) |
+| MUS-02 | Clé USB | Brancher une clé avec des dossiers de musique | Les albums arrivent seuls, avec leurs pochettes et les accents justes | MANUEL | Non testé |
+| MUS-03 | Navigation | Les quatre directions partout, touche maintenue, Retour | La sélection ne se perd jamais ; Retour retrouve la place d'avant | MANUEL | Test partiel (émulateur, dont 600 touches au hasard) |
+| MUS-04 | Lecture | Lancer un titre, avancer sur la barre, titre suivant | Le son suit, les titres s'enchaînent | MANUEL | Test partiel (émulateur, sans écouter) |
+| MUS-05 | Aléatoire et répétition | Les deux boutons, puis laisser finir un titre | L'ordre change ; tout, ou un seul titre, recommence | MIXTE | Test partiel (tests unitaires ; émulateur, boutons et ordre de la file) |
+| MUS-06 | Paroles | Une piste avec paroles, sur la TV puis sur la JBL | Les mots s'éclairent avec la voix ; le décalage se corrige | MANUEL | Test partiel (émulateur, sans écouter) |
+| MUS-07 | File | Appui long, « Lire ensuite », puis « À suivre » | Le titre passe juste après ; OK dans la liste y va | MANUEL | Test partiel (émulateur, le titre choisi arrive en tête) |
+| MUS-08 | Recherche | Quelques lettres, puis un numéro | Titres, artistes et albums pendant la frappe | MANUEL | Test partiel (émulateur, lettres) |
+| MUS-09 | Repos | 12 secondes sans rien toucher pendant la lecture | Les boutons s'effacent ; la première touche ne fait que les ramener | MANUEL | Test partiel (émulateur) |
+| MUS-10 | Clé retirée | La retirer pendant la lecture | La musique s'arrête, rien ne plante, la liste se met à jour | MANUEL | Test partiel (émulateur, dossier effacé) |
+| MUS-11 | Accueil | Laisser changer de titre sur l'accueil | La carte change de titre et de pochette | MANUEL | Test partiel (émulateur) |
+| MUS-12 | Fluidité sur la box | Faire défiler Titres et Albums, ouvrir un album | Aucun à-coup | MIXTE | Non testé |
+
 ## D. Applications
 
 La liste est à ajuster après l'audit, selon les applications réellement installées et celles que vous utilisez.

@@ -1,6 +1,6 @@
 # LaunchOS Vision : ce qui change dans l'accueil
 
-**Statut (24/12/2026) : code et émulateur seulement. Rien n'est installé sur la box, rien n'est publié.** Les réglages Vision
+**Statut (25/12/2026) : installé sur la box, code sur la branche `mise-a-niveau`, aucune version publiée.** Les réglages Vision
 sont dans un fichier à part (`vision`) : les anciens réglages, l'ordre des applis et la clé de signature ne bougent pas.
 
 ## Lot 2 : socle et accueil
@@ -151,3 +151,8 @@ dans `launcher/mibox/app-res`.
 - Volume : la barre d'Android ne peut pas être désactivée sans root. La nôtre la recouvre (réglage « Remplacer la barre d'Android »).
   Dans SFR TV, où les services d'accessibilité s'effacent, c'est celle d'Android qui se voit.
 - Forcer l'arrêt de LaunchOS coupe le service « Boutons de la télécommande LaunchOS », donc la barre de volume : il faut le rallumer.
+
+## Lecteur de musique
+
+Refait entièrement le 25/12/2026 dans le même style : bibliothèque sous six onglets, vraies pochettes, page d'album, lecture en
+plein écran avec paroles ou suite, aléatoire, répétition et file. Détail : [12-lecteur-musique.md](12-lecteur-musique.md).

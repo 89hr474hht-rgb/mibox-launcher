@@ -1,74 +1,65 @@
 # 12 — Lecteur de musique de LaunchOS
 
-LaunchOS 1.7.0 a ajouté un lecteur de musique, et la 1.8.0 l'a redessiné. Il lit les fichiers audio de la box et des
-clés USB, et affiche des paroles synchronisées qui s'éclairent mot par mot, avec leur traduction en petit dessous.
-Tout est fait avec les outils d'Android (MediaPlayer, l'index des médias, MediaSession). Aucune bibliothèque n'est
-ajoutée, et le lecteur ne fait aucun appel réseau.
+Le lecteur de musique lit les fichiers audio de la box et des clés USB, montre leurs pochettes et affiche des paroles
+synchronisées qui s'éclairent mot par mot. Il est arrivé avec LaunchOS 1.7.0 et a été refait entièrement dans le style
+Vision : le contour de sélection, les textes et les icônes sont ceux de l'accueil. Il n'utilise que les outils d'Android
+(MediaPlayer, l'index des médias, MediaSession) et la liste défilante que le launcher contient déjà. Aucun appel réseau.
 
 ## Ce que voit la famille
 
-- **Le hub**, à l'ouverture du lecteur.
-  - À droite, en très grand et très sombre, le nom d'album que donnent les étiquettes des pistes (ID3 `TALB`), dans
-    n'importe quelle écriture, ou à défaut le nom du dossier. Il est fixe, calé à droite, à côté du menu et non
-    derrière. Une lumière le traverse une fois quand on revient au hub. L'arabe est composé dans la police Naskh
-    d'Android. Le mot est gravé une fois, hors du fil principal, dans une image d'au plus 2 048 px de côté.
-  - Un menu typographique ; l'entrée qui a le focus devient blanche :
-    - « En lecture » ou « Reprendre » ;
-    - Favoris ;
-    - chaque collection ;
-    - Rechercher ;
-    - Options des paroles.
-  - En bas à droite, ce qui joue.
-  - OK ouvre une entrée. Retour depuis une page revient au hub, et Retour depuis le hub ferme le lecteur.
-- **Une page**, celle d'une collection, des favoris ou de la recherche.
-  - Un menu d'icônes fines à gauche. Il s'ouvre avec les noms quand on y va.
-  - Au milieu, le nom de la section, une recherche et les pistes.
-  - À droite, ce qui joue :
-    - la pochette aux couleurs de la collection, avec des barres qui dansent ;
-    - le titre, le cœur des favoris et le bouton des options ;
-    - les paroles ;
-    - en bas, la barre de lecture (Gauche/Droite déplacent de 10 s quand elle a le focus), précédent, lecture et suivant.
-  - « En lecture » fait glisser les pistes hors de l'écran : les paroles prennent toute la largeur.
+- **La bibliothèque**, à l'ouverture, sous six onglets. Un onglet s'ouvre quand la sélection s'y arrête ; Bas entre dans
+  la page.
+  - **Accueil** : ce qui joue (ou « Reprendre »), les albums écoutés récemment, puis les derniers ajoutés.
+  - **Albums** : un dossier de fichiers audio est un album.
+  - **Artistes** : tous leurs titres, même s'ils sont dans plusieurs dossiers. « A feat. B » est rangé avec A.
+  - **Titres** : tout, par ordre alphabétique, avec Lecture et Aléatoire en tête.
+  - **Favoris**.
+  - **Recherche** : titres, artistes, albums ou numéro de piste. Les résultats arrivent pendant la frappe.
+  - Hors de l'onglet Accueil, ce qui joue est rappelé en haut à droite : OK ouvre la lecture.
+- **Un album ou un artiste** : la pochette, la durée, Lecture, Aléatoire et les titres. La lumière de la page vient de la
+  pochette.
+- **La lecture**, sur tout l'écran.
+  - À gauche : pochette, titre, barre de progression, aléatoire, précédent, lecture, suivant, répéter (tout, puis un seul
+    titre).
+  - Sur la barre, Gauche et Droite déplacent de 10 s, de plus en plus vite si la touche reste enfoncée.
+  - À droite : **Paroles** ou **À suivre**. Sans paroles, la page montre d'elle-même la suite ; OK sur un titre y va.
+  - En haut à droite : réglages des paroles, cœur des favoris, arrêt automatique (15 minutes à 2 heures).
+  - Après 12 secondes sans toucher la télécommande, il ne reste que la pochette, le titre et les paroles. La première touche
+    rallume la page et ne fait rien d'autre.
+- **Appui long** sur un titre : lire ensuite, ajouter à la file, favoris, voir l'artiste. Sur un album ou un artiste : lecture
+  ou lecture aléatoire.
+- **Retour** revient à la page d'avant, là où était la sélection, puis à l'onglet Accueil, puis ferme le lecteur. Une touche
+  encore enfoncée quand la page change est ignorée.
+- **Les pochettes** viennent des fichiers (image ID3, ou image du dossier quand Android la trouve). Sans image, le lecteur
+  en dessine une : une couleur et des initiales, toujours les mêmes pour un même nom.
 - **Les paroles.**
   - La ligne chantée est en blanc : ses mots s'éclairent un à un pendant qu'ils sont chantés, le reste attend en gris.
   - La traduction est dessous, les lignes voisines sont estompées et s'effacent vers les bords.
   - Une pause entre deux lignes montre trois points qui respirent.
-  - Une ligne longue remonte pour tenir en entier.
-- **Les options des paroles** :
-  - la taille du texte (petite, moyenne, grande) ;
-  - la traduction (affichée ou masquée) ;
-  - le mot par mot (activé ou non) ;
-  - le décalage. Une enceinte Bluetooth retarde le son : Gauche/Droite décalent les paroles par pas de 0,1 s, jusqu'à
-    3 s, et OK remet à zéro.
-- **Les favoris.** Le cœur pendant la lecture, ou un appui long sur une piste. Ils sont gardés par nom de dossier et de
-  fichier, et reviennent quand la clé est rebranchée.
-- **La carte au-dessus du dock**, à droite.
-  - Elle est centrée sur le nom de l'appli sélectionnée.
-  - Elle affiche des barres qui dansent, « En lecture », le titre, la ligne en cours et une fine progression.
-  - Haut depuis le dock y mène, OK ouvre le lecteur, et Lecture/Pause marche dessus.
-  - Un nom d'appli très long la fait s'effacer le temps qu'il est affiché.
+  - Leurs réglages : taille, traduction, mot par mot, et « Paroles plus tard » ou « plus tôt » par pas de 0,1 s, jusqu'à
+    3 s (une enceinte Bluetooth retarde le son).
+- **Les favoris** sont gardés par nom de dossier et de fichier, et reviennent quand la clé est rebranchée.
+- **L'accueil Vision** montre ce qui joue sur une carte, avec la pochette. Elle suit les changements de titre. OK met en
+  pause, un appui long ouvre la lecture. L'accueil classique garde sa carte au-dessus du dock.
 - **La bulle par-dessus les autres applis.** Pendant la lecture, quand une autre appli est devant (les menus de
   YouTube, les réglages de la box…), une petite bulle en haut à droite montre ce qui joue.
   - Elle ne prend ni le focus ni les touches.
   - Elle part dès la pause, ou dès qu'un écran de LaunchOS ou l'écran de veille revient.
   - Elle se décale de quelques pixels chaque minute, pour l'écran OLED.
-- **L'écran de veille OLED.** Pendant la lecture, la ligne de paroles et sa traduction prennent la place de la date
-  sous l'heure.
-- **Réglages → Musique** :
-  - ouvrir le lecteur ;
-  - la carte au-dessus du dock ;
-  - la bulle dans les autres applis ;
-  - l'accès aux fichiers audio ;
-  - les espaces de stockage.
+- **L'écran de veille** montre le titre et la pochette, ou la ligne de paroles, selon la veille choisie.
+- **Réglages → Musique** : ouvrir le lecteur, la carte au-dessus du dock, la bulle, l'accès aux fichiers audio, les espaces
+  de stockage.
 
 ## Comment le lecteur range la musique
 
-- Chaque **dossier** qui contient des fichiers audio devient une **collection**, nommée comme le dossier. Elle
-  apparaît d'elle-même quand la clé est branchée.
+- Chaque **dossier** qui contient des fichiers audio devient un **album**, nommé comme le dossier. Il
+  apparaît de lui-même quand la clé est branchée.
 - Les pistes sont rangées par **nom de fichier**, dans l'ordre naturel : `2` avant `10`, et `001 …`, `002 …` dans
   l'ordre.
-- Le **titre** vient des étiquettes du fichier (ID3 `TIT2`). Sinon, c'est le nom du fichier sans son numéro de tête.
-- Une collection se lit jusqu'au bout. La dernière piste et sa position sont gardées.
+- Le **titre** vient des étiquettes du fichier (ID3 `TIT2`). Sinon, ou si Android n'a pas su décoder l'étiquette, c'est le nom du
+  fichier sans son numéro de tête.
+- Un album se lit jusqu'au bout, sauf si la répétition est choisie. En aléatoire, chaque titre passe une fois. La dernière
+  piste et sa position sont gardées, ainsi que l'aléatoire et la répétition ; une file composée à la main ne l'est pas.
 - La **recherche** ignore les accents et la casse, et retrouve aussi un numéro : « 2 » trouve `002 - …`.
 
 ## Paroles synchronisées
@@ -107,6 +98,9 @@ mettre **dans** le MP3. Un `.lrc` à côté reste utile pour les autres lecteurs
 - La vue ne se redessine qu'en cas de besoin : environ 25 fois par seconde pendant qu'un mot s'allume, sinon seulement
   à la ligne suivante.
 - La position suit le son en douceur, entre deux lectures du lecteur.
+- Une liste ne fabrique que les lignes visibles. Les pochettes sont lues en arrière-plan, en petit pour les lignes, et
+  gardées dans 14 Mo au plus ; en défilement rapide, celles des lignes déjà passées ne sont pas lues.
+- La lumière d'une page est une petite image calculée une fois par pochette.
 
 ## Permissions (édition Mi Box seulement)
 
@@ -129,18 +123,17 @@ Le build CleanYourTV d'origine (sans `-Pmibox`) ne change pas : rien de tout cel
 ## Fichiers
 
 `mibox/src/main/java/com/gathin/tvhome/mibox/` :
-- `MusicLibrary` : l'index des médias, les collections, les volumes, les favoris, le tri et la recherche ;
-- `MusicPlayer` : la lecture, la file, l'audio focus, la session, la position lissée, le décalage et la mémoire ;
+- `MusicLibrary` : l'index des médias, les albums, les artistes, les volumes, les favoris, le tri et la recherche ;
+- `MusicQueue` : l'ordre de lecture (suite, aléatoire, répétition), sans rien d'Android ;
+- `MusicPlayer` : la lecture, l'audio focus, la session, la position lissée, le décalage et la mémoire ;
 - `MusicService` : la lecture au premier plan ;
-- `Lrc` (temps par ligne et par mot), `Id3Lyrics`, `LyricsStyle` (les options) ;
-- les vues : `LyricsView`, `EqualizerView`, `ShineText` (le grand mot du hub) et `MusicArt` (les couleurs) ;
-- `MusicActivity` (rail, pages, mode « En lecture »), avec `MusicHub` (le hub), `TrackListAdapter` (les listes) et
-  `LyricsOptionsPanel` (les options des paroles) ;
+- `MusicCovers` (lecture et mémoire des pochettes), `MusicArt` (pochettes dessinées, lumière des pages), `CoverView` ;
+- `Lrc` (temps par ligne et par mot), `Id3Lyrics`, `LyricsStyle` (les options), `LyricsView` ;
+- `MusicActivity` (la bibliothèque, la page d'un album, le passage d'une page à l'autre), `MusicNow` (la lecture),
+  `MusicList` (toutes les listes), `MusicUi` (boutons, barre, durées) ;
 - `MusicPrefs` (les préférences du lecteur) et `Receivers` (les récepteurs) ;
-- `MusicCard` (l'accueil) ;
-- `PlayingBubble` (la bulle) ;
-- `MusicSettings` (les Réglages) ;
+- `MusicCard` (l'accueil classique), `PlayingBubble` (la bulle), `MusicSettings` (les Réglages) ;
 - `OledClockView` : les paroles sur l'écran de veille.
 
-Les tests sont `LrcTest` (dont le mot par mot), `Id3LyricsTest` et `MusicLibraryTest`. Les essais à la télécommande
-sont dans les sections « C octodecies » et « C novodecies » du [plan de tests](02-plan-de-tests.md).
+Les tests sont `MusicQueueTest`, `MusicArtTest`, `MusicLibraryTest`, `LrcTest` (dont le mot par mot) et `Id3LyricsTest`. Les
+essais à la télécommande sont les lignes MUS du [plan de tests](02-plan-de-tests.md).
