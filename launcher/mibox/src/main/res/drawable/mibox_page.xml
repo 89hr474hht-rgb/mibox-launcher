@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind LaunchOS's own pages (settings, updates, remote, music): a blue night at the top, black at the bottom. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:startColor="#FF0E1118" android:centerColor="#FF07080B" android:endColor="#FF000000" />
+</shape>

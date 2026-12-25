@@ -33,6 +33,14 @@ public class VisionTest {
     // ---- settings ----
 
     @Test
+    public void anUpdatedAppHasAnotherPicture() {
+        HomeApps.App before = new HomeApps.App("a/.Main", "a", "A", -1, "/data/app/one/base.apk");
+        HomeApps.App after = new HomeApps.App("a/.Main", "a", "A", -1, "/data/app/two/base.apk");
+        assertEquals(before.id, after.id);
+        assertFalse(before.picture.equals(after.picture));
+    }
+
+    @Test
     public void everySettingHasItsOwnKeyAndAValidOriginalValue() {
         Set<String> keys = new HashSet<>();
         for (Option o : Vision.all()) {
@@ -47,14 +55,24 @@ public class VisionTest {
     public void aDamagedSettingFallsBackToTheOriginalValue() {
         assertEquals(Vision.BAR_STYLE.def, Vision.BAR_STYLE.valid("gone"));
         assertEquals(Vision.BAR_STYLE.def, Vision.BAR_STYLE.valid(null));
-        assertEquals("fume", Vision.BAR_STYLE.valid("fume"));
-        assertEquals("Fumé", Vision.BAR_STYLE.nameOf("fume"));
+        assertEquals("filet", Vision.BAR_STYLE.valid("filet"));
+        assertEquals("Filet", Vision.BAR_STYLE.nameOf("filet"));
+        // A style of an earlier version is not one any more.
+        assertEquals("epure", Vision.BAR_STYLE.valid("lentille"));
     }
 
     @Test
     public void everyFamilyIsSearchable() {
         for (int f = 0; f < VisionSettingsActivity.FAMILIES.length; f++) assertNotNull(VisionSearchActivity.options(f));
         assertEquals(13, VisionSettingsActivity.FAMILIES.length);
+    }
+
+    @Test
+    public void theBarAnswersAKeyThatMovesNothing() {
+        assertTrue(VolumeBar.atEnd(15, 15, true));
+        assertTrue(VolumeBar.atEnd(0, 15, false));
+        assertFalse(VolumeBar.atEnd(15, 15, false));
+        assertFalse(VolumeBar.atEnd(14, 15, true));
     }
 
     @Test
@@ -164,10 +182,10 @@ public class VisionTest {
 
     @Test
     public void importShowsItsDifferencesAndRefusesOtherFiles() throws Exception {
-        JSONObject now = new JSONObject().put("format", 1).put("vision", new JSONObject().put("bar_style", "lentille").put("scene", "prisme"));
-        JSONObject file = Backup.parse("{\"format\":1,\"vision\":{\"bar_style\":\"horizon\",\"scene\":\"prisme\",\"inconnu\":\"x\"}}");
+        JSONObject now = new JSONObject().put("format", 1).put("vision", new JSONObject().put("bar_style", "epure").put("scene", "prisme"));
+        JSONObject file = Backup.parse("{\"format\":1,\"vision\":{\"bar_style\":\"filet\",\"scene\":\"prisme\",\"inconnu\":\"x\"}}");
         assertNotNull(file);
-        assertEquals(Collections.singletonList("Style : Lentille, puis Horizon"), Backup.differences(now, file));
+        assertEquals(Collections.singletonList("Style : Épure, puis Filet"), Backup.differences(now, file));
         assertNull(Backup.parse("{\"format\":9,\"vision\":{}}"));
         assertNull(Backup.parse("{\"autre\":1}"));
         assertNull(Backup.parse("pas du json"));

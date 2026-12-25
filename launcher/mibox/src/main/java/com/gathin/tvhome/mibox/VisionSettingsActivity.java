@@ -25,24 +25,32 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * LaunchOS Vision's settings: thirteen families on the left, their settings in the middle, and on the right what the
- * setting does, live. OK opens a setting's values and shows each one as the remote passes over it; Back leaves things
+ * LaunchOS Vision's settings: thirteen families on the left, their settings in the middle, gathered in panels,
+ * and on the right what the setting under the remote does, live, with its explanation. OK opens a setting's values and shows each one as the remote passes over it; Back leaves things
  * as they were. Holding OK puts a setting back to its original value.
  */
 public final class VisionSettingsActivity extends Activity {
     static final String FAMILY = "family", OPTION = "option";
-    static final String[] FAMILIES = {"Apparence", "Animations", "Fonds et OLED", "Son", "Bluetooth et réseau", "Télécommande", "Applications",
+    static final String[] FAMILIES = {"Apparence", "Animations", "Fonds et OLED", "Son", "Connexions", "Télécommande", "Applications",
             "Veille", "Démarrage", "Performances", "Mises à jour", "Sécurité", "Sauvegarde"};
     private static final int[] ICONS = {R.drawable.mibox_sym_palette, R.drawable.mibox_sym_animation, R.drawable.mibox_sym_wallpaper, R.drawable.mibox_ic_bt_speaker,
             R.drawable.mibox_ic_bluetooth, R.drawable.mibox_sym_remote, R.drawable.mibox_sym_grid_view, R.drawable.mibox_ic_bedtime, R.drawable.mibox_tile_start,
             R.drawable.mibox_sym_auto_awesome, R.drawable.mibox_sym_system_update, R.drawable.mibox_tile_eye, R.drawable.mibox_ic_storage};
 
+    /** What each family is for, while the remote is on its name. */
+    private static final String[] ABOUT = {"L’heure, les couleurs et ce que montre l’accueil.", "Les mouvements de l’accueil et du focus.",
+            "Les fonds animés, leurs couleurs et leur rythme.", "La barre de volume, et un plafond pour la nuit.",
+            "La connexion et l’enceinte utilisées en ce moment.", "Ce qu’ouvrent les boutons de la télécommande.",
+            "Le lecteur de musique et les applis installées.", "Ce que la télé affiche quand personne ne s’en sert.",
+            "L’ouverture après un redémarrage, et son son.", "L’équilibre entre beauté et fluidité.", "La version de LaunchOS sur cette box.",
+            "Ce à quoi LaunchOS a accès, et rien de plus.", "Des réglages tout prêts, et une copie des vôtres."};
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private LinearLayout families, list;
     private ScrollView listScroll;
-    private TextView title, note;
+    private TextView title, about, note;
     private Preview preview;
-    private static final int PREVIEW = 256;
+    private static final int PREVIEW = 288;
     private int family;
     /** While a setting's values are listed: the setting, and what it was. */
     private Option picking;
@@ -55,59 +63,62 @@ public final class VisionSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        int side = Vision.px(this, 40), top = Vision.px(this, 27);
+        int side = Vision.px(this, 36), top = Vision.px(this, 27);
         LinearLayout root = new LinearLayout(this);
-        root.setBackgroundColor(Vision.BLACK);
-        root.setPadding(side, top, side, 0);
+        root.setBackgroundResource(R.drawable.mibox_page);
+        root.setPadding(side, top, Vision.px(this, 48), 0);
         root.setClipChildren(false);
         root.setClipToPadding(false);
 
         LinearLayout left = column();
         left.setClipChildren(true);
         TextView name = Vision.text(this, "Réglages", Vision.TITLE, Vision.IVORY, true);
-        name.setPadding(Vision.px(this, 14), 0, 0, Vision.px(this, 12));
+        name.setPadding(Vision.px(this, 14), 0, 0, Vision.px(this, 14));
         left.addView(name);
         ScrollView fs = scroller();
         families = column();
         families.setPadding(0, 0, 0, Vision.px(this, 27));
         fs.addView(families);
         left.addView(fs);
-        root.addView(left, new LinearLayout.LayoutParams(Vision.px(this, 224), ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(left, new LinearLayout.LayoutParams(Vision.px(this, 216), ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout mid = column();
         mid.setClipChildren(true);
-        mid.setPadding(Vision.px(this, 16), 0, Vision.px(this, 24), 0);
-        title = Vision.text(this, "", Vision.HEADING, Vision.IVORY_2, true);
-        title.setPadding(Vision.px(this, 14), Vision.px(this, 8), 0, Vision.px(this, 14));   // on the same line as "Réglages"
+        mid.setPadding(Vision.px(this, 20), 0, Vision.px(this, 28), 0);
+        title = Vision.text(this, "", Vision.TITLE, Vision.IVORY, true);
+        title.setPadding(Vision.px(this, 18), 0, 0, Vision.px(this, 14));   // on the same line as "Réglages"
         mid.addView(title);
         listScroll = scroller();
-        list = column();
-        list.setPadding(0, 0, 0, Vision.px(this, 27));
+        list = new Panels(this);
         listScroll.addView(list);
         mid.addView(listScroll);
         root.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         LinearLayout right = column();
-        right.setPadding(0, Vision.px(this, 46), 0, 0);   // the first line of the lists
+        right.setPadding(0, Vision.px(this, 48), 0, 0);   // the first panel's top
         preview = new Preview(this);
         right.addView(preview, new LinearLayout.LayoutParams(Vision.px(this, PREVIEW), Vision.px(this, PREVIEW * 9 / 16f)));
-        note = Vision.wrap(Vision.text(this, "", Vision.LABEL, Vision.IVORY_2, false), 6);
-        note.setLineSpacing(0, 1.2f);
-        note.setPadding(0, Vision.px(this, 14), 0, 0);
+        about = Vision.wrap(Vision.text(this, "", Vision.HEADING, Vision.IVORY, true), 2);
+        about.setPadding(0, Vision.px(this, 20), 0, 0);
+        right.addView(about);
+        note = Vision.wrap(Vision.text(this, "", Vision.SMALL, Vision.IVORY_2, false), 6);
+        note.setLineSpacing(0, 1.25f);
+        note.setPadding(0, Vision.px(this, 8), 0, 0);
         right.addView(note);
         root.addView(right, new LinearLayout.LayoutParams(Vision.px(this, PREVIEW), ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         Row search = new Row(this, R.drawable.mibox_ic_search, "Rechercher", null, "");
         search.click(() -> open(new Intent(this, VisionSearchActivity.class)));
-        search.setMinimumHeight(Vision.px(this, 42));
+        search.setMinimumHeight(Vision.px(this, 40));
         families.addView(search);
         for (int i = 0; i < FAMILIES.length; i++) {
             int f = i;
             Row r = new Row(this, ICONS[i], FAMILIES[i], null, "");
-            r.setMinimumHeight(Vision.px(this, 42));
+            r.setMinimumHeight(Vision.px(this, 40));
             r.setOnFocusChangeListener((v, on) -> {
                 if (on && !emptying && f != family) show(f);
+                if (on) tell(FAMILIES[f], ABOUT[f]);
             });
             r.click(() -> focusList(0));
             families.addView(r);
@@ -133,8 +144,52 @@ public final class VisionSettingsActivity extends Activity {
         title.setText(Vision.french(s));
     }
 
-    private void say(String s) {
-        note.setText(Vision.french(s));
+    /** On the right, under the picture: what the remote is on. */
+    private void tell(String what, String why) {
+        about.setText(Vision.french(what));
+        note.setText(Vision.french(why == null ? "" : why));
+    }
+
+    private void heading(String of, boolean first) {
+        TextView t = Vision.text(this, of, Vision.LABEL, Vision.IVORY_3, true);
+        t.setPadding(Vision.px(this, 14), Vision.px(this, first ? 0 : 22), 0, Vision.px(this, 10));
+        list.addView(t);
+    }
+
+    /** The lines come in from the side they belong to: 1 going deeper, -1 coming back, 0 for another family. */
+    private void arrive(int from) {
+        if (!Vision.moves(this)) return;
+        float d = Vision.dp(this);
+        list.setAlpha(0f);
+        list.setTranslationX(28 * d * from);
+        list.setTranslationY(from == 0 ? 14 * d : 0);
+        list.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(260).setInterpolator(com.gathin.launchos.design.Motion.ENTER).start();
+    }
+
+    /** The settings' column: every run of lines stands on one rounded panel. */
+    private static final class Panels extends LinearLayout {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        Panels(Activity a) {
+            super(a);
+            setOrientation(VERTICAL);
+            int in = Vision.px(a, 4);
+            setPadding(in, in, in, Vision.px(a, 27));
+            setWillNotDraw(false);
+            paint.setColor(0xFF14171D);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            float in = 4 * Vision.dp(getContext()), r = 18 * Vision.dp(getContext());
+            for (int i = 0; i < getChildCount(); i++) {
+                if (!(getChildAt(i) instanceof Row)) continue;
+                int from = i;
+                while (i + 1 < getChildCount() && getChildAt(i + 1) instanceof Row) i++;
+                View a = getChildAt(from), z = getChildAt(i);
+                c.drawRoundRect(a.getLeft() - in, a.getTop() - in, a.getRight() + in, z.getBottom() + in, r, r, paint);
+            }
+        }
     }
 
     private LinearLayout column() {
@@ -179,6 +234,7 @@ public final class VisionSettingsActivity extends Activity {
         family = f;
         for (int i = 0; i < FAMILIES.length; i++) families.getChildAt(i + 1).setSelected(i == f);
         fill();
+        arrive(0);
         listScroll.scrollTo(0, 0);
         preview.family(f);
     }
@@ -207,10 +263,15 @@ public final class VisionSettingsActivity extends Activity {
         sub = false;
         empty();
         heading(FAMILIES[family]);
-        say("Maintenir OK sur un réglage : revenir à la valeur d’origine.");
         switch (family) {
             case 0:
-                options(Vision.LOOK);
+                heading("L’heure", true);
+                options(Vision.CLOCK, Vision.FACE);
+                heading("L’accueil", false);
+                options(Vision.HOME, Vision.ACCENT, Vision.TEXT, Vision.TAB, Vision.RESUME);
+                heading("La barre haute", false);
+                options(Vision.CAP_NET, Vision.CAP_AUDIO);
+                heading("L’accueil classique", false);
                 action("Réglages de l’accueil classique", "Colonnes, dock, ordre des applis", "", () -> classic());
                 break;
             case 1:
@@ -226,14 +287,16 @@ public final class VisionSettingsActivity extends Activity {
                     action("Activer la barre", "Elle s’affiche grâce au service « Boutons de la télécommande ».", "Service coupé",
                             () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
                 }
+                heading("Barre de volume", RemoteKeysService.on());
                 options(Vision.SOUND);
+                heading("La nuit", false);
                 options(Vision.NIGHTS);
                 break;
             case 4:
                 network();
                 break;
             case 5:
-                action("Boutons Netflix, YouTube et Prime Video", "Choisir l’appli ouverte par chacun", "", () -> open(new Intent(this, RemoteKeysActivity.class)));
+                action("Boutons des applis", "L’appli ouverte par les boutons Netflix, YouTube et Prime Video", "", () -> open(new Intent(this, RemoteKeysActivity.class)));
                 action("Service LaunchOS", "Barre de volume, boutons et mise en veille", RemoteKeysService.on() ? "Actif" : "Coupé",
                         () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
                 break;
@@ -244,7 +307,9 @@ public final class VisionSettingsActivity extends Activity {
                 action("Applis installées", "Écran d’Android", "", () -> open(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
                 break;
             case 7:
+                heading("À l’écran", true);
                 options(Vision.SLEEP);
+                heading("Quand", false);
                 dream();
                 break;
             case 8:
@@ -274,10 +339,15 @@ public final class VisionSettingsActivity extends Activity {
         }
     }
 
-    private void options(Option[] all) {
+    private void options(Option... all) {
         for (Option o : all) {
-            Row r = new Row(this, 0, o.label, o.hint, o.nameOf(Vision.stored(this, o)));
+            Row r = new Row(this, 0, o.label, null, o.nameOf(Vision.stored(this, o)));
+            if (o.isToggle()) r.toggle(Option.ON.equals(Vision.stored(this, o)));
             r.setTag(o);
+            r.setOnFocusChangeListener((v, on) -> {
+                if (on) tell(o.label, (o.hint == null ? "" : o.hint + "\n") + "D’origine : " + o.nameOf(o.def).toLowerCase(java.util.Locale.FRANCE)
+                        + ". Maintenir OK y revient.");
+            });
             r.click(() -> {
                 if (o == Vision.SCENE) open(new Intent(this, ScenesActivity.class));
                 else if (o.isToggle()) set(r, o, Option.ON.equals(Vision.stored(this, o)) ? Option.OFF : Option.ON);
@@ -294,12 +364,16 @@ public final class VisionSettingsActivity extends Activity {
     private void set(Row r, Option o, String value) {
         Vision.set(this, o, value);
         if (o == Vision.PROFILE) SafetyNet.forgive(this);
-        r.value(o.nameOf(value));
+        if (o.isToggle()) r.toggle(Option.ON.equals(value));
+        else r.value(o.nameOf(value));
         preview.family(family);
     }
 
     private Row action(String name, String hint, String value, Runnable r) {
-        Row x = new Row(this, 0, name, hint, value).click(r);
+        Row x = new Row(this, 0, name, null, value).click(r);
+        x.setOnFocusChangeListener((v, on) -> {
+            if (on) tell(name, hint);
+        });
         list.addView(x);
         return x;
     }
@@ -317,15 +391,15 @@ public final class VisionSettingsActivity extends Activity {
         pickedFrom = from;
         empty();
         heading(o.label);
-        say("OK pour garder ce choix, Retour pour ne rien changer.");
         int at = Math.max(0, o.indexOf(was));
         for (int i = 0; i < o.values.length; i++) {
             String v = o.values[i];
             String mark = v.equals(was) ? "Actuel" : v.equals(o.def) ? "D’origine" : "";
             Row r = new Row(this, 0, o.names[i], null, mark);
-            r.setMinimumHeight(Vision.px(this, 42));
+            r.setMinimumHeight(Vision.px(this, 40));
             r.setOnFocusChangeListener((x, on) -> {
                 if (!on || picking != o) return;
+                tell(o.names[o.indexOf(v)], "OK pour garder ce choix, Retour pour ne rien changer.");
                 Vision.set(this, o, v);
                 preview.family(family);
             });
@@ -337,6 +411,7 @@ public final class VisionSettingsActivity extends Activity {
             list.addView(r);
         }
         list.getChildAt(at).requestFocus();
+        arrive(1);
     }
 
     private void cancelPick() {
@@ -349,6 +424,7 @@ public final class VisionSettingsActivity extends Activity {
         pickedFrom = null;
         fill();
         focusList(back);
+        arrive(-1);
         preview.family(family);
     }
 
@@ -412,19 +488,19 @@ public final class VisionSettingsActivity extends Activity {
         back = list.indexOfChild(list.getFocusedChild());
         empty();
         heading("Carnet de santé");
-        say("Ces chiffres restent sur la box. Android ne dit pas à une appli la mémoire utilisée par les autres.");
+        tell("Carnet de santé", "Ces chiffres restent sur la box. Android ne dit pas à une appli la mémoire utilisée par les autres.");
         for (Map.Entry<String, String> x : Health.read(this).entrySet()) {
             Row r = new Row(this, 0, x.getKey(), null, x.getValue());
-            r.setMinimumHeight(Vision.px(this, 42));
+            r.setMinimumHeight(Vision.px(this, 40));
             list.addView(r);
         }
         focusList(0);
     }
 
     private void backup() {
-        action("Quotidien", "Équilibré, fond Prisme, barre Lentille", "", () -> use("quotidien", "Quotidien"));
-        action("Cinéma", "Cinématique, fond Nébuleuse, barre Horizon en bas", "", () -> use("cinema", "Cinéma"));
-        action("Nuit", "Noir pur, barre fine, volume plafonné la nuit", "", () -> use("nuit", "Nuit"));
+        action("Quotidien", "Équilibré, fond Prisme, barre Épure", "", () -> use("quotidien", "Quotidien"));
+        action("Cinéma", "Cinématique, fond Nébuleuse, barre Filet en bas", "", () -> use("cinema", "Cinéma"));
+        action("Nuit", "Noir pur, barre Filet, volume plafonné la nuit", "", () -> use("nuit", "Nuit"));
         action("Exporter les réglages", "Un fichier lisible, sans compte ni nom de réseau", "", () -> {
             String at = Backup.export(this);
             Toast.makeText(this, at == null ? "L’export n’a pas pu être écrit." : "Réglages enregistrés dans " + at + ".", Toast.LENGTH_LONG).show();
@@ -470,7 +546,7 @@ public final class VisionSettingsActivity extends Activity {
         back = list.indexOfChild(list.getFocusedChild());
         empty();
         heading(question);
-        say("Retour pour ne rien changer.");
+        tell(question, "Retour pour ne rien changer.");
         action("Annuler", null, "", this::closeSub);
         action("Continuer", null, "", () -> {
             yes.run();
@@ -557,8 +633,8 @@ public final class VisionSettingsActivity extends Activity {
         Preview(Activity a) {
             super(a);
             this.a = a;
-            setBackground(Edge.glass(a, 14, Vision.BLACK));
-            float r = 14 * Vision.dp(a);
+            setBackground(Edge.glass(a, 18, Vision.BLACK));
+            float r = 18 * Vision.dp(a);
             setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override
                 public void getOutline(View v, android.graphics.Outline o) {
@@ -625,28 +701,32 @@ public final class VisionSettingsActivity extends Activity {
                 m.setOrientation(LinearLayout.VERTICAL);
                 m.setPadding(Vision.px(a, 16), Vision.px(a, 12), Vision.px(a, 16), Vision.px(a, 14));
                 String look = Vision.get(a, Vision.CLOCK);
-                TextView t = Vision.text(a, "21:30", "grande".equals(look) ? 30 : 15, Vision.IVORY, false);
+                ClockView t = new ClockView(a, "grande".equals(look) ? 40 : 19, Vision.IVORY);
+                t.set("21:30");
                 t.setVisibility("aucune".equals(look) ? INVISIBLE : VISIBLE);
                 m.addView(t);
                 m.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
-                TextView tab = Vision.text(a, Vision.TAB.nameOf(Vision.get(a, Vision.TAB)), 12, Vision.accent(a), true);
-                m.addView(tab);
+                TextView tab = Vision.text(a, Vision.TAB.nameOf(Vision.get(a, Vision.TAB)), 12, Vision.IVORY, true);
+                tab.setPadding(Vision.px(a, 9), Vision.px(a, 4), Vision.px(a, 9), Vision.px(a, 4));
+                tab.setBackground(Edge.glass(a, 12, 0x29FFFFFF));
+                m.addView(tab, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
                 LinearLayout row = new LinearLayout(a);
-                row.setPadding(0, Vision.px(a, 8), 0, 0);
+                row.setPadding(0, Vision.px(a, 10), 0, 0);
                 row.setClipChildren(false);
+                row.setClipToPadding(false);   // the focused card is drawn a little larger than its place
                 m.setClipChildren(false);
                 m.setClipToPadding(false);
                 front.setClipChildren(false);
                 for (int i = 0; i < 4; i++) {
                     View c = new View(a);
-                    c.setBackground(Edge.glass(a, 6, 0xE61A1E24));
+                    c.setBackground(Edge.glass(a, 7, 0xE61E222A));
                     if (i == 0) {
-                        c.setForeground(new Edge(a, 6));
+                        c.setForeground(new Edge(a, 7, 3));
                         float s = 1 + Vision.number(a, Vision.FOCUS) / 100f;
                         c.setScaleX(s);
                         c.setScaleY(s);
                     }
-                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Vision.px(a, 48), Vision.px(a, 27));
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Vision.px(a, 56), Vision.px(a, 32));
                     p.setMarginEnd(Vision.px(a, 10));
                     row.addView(c, p);
                 }

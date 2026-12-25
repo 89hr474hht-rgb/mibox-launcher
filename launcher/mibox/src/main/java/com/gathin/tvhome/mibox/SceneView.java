@@ -193,8 +193,13 @@ final class SceneView extends TextureView implements TextureView.SurfaceTextureL
         if (surface == null || surface == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(display, surface, surface, context)) return false;
         FloatBuffer quad = ByteBuffer.allocateDirect(24).order(ByteOrder.nativeOrder()).asFloatBuffer();
         quad.put(new float[]{-1, -1, 3, -1, -1, 3}).position(0);
+        // Copied into OpenGL's own memory: it would only borrow a Java buffer, which is freed while still being drawn.
+        int[] vbo = new int[1];
+        GLES20.glGenBuffers(1, vbo, 0);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbo[0]);
+        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, 24, quad, GLES20.GL_STATIC_DRAW);
         GLES20.glEnableVertexAttribArray(0);
-        GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, quad);
+        GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, 0);
         broken = false;
         return true;
     }

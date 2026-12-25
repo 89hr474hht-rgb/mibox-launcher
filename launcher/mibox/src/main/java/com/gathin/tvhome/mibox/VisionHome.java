@@ -77,8 +77,10 @@ final class VisionHome extends FrameLayout {
     private final Activity home;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SharedPreferences prefs;
-    private final TextView clock, date;
-    private final LinearLayout capsule, widgets, tabs, cards;
+    private final ClockView clock;
+    private final TextView date;
+    private final LinearLayout capsule, widgets, cards;
+    private final Tabs tabs;
     private final HorizontalScrollView scroll;
     private final TextView empty;
     private final View[] sections;
@@ -94,7 +96,7 @@ final class VisionHome extends FrameLayout {
     private ControlCenter center;
     private final String builtFor;
     /** The grid: a card and the space after it. What can be picked up again takes two cards, so every edge lines up. */
-    private static final int CARD = 176, GAP = 16;
+    private static final int CARD = 192, HIGH = 108, GAP = 18, ROUND = 18;
 
     private final BroadcastReceiver ticks = new BroadcastReceiver() {
         @Override
@@ -135,7 +137,7 @@ final class VisionHome extends FrameLayout {
     /** What was built from the settings: when it changes, the screen is built again. */
     static String signature(Context c) {
         StringBuilder s = new StringBuilder();
-        for (Option o : new Option[]{Vision.HOME, Vision.ACCENT, Vision.TEXT, Vision.CLOCK, Vision.RESUME, Vision.CAP_NET, Vision.CAP_AUDIO, Vision.FOCUS, Vision.PROFILE}) {
+        for (Option o : new Option[]{Vision.HOME, Vision.ACCENT, Vision.TEXT, Vision.CLOCK, Vision.FACE, Vision.RESUME, Vision.CAP_NET, Vision.CAP_AUDIO, Vision.FOCUS, Vision.PROFILE}) {
             s.append(Vision.get(c, o)).append('|');
         }
         return s.toString();
@@ -170,27 +172,26 @@ final class VisionHome extends FrameLayout {
         addView(veil, match());
 
         float k = Vision.textScale(home);
-        int side = Vision.px(home, 48), top = Vision.px(home, 27);
+        int side = Vision.px(home, 48), top = Vision.px(home, 32);
         String look = Vision.get(home, Vision.CLOCK);
         LinearLayout when = column();
         boolean big = "grande".equals(look);
-        clock = Vision.text(home, "", (big ? 68 : Vision.TITLE) * k, Vision.IVORY, false);
-        if (big && UiFonts.light(home) != null) clock.setTypeface(UiFonts.light(home));
-        if (big) clock.setTranslationX(-4 * Vision.dp(home) * k);   // a digit's own margin: its ink starts where the date does
-        clock.setFontFeatureSettings("tnum");
-        date = Vision.text(home, "", (big ? Vision.HEADING : Vision.SMALL) * k, Vision.IVORY_2, false);
-        date.setPadding(0, Vision.px(home, 4), 0, 0);
-        when.addView(clock);
+        date = Vision.text(home, "", (big ? Vision.BODY : Vision.SMALL) * k, Vision.IVORY, false);
+        if (UiFonts.medium(home) != null) date.setTypeface(UiFonts.medium(home));
+        date.setAlpha(0.8f);
+        date.setShadowLayer(10 * Vision.dp(home), 0, 0, 0x73000000);
+        clock = new ClockView(home, (big ? 92 : 40) * k, Vision.IVORY);
+        clock.shadow();
         when.addView(date);
+        LinearLayout.LayoutParams ck = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ck.topMargin = Vision.px(home, big ? 14 : 10);
+        when.addView(clock, ck);
         when.setVisibility("aucune".equals(look) ? GONE : VISIBLE);
         LayoutParams wp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
         wp.setMargins(side, top, 0, 0);
         addView(when, wp);
 
         capsule = line();
-        capsule.setBackground(Edge.glass(home, 26, 0xB30B0D10));
-        int in = Vision.px(home, 5);
-        capsule.setPadding(in, in, in, in);
         LayoutParams cp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
         cp.setMargins(0, top, side, 0);
         addView(capsule, cp);
@@ -204,25 +205,17 @@ final class VisionHome extends FrameLayout {
         widgets.setPadding(side, Vision.px(home, 8), side, Vision.px(home, 18));
         below.addView(widgets);
 
-        tabs = line();
-        tabs.setPadding(side - Vision.px(home, 14), 0, side, 0);
-        below.addView(tabs);
+        tabs = new Tabs(home);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tp.setMarginStart(side - Vision.px(home, 16));   // the names line up with the cards, the pill goes a little outside
+        below.addView(tabs, tp);
         for (int i = 0; i < TABS.length; i++) {
             String t = TABS[i];
-            TextView v = Vision.text(home, TAB_NAMES[i], Vision.BODY * k, Vision.IVORY, true);
-            v.setPadding(Vision.px(home, 14), Vision.px(home, 8), Vision.px(home, 14), Vision.px(home, 8));
-            v.setFocusable(true);
-            v.setClickable(true);
-            v.setBackground(Row.ground(home, 18));
-            v.setForeground(Edge.onFocus(home, 18));
-            v.setTag(t);
-            v.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_selected}, {}},
-                    new int[]{Vision.IVORY, Vision.accent(home), Vision.IVORY_2}));
+            TextView v = tabs.add(TAB_NAMES[i], t, Vision.BODY * k);
             v.setOnFocusChangeListener((x, f) -> {
                 if (f && !emptying && !t.equals(tab)) pick(t);
             });
             v.setOnClickListener(x -> into(3));
-            tabs.addView(v);
         }
 
         scroll = new HorizontalScrollView(home);
@@ -232,9 +225,9 @@ final class VisionHome extends FrameLayout {
         scroll.setFocusable(false);
         cards = line();
         cards.setGravity(Gravity.TOP);
-        cards.setPadding(side, Vision.px(home, 14), side, 0);
+        cards.setPadding(side, Vision.px(home, 24), side, 0);
         scroll.addView(cards, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        below.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Vision.px(home, 158)));
+        below.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Vision.px(home, 174)));
         empty = Vision.text(home, "", Vision.BODY * k, Vision.IVORY_2, false);
         empty.setPadding(0, Vision.px(home, 40), 0, 0);
 
@@ -367,7 +360,7 @@ final class VisionHome extends FrameLayout {
 
     private void time() {
         Date now = new Date();
-        clock.setText(new SimpleDateFormat("HH:mm", Locale.FRANCE).format(now));
+        clock.set(new SimpleDateFormat("HH:mm", Locale.FRANCE).format(now));
         String d = new SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(now);
         date.setText(d.substring(0, 1).toUpperCase(Locale.FRANCE) + d.substring(1));
     }
@@ -399,18 +392,25 @@ final class VisionHome extends FrameLayout {
         LinearLayout b = line();
         int pad = Vision.px(home, 11);
         b.setPadding(pad, 0, pad, 0);
-        b.setMinimumHeight(Vision.px(home, 40));
+        b.setMinimumHeight(Vision.px(home, 42));
+        b.setMinimumWidth(Vision.px(home, 42));
+        b.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams apart = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        apart.setMarginStart(Vision.px(home, 10));
+        b.setLayoutParams(apart);
         b.setFocusable(true);
         b.setClickable(true);
         b.setContentDescription(said);
-        b.setBackground(Row.ground(home, 20));
-        b.setForeground(Edge.onFocus(home, 20));
+        b.setBackground(round(home, 21));
         ImageView i = new ImageView(home);
         i.setImageResource(icon);
-        i.setImageTintList(ColorStateList.valueOf(Vision.IVORY));
+        i.setImageTintList(ink());
+        i.setDuplicateParentStateEnabled(true);
         b.addView(i, new LinearLayout.LayoutParams(Vision.px(home, 20), Vision.px(home, 20)));
         if (text != null) {
             TextView t = Vision.text(home, text, Vision.SMALL, Vision.IVORY, false);
+            t.setTextColor(ink());
+            t.setDuplicateParentStateEnabled(true);
             t.setMaxWidth(Vision.px(home, 150));
             t.setPadding(Vision.px(home, 8), 0, 0, 0);
             b.addView(t);
@@ -426,7 +426,24 @@ final class VisionHome extends FrameLayout {
             b.addView(d, dp);
         }
         b.setOnClickListener(click);
+        b.setOnFocusChangeListener((v, f) -> Vision.lift(v, f, 1.06f));
         return b;
+    }
+
+    /** A button standing on the wallpaper: dark, ivory once the remote is on it. */
+    private static android.graphics.drawable.StateListDrawable round(Context c, float radius) {
+        android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+        GradientDrawable on = new GradientDrawable();
+        on.setColor(Vision.IVORY);
+        on.setCornerRadius(radius * Vision.dp(c));
+        s.setExitFadeDuration(120);
+        s.addState(new int[]{android.R.attr.state_focused}, on);
+        s.addState(new int[0], Edge.glass(c, radius, 0x8C101216));
+        return s;
+    }
+
+    private static ColorStateList ink() {
+        return new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{0xFF101216, Vision.IVORY});
     }
 
     private void center() {
@@ -477,8 +494,8 @@ final class VisionHome extends FrameLayout {
 
     private View widget(Bitmap art, int icon, String title, String line, float progress, OnClickListener click) {
         LinearLayout w = line();
-        w.setBackground(Edge.glass(home, 16, 0xB30B0D10));
-        w.setForeground(Edge.onFocus(home, 16));
+        w.setBackground(Edge.glass(home, ROUND, 0xCC101216));
+        w.setForeground(Edge.onFocus(home, ROUND));
         w.setFocusable(true);
         w.setClickable(true);
         w.setOnClickListener(click);
@@ -489,20 +506,20 @@ final class VisionHome extends FrameLayout {
         if (art != null) {
             p.setImageBitmap(art);
             p.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            round(p, 8);
+            round(p, 10);
         } else {
             p.setImageResource(icon);
             p.setImageTintList(ColorStateList.valueOf(Vision.IVORY));
             p.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         }
-        w.addView(p, new LinearLayout.LayoutParams(Vision.px(home, art != null ? 92 : 36), Vision.px(home, 52)));
+        w.addView(p, new LinearLayout.LayoutParams(Vision.px(home, art != null ? 100 : 36), Vision.px(home, 56)));
         LinearLayout c = column();
         c.setPadding(Vision.px(home, 14), 0, Vision.px(home, 6), 0);
         c.addView(Vision.text(home, title, Vision.BODY, Vision.IVORY, true));
         TextView l = Vision.text(home, line == null ? "" : line, Vision.LABEL, Vision.IVORY_2, false);
         l.setPadding(0, Vision.px(home, 4), 0, Vision.px(home, 6));
         c.addView(l);
-        if (progress > 0) c.addView(new Gauge(home, progress), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Vision.px(home, 3)));
+        if (progress > 0) c.addView(new Gauge(home, progress), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Vision.px(home, 4)));
         w.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Vision.px(home, 2 * CARD + GAP), ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginEnd(Vision.px(home, GAP));
@@ -554,15 +571,23 @@ final class VisionHome extends FrameLayout {
                 boolean same = loaded && ids(found).equals(ids(all));
                 all = found;
                 loaded = true;
+                if (!same) forget(found);
                 if (!same || "recentes".equals(tab) || !prefs.getString(FAVORITES, "").equals(filledWith)) fill();
                 greet();
             });
         });
     }
 
+    /** Drops the pictures of apps that are gone, and those from before an update. */
+    private static void forget(List<HomeApps.App> found) {
+        java.util.Set<String> keep = new java.util.HashSet<>();
+        for (HomeApps.App a : found) keep.add(a.picture);
+        PICS.keySet().retainAll(keep);
+    }
+
     private static List<String> ids(List<HomeApps.App> l) {
         List<String> out = new ArrayList<>();
-        for (HomeApps.App a : l) out.add(a.id + a.name);
+        for (HomeApps.App a : l) out.add(a.picture + a.name);
         return out;
     }
 
@@ -591,7 +616,7 @@ final class VisionHome extends FrameLayout {
                 boolean system = (a.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                 if (!tv && (system || seen.contains(a.packageName))) continue;
                 String id = cn.flattenToShortString();
-                out.put(id, new HomeApps.App(id, a.packageName, String.valueOf(r.loadLabel(pm)), a.applicationInfo.category));
+                out.put(id, new HomeApps.App(id, a.packageName, String.valueOf(r.loadLabel(pm)), a.applicationInfo.category, a.applicationInfo.sourceDir));
                 if (tv) seen.add(a.packageName);
             }
         }
@@ -607,20 +632,31 @@ final class VisionHome extends FrameLayout {
     }
 
     private void marks() {
-        for (int i = 0; i < tabs.getChildCount(); i++) tabs.getChildAt(i).setSelected(tab.equals(tabs.getChildAt(i).getTag()));
         last[2] = tabs.getChildAt(Math.max(0, Arrays.asList(TABS).indexOf(tab)));
+        tabs.choose(last[2]);
     }
 
     private void pick(String t) {
         if (t.equals(tab)) return;
+        boolean forward = Arrays.asList(TABS).indexOf(t) > Arrays.asList(TABS).indexOf(tab);
         tab = t;
         last[3] = null;
         marks();
         fill();
-        if (Vision.moves(home)) {
-            cards.setAlpha(0f);
-            cards.setTranslationX(24 * Vision.dp(home));
-            cards.animate().alpha(1f).translationX(0f).setDuration(260).setInterpolator(com.gathin.launchos.design.Motion.ENTER).start();
+        arrive(forward ? 1 : -1);
+    }
+
+    /** The cards come in one after the other, from the side the pill went to; from below (0) when the home first shows. */
+    private void arrive(int from) {
+        if (!Vision.moves(home)) return;
+        float far = 44 * Vision.dp(home);
+        for (int i = 0; i < Math.min(8, cards.getChildCount()); i++) {
+            View v = cards.getChildAt(i);
+            v.setAlpha(0f);
+            v.setTranslationX(from * far);
+            v.setTranslationY(from == 0 ? far : 0);
+            v.animate().alpha(1f).translationX(0f).translationY(0f).setStartDelay(30L * (from < 0 ? Math.min(4, cards.getChildCount() - 1) - Math.min(4, i) : i))
+                    .setDuration(380).setInterpolator(com.gathin.launchos.design.Motion.ENTER).start();
         }
     }
 
@@ -657,6 +693,7 @@ final class VisionHome extends FrameLayout {
             }
             if (!into(3)) into(2);
         }
+        if (first && loaded && !list.isEmpty()) arrive(0);
     }
 
     private View card(HomeApps.App a) {
@@ -667,28 +704,32 @@ final class VisionHome extends FrameLayout {
         box.setClickable(true);
         box.setContentDescription(a.name);
         FrameLayout tile = new FrameLayout(home);
-        tile.setBackgroundColor(0xFF15181D);
-        round(tile, 14);
+        tile.setBackgroundColor(0xFF171A20);
+        round(tile, ROUND);
         ImageView img = new ImageView(home);
         tile.addView(img, match());
         FrameLayout frame = new FrameLayout(home);
-        frame.addView(tile, match());
+        frame.setClipChildren(false);
+        // The ring and its halo stand behind the picture, a dark line apart from it.
         View edge = new View(home);
-        edge.setBackground(new Edge(home, 14));
+        Edge ring = new Edge(home, ROUND, 5);
+        edge.setBackground(ring);
         edge.setAlpha(0f);
         frame.addView(edge, match());
-        box.addView(frame, new LinearLayout.LayoutParams(Vision.px(home, CARD), Vision.px(home, 99)));
+        frame.addView(tile, match());
+        box.addView(frame, new LinearLayout.LayoutParams(Vision.px(home, CARD), Vision.px(home, HIGH)));
         TextView name = Vision.text(home, a.name, Vision.SMALL * Vision.textScale(home), Vision.IVORY, true);
         name.setGravity(Gravity.CENTER);
         name.setMaxWidth(Vision.px(home, CARD));
         name.setAlpha(0.62f);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = Vision.px(home, 12);
+        np.topMargin = Vision.px(home, 15);
         box.addView(name, np);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.setMarginEnd(Vision.px(home, GAP));
         box.setLayoutParams(bp);
         box.setOnFocusChangeListener((v, f) -> {
+            if (f) ring.tone(tone(a));
             Vision.lift(frame, f, scale);
             edge.animate().alpha(f ? 1f : 0f).setDuration(Vision.moves(home) ? 160 : 0).start();
             name.animate().alpha(f ? 1f : 0.62f).setDuration(Vision.moves(home) ? 160 : 0).start();
@@ -696,13 +737,13 @@ final class VisionHome extends FrameLayout {
         });
         box.setOnClickListener(v -> {
             if (moving != null) endMove();
-            else open(a);
+            else open(a, frame);
         });
         box.setOnLongClickListener(v -> {
             menu(frame, a);
             return true;
         });
-        picture(a, img, tile);
+        picture(a, img, tile, () -> ring.tone(tone(a)));
         return box;
     }
 
@@ -710,8 +751,7 @@ final class VisionHome extends FrameLayout {
         int to = v.getLeft() - (getWidth() - v.getWidth()) / 3;
         if (Vision.moves(home)) scroll.smoothScrollTo(to, 0);
         else scroll.scrollTo(to, 0);
-        Pic p = PICS.get(a.id);
-        int t = p == null ? 0 : p.tone;
+        int t = tone(a);
         if (t != tone && Scenes.PALETTE_APP.equals(Vision.get(home, Vision.PALETTE))) {
             tone = t;
             main.removeCallbacks(recolor);
@@ -719,17 +759,24 @@ final class VisionHome extends FrameLayout {
         }
     }
 
-    private void picture(HomeApps.App a, ImageView img, View tile) {
-        Pic known = PICS.get(a.id);
-        if (known != null) {
-            put(known, img, tile);
+    private static int tone(HomeApps.App a) {
+        Pic p = PICS.get(a.picture);
+        return p == null ? 0 : p.tone;
+    }
+
+    private void picture(HomeApps.App a, ImageView img, View tile, Runnable known) {
+        Pic had = PICS.get(a.picture);
+        if (had != null) {
+            put(had, img, tile);
+            known.run();
             return;
         }
         WORK.execute(() -> {
             Pic p = read(a);
             main.post(() -> {
-                PICS.put(a.id, p);
+                PICS.put(a.picture, p);
                 put(p, img, tile);
+                known.run();
             });
         });
     }
@@ -739,7 +786,9 @@ final class VisionHome extends FrameLayout {
             img.setImageBitmap(p.banner);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         } else {
-            tile.setBackgroundColor(0xFF000000 | Scenes.mix(0x15181D, p.tone == 0 ? 0x2A3038 : p.tone, 0.34f));
+            int own = p.tone == 0 ? 0x3A424E : p.tone;
+            tile.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF000000 | Scenes.mix(0x15181D, own, 0.62f), 0xFF000000 | Scenes.mix(0x101216, own, 0.2f)}));
             img.setImageBitmap(p.icon);
             img.setScaleType(ImageView.ScaleType.CENTER);
         }
@@ -762,8 +811,8 @@ final class VisionHome extends FrameLayout {
                 i = info.loadIcon(pm);
             }
             if (b != null && b.getIntrinsicWidth() < b.getIntrinsicHeight() * 1.4f) b = null;
-            if (b != null) p.banner = bitmap(b, Vision.px(home, 176), Vision.px(home, 99));
-            else if (i != null) p.icon = bitmap(i, Vision.px(home, 56), Vision.px(home, 56));
+            if (b != null) p.banner = bitmap(b, Vision.px(home, CARD), Vision.px(home, HIGH));
+            else if (i != null) p.icon = bitmap(i, Vision.px(home, 60), Vision.px(home, 60));
             Bitmap from = p.banner != null ? p.banner : p.icon;
             if (from != null && p.tone == 0) {
                 Bitmap s = Bitmap.createScaledBitmap(from, 24, 24, true);
@@ -789,7 +838,7 @@ final class VisionHome extends FrameLayout {
         return b;
     }
 
-    private void open(HomeApps.App a) {
+    private void open(HomeApps.App a, View from) {
         ComponentName cn = ComponentName.unflattenFromString(a.id);
         if (cn == null) return;
         opened(home, a.id);
@@ -797,7 +846,9 @@ final class VisionHome extends FrameLayout {
         if (!a.pkg.equals(home.getPackageName())) {
             i.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         }
-        startActivitySafe(i);
+        // The app grows out of its card.
+        android.os.Bundle grow = Vision.moves(home) ? android.app.ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.getWidth(), from.getHeight()).toBundle() : null;
+        startActivitySafe(i, grow);
     }
 
     static void opened(Context c, String id) {
@@ -806,8 +857,12 @@ final class VisionHome extends FrameLayout {
     }
 
     private boolean startActivitySafe(Intent i) {
+        return startActivitySafe(i, null);
+    }
+
+    private boolean startActivitySafe(Intent i, android.os.Bundle how) {
         try {
-            home.startActivity(i);
+            home.startActivity(i, how);
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(home, R.string.mibox_screen_unavailable, Toast.LENGTH_LONG).show();

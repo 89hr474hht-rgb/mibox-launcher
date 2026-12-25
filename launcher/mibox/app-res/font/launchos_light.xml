@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- mibox-launcher fork: LaunchOS's text face, Inter (SIL Open Font License 1.1, mibox/fonts/OFL-Inter.txt), at
+<!-- mibox-launcher fork: LaunchOS's text face, Manrope (SIL Open Font License 1.1, mibox/fonts/OFL-Manrope.txt), at
      weight 300. Built once per process, like upstream's outfit_* families. -->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">

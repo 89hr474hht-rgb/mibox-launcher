@@ -218,8 +218,8 @@ final class Backup {
         m.put(Vision.PROFILE, cinema ? "cinematique" : "equilibre");
         m.put(Vision.SCENE, cinema ? "nebuleuse" : night ? Scenes.NONE : "prisme");
         m.put(Vision.LIGHT, night ? "discret" : "normal");
-        m.put(Vision.BAR_STYLE, cinema ? "horizon" : night ? "trait" : "lentille");
-        m.put(Vision.BAR_PLACE, cinema ? "bas" : "droite");
+        m.put(Vision.BAR_STYLE, cinema || night ? "filet" : "epure");
+        m.put(Vision.BAR_PLACE, cinema ? "bas" : "hautdroite");
         m.put(Vision.NIGHT, night ? Option.ON : Option.OFF);
         m.put(Vision.AMBIENT, cinema ? "cinema" : night ? "noir" : "horloge");
         return m;

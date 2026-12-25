@@ -39,6 +39,9 @@ final class VolumeBar {
     private int lastLevel = -1;
     private boolean lastMute;
     private String lastOut;
+    /** When Android last said the volume moved, and on which speaker: the one whose keys the box itself answers. */
+    private long heardAt;
+    private String heardOn = "";
     private int against;
     private long againstAt, freeUntil;
     private SoundPool pool;
@@ -87,6 +90,8 @@ final class VolumeBar {
         // Changing speaker changes the volume too, as each has its own: that is not somebody pressing the key.
         boolean moved = !out.equals(lastOut);
         lastOut = out;
+        heardAt = SystemClock.uptimeMillis();
+        if (!moved) heardOn = out;
         if (v == lastLevel && mute == lastMute && !moved) return;
         boolean up = v > lastLevel;
         lastLevel = v;
@@ -103,7 +108,29 @@ final class VolumeBar {
         }
         if (!Vision.on(c, Vision.BAR)) return;
         show((float) v / max, mute, AudioOut.read(c), capped);
+        if (capped && view != null) view.nudge(1);
         if (!mute && Vision.on(c, Vision.BAR_TICK)) tick();
+    }
+
+    /**
+     * The remote's volume key went down. At the end of the scale Android says nothing, as the level stays put: the bar
+     * is shown all the same, with a small push. Only for a speaker whose level the box was seen to hold: on the TV's
+     * own speakers the key goes to the TV over HDMI, and its level is not known here.
+     */
+    void pressed(boolean up) {
+        long at = SystemClock.uptimeMillis();
+        main.postDelayed(() -> {
+            if (quiet || heardAt >= at || !Vision.on(c, Vision.BAR) || am.isVolumeFixed()) return;
+            AudioOut out = AudioOut.read(c);
+            int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), v = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (!out.bluetooth && !out.name.equals(heardOn) || !atEnd(v, max, up)) return;
+            show((float) v / max, am.isStreamMute(AudioManager.STREAM_MUSIC), out, false);
+            if (view != null) view.nudge(up ? 1 : -1);
+        }, 120);
+    }
+
+    static boolean atEnd(int v, int max, boolean up) {
+        return up ? v >= max : v <= 0;
     }
 
     /** The highest level allowed now, or -1. */
@@ -153,14 +180,17 @@ final class VolumeBar {
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
         p.gravity = gravity(l.place);
-        p.x = Vision.px(c, p.gravity == (Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL) ? 0 : 20);
-        p.y = Vision.px(c, (p.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.CENTER_VERTICAL ? 0 : 20);
+        // The bar's own room for its shadow takes it to the safe area's edge.
+        p.x = Vision.px(c, (p.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL ? 0 : 32);
+        p.y = Vision.px(c, (p.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.CENTER_VERTICAL ? 0 : 14);
         p.setTitle("LaunchOS volume");
         return p;
     }
 
     static int gravity(String place) {
         switch (place) {
+            case "haut":
+                return Gravity.TOP | Gravity.CENTER_HORIZONTAL;
             case "gauche":
                 return Gravity.START | Gravity.CENTER_VERTICAL;
             case "hautdroite":

@@ -196,9 +196,10 @@ final class MiboxMenu {
         st.setText(value);
         if (body != null) st.setTypeface(body);
         if (edged) {
-            row.setBackground(Row.ground(home, 12));
-            row.setForeground(Edge.onFocus(home, 12));
-            title.setTextColor(Vision.IVORY);
+            row.setBackground(Row.ground(home, 14));
+            title.setDuplicateParentStateEnabled(true);
+            ((View) title.getParent()).setDuplicateParentStateEnabled(true);
+            title.setTextColor(Row.ink(Vision.IVORY));
         }
         row.findViewById(R.id.mibox_bt_dot).setVisibility(good ? View.VISIBLE : View.GONE);
         return row;

@@ -96,6 +96,10 @@ public final class RemoteKeysService extends AccessibilityService {
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
         // Only the app buttons of the remote this box ships with (RemoteRemap); every other key passes untouched.
+        int key = event.getKeyCode();
+        if (volume != null && event.getAction() == KeyEvent.ACTION_DOWN && (key == KeyEvent.KEYCODE_VOLUME_UP || key == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            volume.pressed(key == KeyEvent.KEYCODE_VOLUME_UP);   // only told: the key goes on to Android
+        }
         int code = RemoteRemap.button(event);
         if (code < 0) return false;
         String target = RemoteRemap.target(this, code);

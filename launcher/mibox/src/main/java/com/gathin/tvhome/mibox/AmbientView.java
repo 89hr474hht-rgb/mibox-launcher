@@ -1,6 +1,7 @@
 package com.gathin.tvhome.mibox;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -61,7 +62,8 @@ final class AmbientView extends FrameLayout {
         box.addView(title);
         box.addView(artist);
         clock = Vision.text(c, "", playing ? 22 : 40, playing ? 0x80F6F4EF : 0x9EF6F4EF, false);
-        if (UiFonts.light(c) != null) clock.setTypeface(UiFonts.light(c));
+        Typeface face = UiFonts.clock(c, Vision.get(c, Vision.FACE));
+        if (face != null) clock.setTypeface(face);
         box.addView(clock);
         LayoutParams bp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 playing ? Gravity.CENTER : Gravity.BOTTOM | Gravity.START);

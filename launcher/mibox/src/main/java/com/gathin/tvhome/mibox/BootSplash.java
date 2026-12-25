@@ -5,29 +5,24 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.Interpolator;
-import android.util.TypedValue;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
-import com.gathin.launchos.design.Monogram;
 import com.gathin.launchos.design.Motion;
 
 /**
  * LaunchOS's start-up screen: once per boot, the first time the home screen comes up after the box starts (never when
- * coming back to Home). On true black, a line of light goes through a lens (OpeningView) while "LaunchOS" comes in
- * under it, in a calm serif (a subset of Newsreader, see FONT-LICENSE-WORDMARK-OFL.txt), with the opening's sound
+ * coming back to Home). On true black, a point of light opens into a line and the name rises out of it (OpeningView),
+ * with the opening's sound
  * when it is on. It takes {@link #MIN_MS}; the screen then fades away while the home screen settles into place. It is
  * its own full-screen window, so the remote's keys do nothing until it is gone, and any key ends it. With Android's
  * animations off, the finished mark and the name are shown for the same time.
@@ -49,7 +44,6 @@ final class BootSplash extends Dialog {
     private boolean begun, leaving;
     private OpeningView opening;
     private android.media.MediaPlayer sound;
-    private TextView title;
     private ValueAnimator clock;
     private Runnable onGone;
 
@@ -108,24 +102,11 @@ final class BootSplash extends Dialog {
         super.onCreate(state);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         Context c = getContext();
-        float dp = c.getResources().getDisplayMetrics().density;
 
         FrameLayout root = new FrameLayout(c);
         opening = new OpeningView(c);
         root.addView(opening, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        title = new TextView(c);
-        title.setText(R.string.mibox_splash_name);
-        title.setTextColor(Monogram.CREAM);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 56);
-        title.setTypeface(wordmark(c));
-        title.setIncludeFontPadding(false);
-        // A soft shade under the letters keeps them clear of the line of light.
-        title.setShadowLayer(28 * dp, 0, 0, 0xCC000000);
-        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        under.topMargin = Math.round(c.getResources().getDisplayMetrics().heightPixels * 0.64f);
-        root.addView(title, under);
         setContentView(root);
 
         Window w = getWindow();
@@ -143,7 +124,6 @@ final class BootSplash extends Dialog {
             home.getWindow().getDecorView().postDelayed(this::leave, MIN_MS);
             return;
         }
-        title.setAlpha(0f);
         // The timeline starts once the screen is really shown: at boot the home screen can take seconds to draw
         // its first frame, and the start-up screen appears with it.
         home.getWindow().getDecorView().postDelayed(this::begin, 6000);
@@ -175,22 +155,7 @@ final class BootSplash extends Dialog {
 
     /** One frame of the timeline, t ms after the start. */
     private void tick(long t) {
-        float dp = getContext().getResources().getDisplayMetrics().density;
         opening.at(Math.min(1f, (float) t / MIN_MS));
-        // The name comes in once the light has been through the lens, its letters drawing together.
-        float s = EASE.getInterpolation(clamp((t - 1500) / 900f));
-        title.setAlpha(s);
-        title.setLetterSpacing(0.04f + 0.14f * (1 - s));
-        title.setTranslationY(10 * dp * (1 - s));
-    }
-
-    /** The name's typeface: the wordmark cut, else the system serif if the font cannot be read. */
-    private static Typeface wordmark(Context c) {
-        try {
-            return c.getResources().getFont(R.font.launchos_wordmark);
-        } catch (RuntimeException e) {
-            return Typeface.SERIF;
-        }
     }
 
     /** Fades out while the home screen behind settles into place. */
@@ -204,14 +169,25 @@ final class BootSplash extends Dialog {
             dismiss();
             return;
         }
+        // The black goes with the name, and the home comes up through it to its place.
+        Window w = getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0));
+        w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
         if (content != null) {
-            content.setScaleX(1.04f);
-            content.setScaleY(1.04f);
-            content.animate().scaleX(1f).scaleY(1f).setDuration(800).setInterpolator(EASE).start();
+            content.setScaleX(1.05f);
+            content.setScaleY(1.05f);
+            content.animate().scaleX(1f).scaleY(1f).setDuration(900).setInterpolator(EASE).start();
         }
-        title.animate().scaleX(1.03f).scaleY(1.03f).alpha(0f).setDuration(420).setInterpolator(EASE).start();
-        root.animate().alpha(0f).setStartDelay(120).setDuration(520).setInterpolator(EASE)
-                .withEndAction(this::dismiss).start();
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f).setDuration(560);
+        a.setInterpolator(null);
+        a.addUpdateListener(x -> opening.leave((float) x.getAnimatedValue()));
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                dismiss();
+            }
+        });
+        a.start();
     }
 
     @Override
@@ -285,7 +261,4 @@ final class BootSplash extends Dialog {
         a.start();
     }
 
-    private static float clamp(float v) {
-        return v < 0 ? 0 : v > 1 ? 1 : v;
-    }
 }

@@ -18,7 +18,7 @@ import android.widget.TextView;
  * motion and its pace on a line of buttons above. OK on a theme keeps it. Everything is drawn by the box.
  */
 public final class ScenesActivity extends Activity {
-    private static final String[] SHORT = {"Couleurs", "Effet", "Mouvement", "Lumière", "Rotation"};
+    private static final String[] SHORT = {"Couleurs", "Animation", "Mouvement", "Lumière", "Rotation"};
     private static final Option[] TOOLS = {Vision.PALETTE, Vision.EFFECT, Vision.SPEED, Vision.LIGHT, Vision.TURN};
 
     private SceneView scene;
@@ -54,8 +54,12 @@ public final class ScenesActivity extends Activity {
         for (Option o : TOOLS) {
             TextView b = Vision.text(this, "", Vision.SMALL, Vision.IVORY, false);
             b.setPadding(Vision.px(this, 14), Vision.px(this, 9), Vision.px(this, 14), Vision.px(this, 9));
-            b.setBackground(Edge.glass(this, 18, 0xCC0B0D10));
-            b.setForeground(Edge.onFocus(this, 18));
+            android.graphics.drawable.StateListDrawable g = new android.graphics.drawable.StateListDrawable();
+            g.setExitFadeDuration(120);
+            g.addState(new int[]{android.R.attr.state_focused}, Edge.glass(this, 20, Vision.IVORY));
+            g.addState(new int[0], Edge.glass(this, 20, 0xCC101216));
+            b.setBackground(g);
+            b.setTextColor(Row.ink(Vision.IVORY));
             b.setFocusable(true);
             b.setClickable(true);
             b.setTag(o);
@@ -114,12 +118,12 @@ public final class ScenesActivity extends Activity {
         box.setContentDescription(Vision.SCENE.names[i]);
         FrameLayout tile = new FrameLayout(this);
         ImageView img = new ImageView(this);
-        img.setBackground(Edge.glass(this, 10, Vision.BLACK));
+        img.setBackground(Edge.glass(this, 14, Vision.BLACK));
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         img.setClipToOutline(true);
         tile.addView(img);
         View edge = new View(this);
-        edge.setBackground(new Edge(this, 10));
+        edge.setBackground(new Edge(this, 14, 4));
         edge.setVisibility(View.INVISIBLE);
         tile.addView(edge);
         box.addView(tile, new LinearLayout.LayoutParams(Vision.px(this, 128), Vision.px(this, 72)));

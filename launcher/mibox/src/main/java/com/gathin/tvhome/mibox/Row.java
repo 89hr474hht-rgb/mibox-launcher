@@ -27,8 +27,7 @@ final class Row extends LinearLayout {
         setMinimumHeight(Vision.px(c, 48));
         setFocusable(true);
         setClickable(true);
-        setBackground(ground(c, 12));
-        setForeground(Edge.onFocus(c, 12));
+        setBackground(ground(c, 14));
 
         icon = new ImageView(c);
         LayoutParams ip = new LayoutParams(Vision.px(c, 20), Vision.px(c, 20));
@@ -38,15 +37,19 @@ final class Row extends LinearLayout {
 
         names = new LinearLayout(c);
         names.setOrientation(VERTICAL);
-        title = Vision.text(c, name, Vision.BODY, Vision.IVORY, true);
+        title = lit(Vision.text(c, name, Vision.BODY, Vision.IVORY, true), Vision.IVORY);
+        if (UiFonts.medium(c) != null) title.setTypeface(UiFonts.medium(c));
         names.addView(title);
+        names.setDuplicateParentStateEnabled(true);
         hint = Vision.wrap(Vision.text(c, explanation, Vision.LABEL, Vision.IVORY_2, false), 2);
+        lit(hint, Vision.IVORY_3);
         hint.setPadding(0, Vision.px(c, 2), 0, 0);
         names.addView(hint);
         hint(explanation);
         addView(names, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         value = Vision.text(c, now, Vision.SMALL, Vision.IVORY_2, false);
+        lit(value, Vision.IVORY_2);
         value.setGravity(Gravity.END);
         value.setMaxWidth(Vision.px(c, 230));
         LayoutParams vp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -54,15 +57,98 @@ final class Row extends LinearLayout {
         addView(value, vp);
     }
 
+    /** Every line, button and name of Vision answers the remote the same way: ivory, its text dark. */
     static StateListDrawable ground(Context c, float radius) {
-        GradientDrawable on = new GradientDrawable();
-        on.setColor(0x24F6F4EF);
-        on.setCornerRadius(radius * Vision.dp(c));
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, on);
-        s.addState(new int[]{android.R.attr.state_selected}, Edge.glass(c, radius, 0x14F6F4EF));
+        s.setExitFadeDuration(120);
+        s.addState(new int[]{android.R.attr.state_focused}, flat(c, radius, Vision.IVORY));
+        s.addState(new int[]{android.R.attr.state_selected}, flat(c, radius, 0x1FFFFFFF));
         s.addState(new int[0], new ColorDrawable(0));
         return s;
+    }
+
+    private static GradientDrawable flat(Context c, float radius, int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius * Vision.dp(c));
+        return g;
+    }
+
+    /** A colour at rest, and the dark one of the ivory line. */
+    static ColorStateList ink(int rest) {
+        int alpha = Math.max(0xB3, rest >>> 24);
+        return new ColorStateList(new int[][]{{android.R.attr.state_focused}, {}}, new int[]{alpha << 24 | 0x101216, rest});
+    }
+
+    private static TextView lit(TextView t, int rest) {
+        t.setDuplicateParentStateEnabled(true);
+        t.setTextColor(ink(rest));
+        return t;
+    }
+
+    /** On or off, shown as a switch in place of words. */
+    Row toggle(boolean on) {
+        if (toggle == null) {
+            toggle = new Toggle(getContext());
+            LayoutParams p = new LayoutParams(Vision.px(getContext(), 42), Vision.px(getContext(), 24));
+            p.setMarginStart(Vision.px(getContext(), 12));
+            addView(toggle, p);
+            value.setVisibility(View.GONE);
+        }
+        toggle.set(on);
+        return this;
+    }
+
+    private Toggle toggle;
+
+    private static final class Toggle extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private float at = -1;
+        private android.animation.ValueAnimator move;
+
+        Toggle(Context c) {
+            super(c);
+            setDuplicateParentStateEnabled(true);
+        }
+
+        void set(boolean on) {
+            float to = on ? 1 : 0;
+            setContentDescription(on ? "Activé" : "Désactivé");
+            if (move != null) move.cancel();
+            if (at < 0 || !isShown() || !Vision.moves(getContext())) {
+                at = to;
+                invalidate();
+                return;
+            }
+            move = android.animation.ValueAnimator.ofFloat(at, to).setDuration(200);
+            move.setInterpolator(com.gathin.launchos.design.Motion.ENTER);
+            move.addUpdateListener(a -> {
+                at = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            move.start();
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            boolean lit = false;
+            for (int s : getDrawableState()) lit |= s == android.R.attr.state_focused;
+            float h = getHeight(), r = h / 2, in = 3 * Vision.dp(getContext());
+            int ground = lit ? 0xFF101216 : Vision.accent(getContext());
+            p.setColor(lit ? 0x40101216 : 0x33FFFFFF);
+            c.drawRoundRect(0, 0, getWidth(), h, r, r, p);
+            p.setColor(ground);
+            p.setAlpha(Math.round(255 * at));
+            c.drawRoundRect(0, 0, getWidth(), h, r, r, p);
+            p.setColor(lit || at < 0.5f ? Vision.IVORY : 0xFF101216);
+            c.drawCircle(r + (getWidth() - h) * at, r, r - in, p);
+        }
     }
 
     Row value(CharSequence s) {
@@ -87,7 +173,8 @@ final class Row extends LinearLayout {
         icon.setVisibility(res == 0 ? View.GONE : View.VISIBLE);
         if (res != 0) {
             icon.setImageResource(res);
-            icon.setImageTintList(ColorStateList.valueOf(Vision.IVORY));
+            icon.setDuplicateParentStateEnabled(true);
+            icon.setImageTintList(ink(Vision.IVORY));
         }
         return this;
     }

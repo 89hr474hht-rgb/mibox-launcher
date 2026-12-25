@@ -338,6 +338,7 @@ public final class MusicActivity extends Activity implements MusicLibrary.Listen
 
     private void railItem(String key, int icon, String name) {
         View item = LayoutInflater.from(this).inflate(R.layout.mibox_item_rail, rail, false);
+        UiFonts.apply(item);
         ((ImageView) item.findViewById(R.id.rail_icon)).setImageResource(icon);
         TextView label = item.findViewById(R.id.rail_label);
         label.setText(name);

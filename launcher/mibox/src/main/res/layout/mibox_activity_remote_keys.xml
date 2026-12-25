@@ -4,7 +4,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lo_black"
+    android:background="@drawable/mibox_page"
     android:clipChildren="false">
 
     <LinearLayout
@@ -44,7 +44,7 @@
                 android:layout_marginTop="4dp"
                 android:text="@string/mibox_rk_headline"
                 android:textColor="@color/lo_text"
-                android:textSize="@dimen/lo_text_title"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
             <TextView

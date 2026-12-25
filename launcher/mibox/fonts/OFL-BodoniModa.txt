@@ -1,12 +1,8 @@
-The LaunchOS wordmark on the start-up screen (res/font/launchos_wordmark.ttf) is a subset of Newsreader,
-instanced at weight 380 and optical size 72, keeping only the letters of "LaunchOS", renamed "LaunchOS Wordmark".
-Newsreader: https://github.com/productiontype/Newsreader, released under the SIL Open Font License 1.1 below.
-
-Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

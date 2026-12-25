@@ -132,6 +132,7 @@ final class MusicHub {
 
     private void item(int icon, String name, String line, Runnable go) {
         View item = LayoutInflater.from(activity).inflate(R.layout.mibox_item_hub, items, false);
+        UiFonts.apply(item);
         ((ImageView) item.findViewById(R.id.hub_icon)).setImageResource(icon);
         TextView n = item.findViewById(R.id.hub_name), l = item.findViewById(R.id.hub_line);
         n.setText(name);

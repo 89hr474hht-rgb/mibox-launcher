@@ -49,8 +49,8 @@ public final class VisionSearchActivity extends Activity {
         words.setTypeface(UiFonts.regular(this));
         words.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         words.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        words.setBackground(Edge.glass(this, 16, Vision.GLASS));
-        words.setForeground(Edge.onFocus(this, 16));
+        words.setBackground(Edge.glass(this, 18, 0xFF14171D));
+        words.setForeground(Edge.onFocus(this, 18));
         int pad = Vision.px(this, 16);
         words.setPadding(Vision.px(this, 14), pad, Vision.px(this, 14), pad);   // the text starts where the results' icons do
         root.addView(words, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

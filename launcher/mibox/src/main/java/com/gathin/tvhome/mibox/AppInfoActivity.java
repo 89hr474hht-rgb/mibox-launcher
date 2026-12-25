@@ -108,6 +108,7 @@ public final class AppInfoActivity extends Activity {
 
     private void addRow(LinearLayout rows, int icon, int label, String value) {
         View row = LayoutInflater.from(this).inflate(R.layout.mibox_item_info_row, rows, false);
+        UiFonts.apply(row);
         ((ImageView) row.findViewById(R.id.mibox_ir_icon)).setImageResource(icon);
         ((TextView) row.findViewById(R.id.mibox_ir_label)).setText(label);
         ((TextView) row.findViewById(R.id.mibox_ir_value)).setText(value);

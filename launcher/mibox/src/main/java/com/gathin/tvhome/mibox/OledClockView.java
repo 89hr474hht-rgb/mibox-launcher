@@ -61,7 +61,7 @@ final class OledClockView extends View {
     OledClockView(Context c) {
         super(c);
         textScale = c.getResources().getDisplayMetrics().scaledDensity;
-        Typeface light = UiFonts.light(c);
+        Typeface light = UiFonts.clock(c, Vision.get(c, Vision.FACE));
         Typeface regular = UiFonts.regular(c);
         if (light != null) time.setTypeface(light);
         if (regular != null) small.setTypeface(regular);

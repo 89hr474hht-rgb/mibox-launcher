@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * The "lo" mark exists as Java (the start-up screens draw it being written) and as vectors (icons, banners, logos of
+ * The "lo" mark exists as Java (its reference shape) and as vectors (icons, banners, logos of
  * both apps). They must stay one shape: every vector carries the line Monogram draws. Runs from launcher/mibox.
  */
 public class MonogramTest {

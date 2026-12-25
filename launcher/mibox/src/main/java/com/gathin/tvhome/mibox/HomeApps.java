@@ -16,8 +16,15 @@ final class HomeApps {
         final String id, pkg, name;
         /** ApplicationInfo's category, -1 when the app gives none. */
         final int category;
+        /** What its picture is kept under: the APK's place changes with every update, so the new banner is read. */
+        final String picture;
 
         App(String id, String pkg, String name, int category) {
+            this(id, pkg, name, category, "");
+        }
+
+        App(String id, String pkg, String name, int category, String apk) {
+            this.picture = id + "@" + apk;
             this.id = id;
             this.pkg = pkg;
             this.name = name;

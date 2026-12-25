@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- mibox-launcher fork: the styles of the Mi Box edition's launcher settings page
      (layout/activity_launcher_settings.xml here, which replaces the upstream page in release builds). In the
-     app's resources, not the module's, because they use the app's fonts (Inter, app-res/font). Colours, sizes and
+     app's resources, not the module's, because they use the app's fonts (Manrope, app-res/font). Colours, sizes and
      the focus look come from the shared design system (mibox/design). -->
 <resources>
     <!-- A group of rows on the first surface. -->

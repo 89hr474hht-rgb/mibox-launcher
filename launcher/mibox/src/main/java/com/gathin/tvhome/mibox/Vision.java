@@ -30,6 +30,8 @@ final class Vision {
             "normal", "Normale", "grand", "Grande");
     static final Option CLOCK = Option.choice("clock_look", "Horloge", "En haut à gauche de l’accueil.", "grande",
             "grande", "Grande", "petite", "Discrète", "aucune", "Masquée");
+    static final Option FACE = Option.choice("clock_face", "Police de l’heure", "Pour l’accueil et l’écran de veille.", "moderne",
+            "moderne", "Moderne", "fine", "Fine", "large", "Large", "compacte", "Compacte", "elegante", "Élégante");
     static final Option RESUME = Option.toggle("resume_card", "Carte Reprendre", "Le film ou l’épisode en cours dans LaunchOS TV.", true);
     static final Option CAP_NET = Option.toggle("capsule_network", "Réseau dans la barre haute", "Le nom du Wi-Fi n’est jamais affiché.", true);
     static final Option CAP_AUDIO = Option.toggle("capsule_audio", "Sortie audio dans la barre haute", "Montre où part le son.", true);
@@ -56,21 +58,19 @@ final class Vision {
 
     // Sound
     static final Option BAR = Option.toggle("bar", "Barre de volume LaunchOS", "Pour le son de la box et de l’enceinte. Le son de la TV garde la barre de la TV.", true);
-    static final Option BAR_STYLE = Option.choice("bar_style", "Style", "Fumé est le plus sobre.", "lentille",
-            "lentille", "Lentille", "goutte", "Goutte", "horizon", "Horizon", "fume", "Fumé", "anneau", "Anneau", "trait", "Trait");
-    static final Option BAR_PLACE = Option.choice("bar_place", "Position", null, "droite",
-            "droite", "À droite", "gauche", "À gauche", "hautdroite", "En haut à droite", "hautgauche", "En haut à gauche", "bas", "En bas");
+    static final Option BAR_STYLE = Option.choice("bar_style", "Style", "Le mode cinéma prend toujours Filet.", "epure",
+            "epure", "Épure", "colonne", "Colonne", "filet", "Filet", "chiffre", "Chiffre");
+    static final Option BAR_PLACE = Option.choice("bar_place", "Position", "Colonne et Filet se dressent sur les côtés.", "hautdroite",
+            "haut", "En haut au centre", "droite", "À droite", "gauche", "À gauche", "hautdroite", "En haut à droite", "hautgauche", "En haut à gauche", "bas", "En bas");
     static final Option BAR_SIZE = Option.choice("bar_size", "Taille", null, "moyenne",
             "petite", "Petite", "moyenne", "Moyenne", "grande", "Grande");
-    static final Option BAR_GLASS = Option.choice("bar_glass", "Intensité du verre", "La force des reflets.", "70",
-            "30", "30 %", "50", "50 %", "70", "70 %", "100", "100 %");
-    static final Option BAR_ALPHA = Option.choice("bar_alpha", "Opacité", "Assez opaque pour rester lisible sur une image claire.", "82",
+    static final Option BAR_ALPHA = Option.choice("bar_alpha", "Opacité", "Assez opaque pour rester lisible sur une image claire.", "92",
             "70", "70 %", "82", "82 %", "92", "92 %", "100", "100 %");
     static final Option BAR_MOVE = Option.choice("bar_move", "Entrée et sortie", null, "glisser",
             "glisser", "Glisser et se fondre", "fondu", "Fondu", "zoom", "Grandir");
     static final Option BAR_TIME = Option.choice("bar_time", "Durée d’affichage", null, "2500",
             "1500", "1,5 s", "2500", "2,5 s", "4000", "4 s");
-    static final Option BAR_NAME = Option.toggle("bar_name", "Nom de l’enceinte", "Sous la barre, quand le son part en Bluetooth.", true);
+    static final Option BAR_NAME = Option.toggle("bar_name", "Nom de l’enceinte", "Dans la barre, quand le son part en Bluetooth.", true);
     static final Option BAR_TICK = Option.toggle("bar_tick", "Son à chaque cran", "Un tic discret.", false);
     static final Option NIGHT = Option.toggle("night_cap", "Plafond de nuit", "Trois appuis de suite sur + le lèvent jusqu’au matin.", false);
     static final Option NIGHT_LEVEL = Option.choice("night_level", "Niveau maximal la nuit", "Part du volume total.", "40",
@@ -91,10 +91,10 @@ final class Vision {
     static final Option PROFILE = Option.choice("profile", "Profil", "Équilibré est le réglage d’origine.", "equilibre",
             "performance", "Performance", "equilibre", "Équilibré", "cinematique", "Cinématique");
 
-    static final Option[] LOOK = {HOME, ACCENT, TEXT, CLOCK, RESUME, CAP_NET, CAP_AUDIO, TAB};
+    static final Option[] LOOK = {HOME, ACCENT, TEXT, CLOCK, FACE, RESUME, CAP_NET, CAP_AUDIO, TAB};
     static final Option[] MOTIONS = {MOTION, FOCUS};
     static final Option[] SCENES = {SCENE, PALETTE, EFFECT, SPEED, LIGHT, TURN};
-    static final Option[] SOUND = {BAR, BAR_STYLE, BAR_PLACE, BAR_SIZE, BAR_GLASS, BAR_ALPHA, BAR_MOVE, BAR_TIME, BAR_NAME, BAR_TICK};
+    static final Option[] SOUND = {BAR, BAR_STYLE, BAR_PLACE, BAR_SIZE, BAR_ALPHA, BAR_MOVE, BAR_TIME, BAR_NAME, BAR_TICK};
     static final Option[] NIGHTS = {NIGHT, NIGHT_LEVEL, NIGHT_FROM, NIGHT_TO};
     static final Option[] SLEEP = {AMBIENT, FADE};
     static final Option[] START = {START_ANIM, START_SOUND, START_VOLUME};
@@ -152,7 +152,7 @@ final class Vision {
     static String get(Context c, Option o) {
         if (cinema(c)) {
             if (o == SCENE) return Scenes.NONE;
-            if (o == BAR_STYLE) return "horizon";
+            if (o == BAR_STYLE) return "filet";
             if (o == BAR_TICK) return Option.OFF;
         }
         return stored(c, o);
@@ -250,8 +250,8 @@ final class Vision {
         TextView t = new TextView(c);
         t.setText(french(s));
         t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, Math.max(LABEL, dp));
-        // Inter is drawn for small text: large titles want their letters closer, labels a little apart.
-        t.setLetterSpacing(dp >= TITLE ? -0.02f : dp >= HEADING ? -0.01f : dp < SMALL ? 0.01f : 0f);
+        // Large titles want their letters closer, labels a little apart.
+        t.setLetterSpacing(dp >= TITLE ? -0.03f : dp >= HEADING ? -0.015f : dp < SMALL ? 0.01f : 0f);
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
         Typeface face = strong ? UiFonts.semibold(c) : UiFonts.regular(c);

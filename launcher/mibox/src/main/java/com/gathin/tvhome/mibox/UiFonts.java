@@ -4,7 +4,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 
 /**
- * LaunchOS's text face (Inter, in mibox/app-res/font), looked up by name since the app's R is not visible from this
+ * LaunchOS's text face (Manrope, in mibox/app-res/font), looked up by name since the app's R is not visible from this
  * library. Each weight is a font family built once per process. Null when the app does not bundle it (an upstream
  * build): the view keeps Android's font.
  */
@@ -30,6 +30,32 @@ final class UiFonts {
 
     static Typeface bold(Context context) {
         return get(context, "launchos_bold");
+    }
+
+    /** The home's and the sleep screen's figures, in the face chosen in settings (Vision.FACE). */
+    static Typeface clock(Context context, String face) {
+        int id;
+        switch (face) {
+            case "fine":
+                return light(context);
+            case "large":
+                id = R.font.mibox_clock_wide;
+                break;
+            case "compacte":
+                id = R.font.mibox_clock_tall;
+                break;
+            case "elegante":
+                id = R.font.mibox_clock_serif;
+                break;
+            default:
+                return semibold(context);
+        }
+        try {
+            return context.getResources().getFont(id);
+        } catch (RuntimeException e) {
+            Logs.failed("UiFonts.clock", e);
+            return semibold(context);
+        }
     }
 
     /**

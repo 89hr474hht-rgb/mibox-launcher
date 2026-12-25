@@ -49,11 +49,11 @@ final class ControlCenter extends Dialog {
         root.setBackgroundColor(0x59000000);
         panel = new LinearLayout(home);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Edge.glass(home, 22, 0xFA0B0D10));
+        panel.setBackground(Edge.glass(home, 26, 0xF7101216));
         int p = Vision.px(home, 14);
         panel.setPadding(p, Vision.px(home, 18), p, p);
-        View title = Vision.text(home, "Centre de contrôle", Vision.HEADING, Vision.IVORY, true);
-        title.setPadding(p, 0, p, Vision.px(home, 10));
+        View title = Vision.text(home, "Centre de contrôle", Vision.TITLE * 0.86f, Vision.IVORY, true);
+        title.setPadding(p, Vision.px(home, 4), p, Vision.px(home, 12));
         panel.addView(title);
         ScrollView s = new ScrollView(home);
         s.setVerticalScrollBarEnabled(false);
@@ -89,6 +89,7 @@ final class ControlCenter extends Dialog {
         rows.removeAllViews();
         AudioOut out = AudioOut.read(home);
         level = new Level();
+        level.setDuplicateParentStateEnabled(true);
         volume = add(new Row(home, R.drawable.mibox_ic_bt_speaker, "Volume", null, "")).under(level, 4);
         volume.click(() -> {
             AudioManager am = audio();
@@ -152,7 +153,7 @@ final class ControlCenter extends Dialog {
         level.set(mute ? 0 : (float) v / max);
         // The arrows say what left and right do here.
         timer.value("\u2039  " + (SleepTimer.active(home) ? SleepTimer.duration(SleepTimer.remaining(home)) : "Arrêtée") + "  \u203A");
-        cinema.value(Vision.cinema(home) ? "Activé" : "Désactivé");
+        cinema.toggle(Vision.cinema(home));
     }
 
     /** The next or previous length of the timer; before the first and after the last, off. */
@@ -224,6 +225,12 @@ final class ControlCenter extends Dialog {
             super(home);
         }
 
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
         void set(float x) {
             v = x;
             invalidate();
@@ -232,9 +239,11 @@ final class ControlCenter extends Dialog {
         @Override
         protected void onDraw(Canvas c) {
             float h = getHeight(), r = h / 2;
-            p.setColor(0x33F6F4EF);
+            boolean lit = false;
+            for (int s : getDrawableState()) lit |= s == android.R.attr.state_focused;
+            p.setColor(lit ? 0x40101216 : 0x33FFFFFF);
             c.drawRoundRect(0, 0, getWidth(), h, r, r, p);
-            p.setColor(Vision.accent(home));
+            p.setColor(lit ? 0xFF101216 : Vision.accent(home));
             if (v > 0) c.drawRoundRect(0, 0, Math.max(h, getWidth() * v), h, r, r, p);
         }
     }

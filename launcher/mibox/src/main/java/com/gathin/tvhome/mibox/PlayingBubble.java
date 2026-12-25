@@ -125,6 +125,7 @@ final class PlayingBubble {
             // A window of its own: there is no parent to inflate into.
             @SuppressLint("InflateParams")
             View v = LayoutInflater.from(app).inflate(R.layout.mibox_music_bubble, null);
+            UiFonts.apply(v);
             view = v;
             title = view.findViewById(R.id.bubble_title);
             eq = view.findViewById(R.id.bubble_eq);
