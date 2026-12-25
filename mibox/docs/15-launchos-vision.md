@@ -53,8 +53,40 @@ Les deux applis ont été relues écran par écran sur l'émulateur. Règles ret
 - LaunchOS TV : vignettes, recherche, grilles et guide sur la marge de la page ; boutons et pastilles sélectionnés plus
   rognés ; petit écran du Direct dans la page.
 
+## Relecture à l'écran (25/12/2026)
+
+Tous les écrans revus un par un sur l'émulateur. Corrigé :
+
+- Accueil : la bannière d'une appli mise à jour change aussitôt ; avant, l'ancienne restait jusqu'au redémarrage de l'accueil.
+- Réglages : le cadre de la carte choisie n'est plus coupé dans l'aperçu ; « Animation : Aucune » dans la galerie de fonds.
+- LaunchOS TV, accueil : une chaîne n'affiche plus son logo étiré en plein écran, et les boutons du titre mis en avant
+  s'effacent quand la page parle d'un autre titre.
+- LaunchOS TV, série : descendre depuis « Regarder » ou remonter des épisodes garde la saison affichée.
+- LaunchOS TV, guide : une catégorie vide n'affiche plus ni la ligne de l'heure ni le programme d'avant ; l'initiale de la
+  chaîne choisie reste lisible.
+
+## Refonte de l'apparence (25/12/2026)
+
+Demandée après les photos : l'heure, la barre de volume et LaunchOS TV ne plaisaient pas. Code et émulateur seulement.
+
+- **Police** : Manrope partout à la place d'Inter ; heure très grande, à chiffres qui glissent, en cinq dessins.
+- **Accueil** : date au-dessus de l'heure, boutons ronds en haut à droite, ligne d'onglets avec une pastille qui glisse, cartes
+  arrondies avec un anneau ivoire et un halo de la couleur de l'appli, arrivée des éléments l'un après l'autre.
+- **Volume** : barre fine et blanche dans une pastille sombre, sans dégradé, avec le nombre et le nom de l'enceinte.
+- **Réglages** : page à trois colonnes, lignes en groupes arrondis, aperçu en direct, explication de la ligne choisie, vrais
+  interrupteurs. « Bluetooth et réseau » s'appelle « Connexions ». Musique, mises à jour et boutons prennent le même fond.
+- **Démarrage** : un point de lumière devient un trait, le nom en sort lettre par lettre, le trait se referme (2,6 s). Son
+  léger refait, coupé de 22 h à 7 h.
+- **LaunchOS TV** : menu vertical à gauche, grands titres, page TV refaite (groupes en ligne, chaînes, petit écran et programme),
+  guide, grille, recherche, fiches, lecteurs sans panneau, réglages en groupes, compte en deux moitiés, ouverture assortie.
+- Corrigé au passage : après avoir fermé le petit écran d'une chaîne, la sélection reste sur cette chaîne.
+- Corrigé aussi : le fond animé pouvait perdre sa moitié haute après quelques minutes (mémoire libérée trop tôt).
+
 ## Limites connues
 
 - Après une désinstallation, l'import ne peut pas relire le dossier Téléchargements.
 - « En lecture » pour les autres applis demande l'accès aux notifications, à donner dans les réglages d'Android.
 - La fluidité des fonds et le son d'ouverture ne se jugent que sur la vraie box.
+- Volume : sur l'émulateur, la barre d'Android s'affiche en même temps que la nôtre. Le propriétaire n'en voit aucune sur la box avec la JBL.
+  L'affichage au maximum et à zéro dépend de la vraie touche, que l'émulateur ne sait pas envoyer : à essayer sur la box.
+- Forcer l'arrêt de LaunchOS coupe le service « Boutons de la télécommande LaunchOS », donc la barre de volume : il faut le rallumer.

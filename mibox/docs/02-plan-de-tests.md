@@ -637,6 +637,11 @@ Vérifié sur l'émulateur Android TV (1920 × 1080) avec l'APK de release sign�
 | VIS-09 | Minuterie | 15 min, attendre la fin | Le son descend pendant 30 s, veille, puis volume d'avant au réveil | MANUEL | Test partiel (émulateur : 7 à 0 en 30 s, volume rendu, y compris en quittant l'écran pendant le fondu) |
 | VIS-10 | Veille | Laisser la box jusqu'à l'écran de veille | L'ambiance choisie s'affiche ; une touche ramène là où tu étais | MANUEL | Test partiel (émulateur, aperçu) |
 | VIS-11 | Textes et alignements | Depuis le canapé : accueil, centre de contrôle, Réglages, puis Accueil, Direct, Films et Réglages de LaunchOS TV | Tout se lit sans se pencher, rien de coupé, bords gauches alignés | MANUEL | Test partiel (émulateur, écrans revus un par un) |
+| VIS-12 | Heure et police | Essayer les cinq polices de l'heure depuis le canapé | Heure nette, chiffres qui glissent, choix gardé | MANUEL | Test partiel (émulateur) |
+| VIS-13 | Volume au bout | JBL au maximum puis à zéro, appuyer encore | La barre se montre et bute légèrement | MANUEL | Non testé (l'émulateur ne peut pas envoyer la vraie touche) |
+| VIS-14 | Menu de LaunchOS TV | Gauche depuis chaque page, choisir une section, Retour | Le menu s'ouvre avec les noms, la page choisie s'affiche | MANUEL | Test partiel (émulateur) |
+| VIS-15 | Petit écran du Direct | OK sur une chaîne, Retour, Retour | La sélection reste sur la chaîne regardée | MANUEL | Test partiel (émulateur) |
+| VIS-16 | Fond animé dans la durée | Laisser l'accueil affiché 30 min puis naviguer | Le fond reste entier | MANUEL | Test partiel (émulateur, quelques minutes) |
 
 ## D. Applications
 

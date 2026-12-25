@@ -9,7 +9,7 @@ connecté à ton serveur par moi.
 | Question | Décision |
 |---|---|
 | Dans le launcher ou à part ? | **À part** : `com.gathin.launchos.tv`, nom « LaunchOS TV ». Le launcher reste léger (limite de 737 Ko), et un plantage du lecteur n'emporte pas l'accueil. |
-| Appli existante ou la nôtre ? | **La nôtre**, interface écrite de zéro dans le style de LaunchOS (police Inter, mêmes couleurs). Seul le moteur vidéo vient d'une bibliothèque : Media3 / ExoPlayer de Google (Apache 2.0), compilé dans l'APK. |
+| Appli existante ou la nôtre ? | **La nôtre**, interface écrite de zéro dans le style de LaunchOS (police Manrope, mêmes couleurs). Seul le moteur vidéo vient d'une bibliothèque : Media3 / ExoPlayer de Google (Apache 2.0), compilé dans l'APK. |
 | Play Store ? | Aucune dépendance : ni Play Store, ni services Google, ni compte. |
 | Identifiants | Tu les tapes **dans l'appli, sur la box** (écran Compte). Ils ne passent jamais par moi. |
 | Contenu de la V1 | Chaînes, films, séries, lecture. Le guide des programmes et le reste viendront en V2. |

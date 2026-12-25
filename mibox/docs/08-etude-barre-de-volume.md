@@ -105,6 +105,12 @@ Limites connues :
 - Le service « Boutons de la télécommande LaunchOS » reçoit en plus le nom de classe des fenêtres qui s'ouvrent. Il
   ne lit toujours pas le contenu de l'écran : `canRetrieveWindowContent` reste à `false`.
 
+## Suite (25/12/2026)
+
+La barre dégradée du prototype est remplacée par une barre fine et blanche dans une pastille sombre, avec le nombre et le nom de l'enceinte. Le
+principe ne change pas : elle marche quand c'est la box qui règle le son (JBL en Bluetooth) ; avec le son sur la TV, c'est
+la Samsung qui règle et affiche. Toujours pas testée sur la box.
+
 ## Ce qu'il me faut de toi
 
 1. **Le test d'une minute**, sur un créneau libre :
