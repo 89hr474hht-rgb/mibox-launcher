@@ -94,6 +94,8 @@ final class LivePlayer {
     /** The key held down now, and whether it did its second thing already (its release then does nothing). */
     private int held = -1;
     private boolean heldUsed, askedBefore;
+    /** When the channel filled the screen. */
+    private long fullSince;
     private Epg.Listing guide;
     private String guideFor;
     private ValueAnimator move;
@@ -323,6 +325,8 @@ final class LivePlayer {
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
+                // Pressed while the channel was still growing: the arrow was meant for the list, not to zap.
+                if (e.getRepeatCount() == 0 && !KeyGuard.settled(e.getEventTime(), fullSince)) return true;
                 // These have a second meaning when held: the first one waits for the key to come up.
                 if (e.getRepeatCount() == 0) {
                     held = k;
@@ -828,6 +832,7 @@ final class LivePlayer {
     private void setMode(Mode m, boolean animate) {
         Mode old = mode;
         mode = m;
+        if (m == Mode.FULL && old != m) fullSince = android.os.SystemClock.uptimeMillis();
         if (m != Mode.FULL) {
             bigNumber.setVisibility(View.GONE);
             bigName.setVisibility(View.GONE);

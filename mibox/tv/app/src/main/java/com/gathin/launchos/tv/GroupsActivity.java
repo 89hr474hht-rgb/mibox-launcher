@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** One section's groups, in the order they are shown (hidden ones too), each with its options on OK. */
-public final class GroupsActivity extends Activity {
+public final class GroupsActivity extends RemoteActivity {
     static final String EXTRA_SECTION = "section";
 
     private Xtream.Section section;

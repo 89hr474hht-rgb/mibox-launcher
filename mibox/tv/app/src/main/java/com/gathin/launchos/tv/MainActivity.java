@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -16,25 +15,24 @@ import com.gathin.launchos.design.Motion;
 import java.util.List;
 
 /**
- * The main screen: the {@link Rail} along the left edge (Rechercher, Accueil, TV, Films, Séries, Réglages) and one page at a time (HomePage, LivePage with the {@link LivePlayer}, or a BrowsePage for Films
- * and Séries). Main thread only.
+ * The main screen: the {@link Rail} along the left edge (Rechercher, Accueil, TV, Films, Séries, Réglages) and one page at a time
+ * (HomePage, LivePage with the {@link LivePlayer}, or a BrowsePage for Films and Séries). Main thread only.
  *
  * <p>Focus: every arrow goes through {@link Root}'s router ({@link #route}). Left at the edge of a page enters the
- * rail on the section shown; Up and Down move along it, showing a section after a short pause; Right goes back into
- * the page where it was. Back steps out one level at a
- * time (full screen, small window, panel, the bar), then leaves the app.
+ * rail on the section shown, for a press of its own (neither held down nor one of a quick series); Up and Down move
+ * along it and change nothing else: OK or Right shows the section chosen and goes into it. Back steps out one level at
+ * a time (full screen, small window, panel, the bar), then leaves the app.
  *
  * <p>Lifecycle: the account is read again in onResume (a changed account reloads every page); the live stream stops
  * in onStop and starts again in onStart. The start-up screen ({@link StartScreen}) shows only when the app is opened
- * from the launcher; a key ends it and still reaches the app.
+ * from the launcher; a key ends it, and does nothing else.
  */
-public final class MainActivity extends Activity {
+public final class MainActivity extends RemoteActivity {
     static final String EXTRA_PLAY_CHANNEL = "play_channel";
     /** With it: the programme on now, from its start, when the provider keeps it. */
     static final String EXTRA_FROM_START = "from_start";
     /** How far back the start channel is looked for, past those that may not be shown. */
     private static final int LAST = 20;
-    private static final long SECTION_DELAY_MS = 320;
     private static final int NAV_SEARCH = 0, NAV_HOME = 1, NAV_LIVE = 2, NAV_MOVIES = 3, NAV_SERIES = 4, NAV_SETTINGS = 5;
     /** The login screen opens by itself once, when there is no account yet. */
     private static boolean loginOffered;
@@ -43,8 +41,6 @@ public final class MainActivity extends Activity {
     private Rail bar;
     /** The rail's items by NAV_*, and in the order they sit on screen (for Up and Down). */
     private View[] navItems, barOrder;
-    /** An arrow held down: a list left scrolling must not end in the rail. */
-    private boolean held;
     private View[] sectionItems;
     private View navUpdates;
     private TextView banner, status;
@@ -53,7 +49,6 @@ public final class MainActivity extends Activity {
     private HomePage homePage;
     /** Accueil is shown (section then only says which section the bar last had). */
     private boolean home = true;
-    private boolean pendingHome;
     private LivePlayer player;
     private FrameLayout liveLayer;
 
@@ -74,16 +69,13 @@ public final class MainActivity extends Activity {
     private Options.StartPage opening;
     private static String bannerShownFor;
     private final Updater.Listener updates = this::showUpdate;
-    private Xtream.Section pendingSection;
-    private final Runnable switchSection = () -> {
-        if (pendingHome && !home) showHome(false);
-        else if (pendingSection != null && (home || pendingSection != section)) showSection(pendingSection, false);
-    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        // The pages paint the whole screen themselves (see ground): nothing to paint under them.
+        getWindow().setBackgroundDrawable(null);
         if (state == null && android.content.Intent.ACTION_MAIN.equals(getIntent().getAction())) {
             start = StartScreen.show(this);
             opening = Options.startPage(this);
@@ -108,29 +100,12 @@ public final class MainActivity extends Activity {
         Xtream.Section[] sections = Xtream.Section.values();
         for (int i = 0; i < sectionItems.length; i++) {
             Xtream.Section s = sections[i];
-            sectionItems[i].setOnFocusChangeListener((v, focused) -> {
-                if (!focused || (s == section && !home)) return;
-                // Moving along the bar shows the section after a short pause, not at every step.
-                pendingSection = s;
-                pendingHome = false;
-                bar.removeCallbacks(switchSection);
-                bar.postDelayed(switchSection, SECTION_DELAY_MS);
-            });
             sectionItems[i].setOnClickListener(v -> {
-                bar.removeCallbacks(switchSection);
                 if (s != section || home) showSection(s, false);
                 enterPage();
             });
         }
-        navItems[NAV_HOME].setOnFocusChangeListener((v, focused) -> {
-            if (!focused || home) return;
-            pendingHome = true;
-            pendingSection = null;
-            bar.removeCallbacks(switchSection);
-            bar.postDelayed(switchSection, SECTION_DELAY_MS);
-        });
         navItems[NAV_HOME].setOnClickListener(v -> {
-            bar.removeCallbacks(switchSection);
             if (!home) showHome(false);
             enterPage();
         });
@@ -210,6 +185,21 @@ public final class MainActivity extends Activity {
     boolean inBar() {
         View f = getCurrentFocus();
         return f != null && Root.inside(f, bar);
+    }
+
+    /** Counts the remote's presses (see {@link KeyGuard#presses}). */
+    int presses() {
+        return guard.presses();
+    }
+
+    /** Another section, and into it (Accueil's shortcuts). */
+    void go(Xtream.Section s) {
+        showSection(s, true);
+    }
+
+    /** Accueil, Films or Séries when it is the page shown, else null (Direct). */
+    private HubPage hub() {
+        return home ? homePage : section == Xtream.Section.MOVIES ? moviesPage : section == Xtream.Section.SERIES ? seriesPage : null;
     }
 
     /** A channel chosen on Accueil plays in Chaînes. */
@@ -296,6 +286,7 @@ public final class MainActivity extends Activity {
             status.setText(R.string.no_account);
             status.setVisibility(View.VISIBLE);
             markSection();
+            root.setBackgroundColor(getColor(R.color.page));
             navItems[NAV_SETTINGS].requestFocus();
             // No account yet: the login screen opens by itself, once.
             if (!loginOffered) {
@@ -342,11 +333,10 @@ public final class MainActivity extends Activity {
     private void refreshStale() {
         if (!stale || !resumed || api == null || player.isFull()) return;
         View f = getCurrentFocus();
-        if (f != null && !Root.inside(f, bar) && !(home && homePage.atTop(f))) return;
+        if (f != null && !Root.inside(f, bar) && !(hub() != null && hub().atTop(f))) return;
         stale = false;
-        if (home) homePage.show(api);
-        else if (section == Xtream.Section.LIVE) live.show(api);
-        else (section == Xtream.Section.MOVIES ? moviesPage : seriesPage).show(api);
+        if (hub() != null) hub().show(api);
+        else live.show(api);
     }
 
     /** The last channel watched that may be shown, full screen; false when there is none, or none known yet. */
@@ -371,17 +361,12 @@ public final class MainActivity extends Activity {
     private void showHome(boolean focusPage) {
         if (player.mode() != LivePlayer.Mode.HIDDEN) player.stop();
         home = true;
-        pendingHome = false;
-        pendingSection = null;
         markSection();
         for (Xtream.Section x : Xtream.Section.values()) pageRoot(x).setVisibility(View.GONE);
-        View page = homePage.root;
-        if (page.getVisibility() != View.VISIBLE) {
-            arrive(page);
-        }
+        arrive(homePage.root);
         homePage.show(api);
         pageFocus = null;
-        if (focusPage) root.post(this::enterPage);
+        if (focusPage) root.post(this::enterAnew);
     }
 
     private void showSection(Xtream.Section s, boolean focusPage) {
@@ -389,33 +374,34 @@ public final class MainActivity extends Activity {
         section = s;
         home = false;
         homePage.root.setVisibility(View.GONE);
-        pendingSection = null;
-        pendingHome = false;
         markSection();
-        for (Xtream.Section x : Xtream.Section.values()) {
-            View page = pageRoot(x);
-            boolean on = x == s;
-            if (on && page.getVisibility() != View.VISIBLE) {
-                arrive(page);
-            } else if (!on) {
-                page.setVisibility(View.GONE);
-            }
-        }
+        for (Xtream.Section x : Xtream.Section.values()) if (x != s) pageRoot(x).setVisibility(View.GONE);
+        arrive(pageRoot(s));
         if (s == Xtream.Section.LIVE) {
             live.show(api);
         } else {
             (s == Xtream.Section.MOVIES ? moviesPage : seriesPage).show(api);
         }
         pageFocus = null;
-        if (focusPage) root.post(this::enterPage);
+        if (focusPage) root.post(this::enterAnew);
     }
 
-    /** A page coming in: it rises a little as it fades in. */
+    /**
+     * A page coming in: what is on it rises a little. The page itself is there at once: faded in whole, the screen
+     * was drawn into a layer of its own at every step.
+     */
     private void arrive(View page) {
-        page.setAlpha(0f);
+        // Accueil, Films and Séries are opaque; Direct stands on the root's own colour.
+        if (hub() != null) root.setBackground(null);
+        else root.setBackgroundColor(getColor(R.color.page));
+        if (page.getVisibility() == View.VISIBLE) return;
         page.setVisibility(View.VISIBLE);
-        page.setTranslationY(Motion.on() ? Ui.dp(this, 18) : 0);
-        page.animate().alpha(1f).translationY(0f).setDuration(Motion.on() ? 320 : 0).setInterpolator(Motion.ENTER).start();
+        if (hub() != null) {
+            hub().arrive();
+            return;
+        }
+        page.setTranslationY(Motion.on() ? Ui.dp(this, 16) : 0);
+        page.animate().translationY(0f).setDuration(Motion.on() ? 260 : 0).setInterpolator(Motion.ENTER).start();
     }
 
     /** Accueil is the page shown. */
@@ -443,15 +429,20 @@ public final class MainActivity extends Activity {
         if (v != null) v.requestFocus();
     }
 
+    /** Into a page just shown, at its own start: Android may have put the focus on its first view meanwhile. */
+    private void enterAnew() {
+        pageFocus = null;
+        enterPage();
+    }
+
     private View pageTarget() {
         if (pageFocus != null && pageFocus.isAttachedToWindow() && pageFocus.isShown()
                 && (Root.inside(pageFocus, shownRoot()) || (!home && pageFocus == liveLayer))) {
             return pageFocus;
         }
-        if (home) return homePage.defaultFocus();
-        View v = section == Xtream.Section.LIVE ? live.defaultFocus()
-                : (section == Xtream.Section.MOVIES ? moviesPage : seriesPage).defaultFocus();
-        if (v == null && section == Xtream.Section.LIVE) live.focusGroups();
+        if (hub() != null) return hub().defaultFocus();
+        View v = live.defaultFocus();
+        if (v == null) live.focusGroups();
         return v;
     }
 
@@ -463,9 +454,12 @@ public final class MainActivity extends Activity {
         if (Root.inside(focused, bar)) {
             if (direction == View.FOCUS_RIGHT) {
                 if (api == null) return focused;
-                bar.removeCallbacks(switchSection);
-                if (pendingHome && !home) showHome(false);
-                else if (pendingSection != null && (home || pendingSection != section)) showSection(pendingSection, false);
+                // Beside a section: into that one. Beside Rechercher or Réglages: back where it was.
+                if (focused == navItems[NAV_HOME] && !home) showHome(false);
+                for (int i = 0; i < sectionItems.length; i++) {
+                    Xtream.Section s = Xtream.Section.values()[i];
+                    if (focused == sectionItems[i] && (home || s != section)) showSection(s, false);
+                }
                 View v = pageTarget();
                 return v != null ? v : focused;
             }
@@ -474,13 +468,10 @@ public final class MainActivity extends Activity {
             }
             return focused;
         }
-        View r;
-        if (home) r = homePage.route(focused, direction, proposed);
-        else if (section == Xtream.Section.LIVE) r = live.route(focused, direction, proposed);
-        else r = (section == Xtream.Section.MOVIES ? moviesPage : seriesPage).route(focused, direction, proposed);
+        View r = hub() != null ? hub().route(focused, direction, proposed) : live.route(focused, direction, proposed);
         // A page hands Left at its edge (null) to the rail, on the section shown; other edges stay where they are.
         if (r == null || Root.inside(r, bar)) {
-            return direction == View.FOCUS_LEFT && !held ? shownItem() : focused;
+            return direction == View.FOCUS_LEFT && guard.deliberate() ? shownItem() : focused;
         }
         return r;
     }
@@ -505,9 +496,7 @@ public final class MainActivity extends Activity {
         if (!inBar) {
             // Android puts the first focus on an empty list, for want of anything else: not a place to go back to.
             pageFocus = now instanceof androidx.recyclerview.widget.RecyclerView ? null : now;
-            if (home) homePage.focusChanged(now);
-            else if (section == Xtream.Section.MOVIES) moviesPage.focusChanged(now);
-            else if (section == Xtream.Section.SERIES) seriesPage.focusChanged(now);
+            if (hub() != null) hub().focusChanged(now);
         }
         bar.open(inBar);
         if (stale) root.post(this::refreshStale);
@@ -521,14 +510,17 @@ public final class MainActivity extends Activity {
     }
 
     @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
+    boolean remote(KeyEvent event) {
         if (start != null && start.showing()) {
-            // Any key ends the start-up screen, and still does what it does (OK, Back, an arrow are not lost).
+            // Any key ends the start-up screen. One pressed to skip it is not meant for a page nobody has seen yet.
             start.leave();
+            if (KeyGuard.moves(event.getKeyCode())) {
+                guard.forget(event.getKeyCode());
+                return true;
+            }
         }
-        held = event.getRepeatCount() > 0;
         if (player.key(event)) return true;
-        return super.dispatchKeyEvent(event);
+        return super.remote(event);
     }
 
     @Override
@@ -536,26 +528,16 @@ public final class MainActivity extends Activity {
         if (keyCode != KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode, event);
         View f = getCurrentFocus();
         if (f != null && !Root.inside(f, bar)) {
-            if (home) {
-                View start = homePage.defaultFocus();
-                if (start != null && f != start) {
-                    start.requestFocus();
-                    return true;
-                }
-                navItems[NAV_HOME].requestFocus();
-                return true;
-            }
-            if (section == Xtream.Section.LIVE && live.back(f)) return true;
-            if (section != Xtream.Section.LIVE) {
-                BrowsePage p = section == Xtream.Section.MOVIES ? moviesPage : seriesPage;
-                View start = p.defaultFocus();
-                if (start != null && f != start) {
-                    // Back in the rows goes to the top of the page first.
-                    start.requestFocus();
+            if (section == Xtream.Section.LIVE && !home && live.back(f)) return true;
+            if (hub() != null) {
+                // Back in the modules goes to the top of the page first.
+                View first = hub().defaultFocus();
+                if (first != null && f != first) {
+                    first.requestFocus();
                     return true;
                 }
             }
-            sectionItems[section.ordinal()].requestFocus();
+            shownItem().requestFocus();
             return true;
         }
         if (player.mode() == LivePlayer.Mode.MINI) {

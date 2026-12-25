@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.gathin.launchos.design.Focus;
@@ -64,7 +63,7 @@ public final class SeriesActivity extends GuardedActivity {
             series = Item.series(id, in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_COVER), 0,
                     in.getStringExtra(EXTRA_CATEGORY), in.getBooleanExtra(EXTRA_ADULT, false));
         }
-        backdrop = new Backdrop(findViewById(R.id.backdrop_a), findViewById(R.id.backdrop_b));
+        backdrop = findViewById(R.id.backdrop);
         backdrop.of(series.title, series.backdrop, series.image);
         ((TextView) findViewById(R.id.title)).setText(series.title);
         ((TextView) findViewById(R.id.label)).setText(series.genre.isEmpty() ? getString(R.string.nav_series) : series.genre);
@@ -77,6 +76,7 @@ public final class SeriesActivity extends GuardedActivity {
         retry = findViewById(R.id.retry);
         play = findViewById(R.id.play);
         Focus.lift(play);
+        Ui.anchorLeft(play);
         Focus.lift(retry);
         actions = findViewById(R.id.actions);
         star = findViewById(R.id.star);
@@ -88,10 +88,10 @@ public final class SeriesActivity extends GuardedActivity {
         retry.setOnClickListener(v -> load());
         seasonsView = findViewById(R.id.seasons);
         episodesView = findViewById(R.id.episodes);
-        seasonsView.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        seasonsView.setLayoutManager(Ui.line(this));
         seasonsView.setAdapter(seasonAdapter);
         seasonsView.setItemAnimator(null);
-        episodesView.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        episodesView.setLayoutManager(Ui.line(this));
         episodesView.setAdapter(episodeAdapter);
         episodesView.setItemAnimator(null);
         play.setOnClickListener(v -> playNext());
@@ -230,7 +230,7 @@ public final class SeriesActivity extends GuardedActivity {
      * and a chip shows its season as soon as it has the focus.
      */
     @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+    boolean remote(android.view.KeyEvent e) {
         int code = e.getKeyCode();
         View f = getCurrentFocus();
         if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && f != null
@@ -239,7 +239,7 @@ public final class SeriesActivity extends GuardedActivity {
             View chip = seasonsView.getLayoutManager() == null ? null : seasonsView.getLayoutManager().findViewByPosition(season);
             if (chip != null && seasonsView.isShown() && chip.requestFocus()) return true;
         }
-        return super.dispatchKeyEvent(e);
+        return super.remote(e);
     }
 
     /** Only a season's name may have changed (its focus stays). */

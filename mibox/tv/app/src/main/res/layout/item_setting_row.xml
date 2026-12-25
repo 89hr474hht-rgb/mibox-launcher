@@ -15,7 +15,7 @@
     android:paddingEnd="12dp"
     android:paddingBottom="6dp">
 
-    <ImageView
+    <com.gathin.launchos.design.LiveIcon
         android:id="@+id/icon"
         android:layout_width="@dimen/lo_set_icon"
         android:layout_height="@dimen/lo_set_icon"

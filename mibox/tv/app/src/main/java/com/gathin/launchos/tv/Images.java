@@ -18,7 +18,8 @@ import java.util.concurrent.Executors;
  * Logos and posters: fetched once (with a generic User-Agent, as they often sit on third-party hosts), scaled down to
  * the size they are shown at, kept in memory (an eighth of the app's heap, 32 MB at most) and on disk in cacheDir/img, at most
  * {@link #DISK_CAP} (the least recently used files go first, {@link DiskCachePolicy}). Work runs on its own pool of three
- * threads; results come back on the main thread.
+ * threads, which skips what scrolled away meanwhile and hands each picture to the GPU itself, so the frame that first
+ * shows it has nothing to upload; results come back on the main thread.
  */
 final class Images {
     private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -36,7 +37,61 @@ final class Images {
                 }
             };
 
+    private static final java.util.regex.Pattern WEB = java.util.regex.Pattern.compile("(?i)^https?://.*");
+
     private Images() {
+    }
+
+    private static boolean web(String url) {
+        return url != null && !url.isEmpty() && WEB.matcher(url).matches();
+    }
+
+    /** Something that draws a picture itself ({@link CardView}). Main thread, {@link #wants} aside. */
+    interface Target {
+        /** The picture asked for; now: it was in memory already (no fade); null: there is none. */
+        void picture(Bitmap b, boolean now);
+
+        /** Any thread: whether that address is still the one asked for. */
+        boolean wants(String url);
+    }
+
+    /** The picture at url, sized for widthPx, for a view that draws it itself; false when it is still on its way. */
+    static boolean load(Context context, Target target, String url, int widthPx) {
+        if (!web(url)) {
+            target.picture(null, true);
+            return true;
+        }
+        String key = url + "@" + widthPx;
+        Bitmap hit = MEMORY.get(key);
+        if (hit != null) {
+            target.picture(hit, true);
+            return true;
+        }
+        Context app = context.getApplicationContext();
+        POOL.execute(() -> {
+            if (!target.wants(url)) return;   // scrolled away while it waited for its turn
+            Bitmap b = fetch(app, url, widthPx);
+            if (b != null) MEMORY.put(key, b);
+            Bg.MAIN.post(() -> {
+                if (target.wants(url)) target.picture(b, false);
+            });
+        });
+        return false;
+    }
+
+    /** The first of these pictures that can be read, not kept in memory: its user makes something else of it. Any
+     * thread but the main one. */
+    static Bitmap first(Context context, String[] urls, int widthPx) {
+        for (String url : urls) {
+            Bitmap b = web(url) ? fetch(context.getApplicationContext(), url, widthPx) : null;
+            if (b != null) return b;
+        }
+        return null;
+    }
+
+    /** Work about pictures, on their own threads. */
+    static void execute(Runnable r) {
+        POOL.execute(r);
     }
 
     /** Shows the image at url in view, sized for widthPx; clears the view when url is empty or fails. */
@@ -55,7 +110,7 @@ final class Images {
      */
     static void load(ImageView view, String url, int widthPx, android.view.View fallback, android.view.View loading) {
         view.setTag(R.id.image_url, url);
-        boolean valid = url != null && !url.isEmpty() && url.matches("(?i)^https?://.*");
+        boolean valid = web(url);
         String key = valid ? url + "@" + widthPx : null;
         Bitmap hit = key == null ? null : MEMORY.get(key);
         if (loading != null) loading.setVisibility(valid && hit == null ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -88,30 +143,6 @@ final class Images {
                     fallback.setVisibility(android.view.View.VISIBLE);
                 }
             });
-        });
-    }
-
-    interface Got {
-        void got(Bitmap bitmap);
-    }
-
-    /** The picture at url sized for widthPx, handed back on the main thread (null when it failed). */
-    static void get(Context context, String url, int widthPx, Got got) {
-        if (url == null || url.isEmpty() || !url.matches("(?i)^https?://.*")) {
-            got.got(null);
-            return;
-        }
-        String key = url + "@" + widthPx;
-        Bitmap hit = MEMORY.get(key);
-        if (hit != null) {
-            got.got(hit);
-            return;
-        }
-        Context app = context.getApplicationContext();
-        POOL.execute(() -> {
-            Bitmap b = fetch(app, url, widthPx);
-            if (b != null) MEMORY.put(key, b);
-            Bg.MAIN.post(() -> got.got(b));
         });
     }
 
@@ -170,10 +201,22 @@ final class Images {
         if (o.outWidth <= 0) return null;
         int sample = 1;
         while (o.outWidth / (sample * 2) >= widthPx) sample *= 2;
+        int width = o.outWidth / sample;
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
+        if (width > widthPx) {
+            // Halving alone leaves up to four times the pixels shown: the decoder scales the rest of the way.
+            o.inScaled = true;
+            o.inDensity = width;
+            o.inTargetDensity = widthPx;
+        }
         try {
-            return BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            if (b != null) {
+                b.setDensity(Bitmap.DENSITY_NONE);
+                b.prepareToDraw();
+            }
+            return b;
         } catch (OutOfMemoryError e) {
             Logs.failed("Images.decode", e);
             return null;

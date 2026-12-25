@@ -117,6 +117,7 @@ final class AccountStore {
         Details.clear();
         Epg.clear();
         Images.clearMemory();
+        Backdrop.clearMemory();
         Bg.run(() -> {
             Images.clearDisk(app);
             return Boolean.TRUE;

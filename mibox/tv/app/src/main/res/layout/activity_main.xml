@@ -5,8 +5,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/page">
+    android:layout_height="match_parent">
 
     <FrameLayout
         android:id="@+id/pages"
@@ -15,7 +14,7 @@
 
         <include
             android:id="@+id/page_home"
-            layout="@layout/page_home"
+            layout="@layout/page_hub"
             android:visibility="gone" />
 
         <include
@@ -25,12 +24,12 @@
 
         <include
             android:id="@+id/page_movies"
-            layout="@layout/page_browse"
+            layout="@layout/page_hub"
             android:visibility="gone" />
 
         <include
             android:id="@+id/page_series"
-            layout="@layout/page_browse"
+            layout="@layout/page_hub"
             android:visibility="gone" />
 
         <TextView
@@ -52,7 +51,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:background="@drawable/rail_shade" />
+        android:background="@drawable/rail_shade"
+        android:visibility="invisible" />
 
     <!-- The rail: Rechercher and the sections, Réglages and the time at its foot. Icons at rest; their names come out
          while the remote is on it (Rail). -->
@@ -82,7 +82,7 @@
             android:id="@+id/nav_search"
             style="@style/RailItem">
 
-            <ImageView style="@style/RailIcon" android:src="@drawable/ic_search" />
+            <com.gathin.launchos.design.LiveIcon style="@style/RailIcon" android:src="@drawable/ic_search" />
 
             <TextView style="@style/RailName" android:text="@string/nav_search" />
         </LinearLayout>
@@ -91,7 +91,7 @@
             android:id="@+id/nav_home"
             style="@style/RailItem">
 
-            <ImageView style="@style/RailIcon" android:src="@drawable/ic_home" />
+            <com.gathin.launchos.design.LiveIcon style="@style/RailIcon" android:src="@drawable/ic_home" />
 
             <TextView style="@style/RailName" android:text="@string/nav_home" />
         </LinearLayout>
@@ -100,7 +100,7 @@
             android:id="@+id/nav_live"
             style="@style/RailItem">
 
-            <ImageView style="@style/RailIcon" android:src="@drawable/ic_live" />
+            <com.gathin.launchos.design.LiveIcon style="@style/RailIcon" android:src="@drawable/ic_live" />
 
             <TextView style="@style/RailName" android:text="@string/nav_tv" />
         </LinearLayout>
@@ -109,7 +109,7 @@
             android:id="@+id/nav_movies"
             style="@style/RailItem">
 
-            <ImageView style="@style/RailIcon" android:src="@drawable/ic_movie" />
+            <com.gathin.launchos.design.LiveIcon style="@style/RailIcon" android:src="@drawable/ic_movie" />
 
             <TextView style="@style/RailName" android:text="@string/nav_movies" />
         </LinearLayout>
@@ -118,7 +118,7 @@
             android:id="@+id/nav_series"
             style="@style/RailItem">
 
-            <ImageView style="@style/RailIcon" android:src="@drawable/ic_series" />
+            <com.gathin.launchos.design.LiveIcon style="@style/RailIcon" android:src="@drawable/ic_series" />
 
             <TextView style="@style/RailName" android:text="@string/nav_series" />
         </LinearLayout>
@@ -132,7 +132,7 @@
             android:id="@+id/nav_settings"
             style="@style/RailItem">
 
-            <ImageView style="@style/RailIcon" android:src="@drawable/ic_settings" />
+            <com.gathin.launchos.design.LiveIcon style="@style/RailIcon" android:src="@drawable/ic_settings" />
 
             <TextView style="@style/RailName" android:text="@string/nav_settings" />
 

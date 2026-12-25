@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -8,7 +7,7 @@ import android.view.ViewGroup;
 import java.util.List;
 
 /** The channels hidden with a long press on OK: OK on one shows it again, or all of them at once. */
-public final class HiddenChannelsActivity extends Activity {
+public final class HiddenChannelsActivity extends RemoteActivity {
     private ViewGroup column;
     private int fixedChildren;
 

@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -14,7 +13,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -24,7 +22,7 @@ import java.util.List;
  * Search across channels, films and series as letters are typed, without accents or case. Names that start with
  * the words come first. Hidden groups stay out. From Films (or Séries), that section's results come first.
  */
-public final class SearchActivity extends Activity {
+public final class SearchActivity extends RemoteActivity {
     static final String EXTRA_SECTION = "section";
     private static final int MAX = 40;
     private static final long DELAY_MS = 220;
@@ -176,9 +174,9 @@ public final class SearchActivity extends Activity {
             ((TextView) block.findViewById(R.id.block_title)).setText(s == Xtream.Section.LIVE ? R.string.search_channels
                     : s == Xtream.Section.MOVIES ? R.string.search_movies : R.string.search_series);
             RecyclerView list = block.findViewById(R.id.block_list);
-            list.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+            list.setLayoutManager(Ui.line(this));
             list.setItemAnimator(null);
-            Cards.Adapter a = new Cards.Adapter(s == Xtream.Section.LIVE ? Cards.Shape.LOGO : Cards.Shape.POSTER,
+            Cards.Adapter a = new Cards.Adapter(s == Xtream.Section.LIVE ? CardView.Shape.LOGO : CardView.Shape.POSTER,
                     new Cards.Listener() {
                         @Override
                         public void focused(Item item) {
@@ -211,7 +209,7 @@ public final class SearchActivity extends Activity {
     }
 
     @Override
-    public boolean dispatchKeyEvent(KeyEvent e) {
+    boolean remote(KeyEvent e) {
         // Down from the field goes to the first result; Up from the first block goes back to the field.
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             View f = getCurrentFocus();
@@ -225,6 +223,6 @@ public final class SearchActivity extends Activity {
                 return true;
             }
         }
-        return super.dispatchKeyEvent(e);
+        return super.remote(e);
     }
 }

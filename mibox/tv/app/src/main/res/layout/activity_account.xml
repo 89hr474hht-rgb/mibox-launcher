@@ -146,7 +146,7 @@
                             android:imeOptions="actionDone|flagNoExtractUi"
                             android:inputType="textPassword" />
 
-                        <ImageView
+                        <com.gathin.launchos.tv.RoundButton
                             android:id="@+id/reveal"
                             android:layout_width="52dp"
                             android:layout_height="52dp"
@@ -197,7 +197,7 @@
                                 android:visibility="gone" />
                         </FrameLayout>
 
-                        <TextView
+                        <com.gathin.launchos.tv.LiveButton
                             android:id="@+id/remove"
                             style="@style/Button"
                             android:layout_marginStart="12dp"

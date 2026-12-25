@@ -53,7 +53,7 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <TextView
+    <com.gathin.launchos.tv.LiveButton
         android:id="@+id/sync_all"
         style="@style/Button"
         android:layout_height="@dimen/lo_set_button"
@@ -243,7 +243,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <com.gathin.launchos.tv.LiveButton
             android:id="@+id/cache_clear"
             style="@style/Button.Primary"
             android:layout_height="@dimen/lo_set_button"

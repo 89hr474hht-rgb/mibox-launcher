@@ -12,8 +12,11 @@ partout et les identifiants circulent moins.
 ### Ajouté
 - Les listes sont gardées sur la box : elles s'affichent dès l'ouverture, même si le serveur ne répond pas, puis se
   mettent à jour derrière. Les anciennes restent tant que les nouvelles ne sont pas complètes.
-- Accueil : un titre en grand (Regarder ou Reprendre, Plus d'infos, favori), puis Reprendre, Direct, Nouveautés et
-  Favoris.
+- Accueil : quatre raccourcis (Direct, Guide TV, Films, Séries), un titre en grand, puis Reprendre avec le temps
+  restant, « En direct maintenant » avec l'émission en cours, un Top 10, Nouveautés et Ma liste.
+- Films et Séries : des raccourcis en haut (Nouveautés, Genres, Ma liste, Mieux notés, tous les titres, Rechercher) et
+  des modules qui se distinguent : Top 10 numéroté, genres et décennies en tuiles de couleur, En 4K, puis les groupes du
+  fournisseur. « Surprise » propose un titre bien noté au hasard.
 - Films et séries : favoris, bande-annonce quand le fournisseur en donne une, épisodes vus et temps restant.
 - Direct : maintenir Haut ou Bas revient à la chaîne précédente ; maintenir OK ouvre les options de la chaîne ; les
   chiffres de la télécommande ou un pavé à l'écran vont à un numéro ; chaque chaîne peut porter un numéro choisi.
@@ -27,6 +30,10 @@ partout et les identifiants circulent moins.
 - Code parental : après cinq codes faux de suite, une minute d'attente.
 
 ### Modifié
+- Images plus fluides sur Accueil, Films et Séries : le fond et ses ombres ne font plus qu'une image, chaque carte est
+  dessinée d'un seul trait, et les longues listes sont préparées en arrière-plan.
+- Les icônes s'animent quand la télécommande arrive dessus, sur tous les écrans.
+- Dans le menu de gauche, passer sur une section ne l'ouvre plus : il faut OK ou Droite.
 - Toute nouvelle apparence, sur tous les écrans : un menu vertical à gauche remplace la barre du haut, l'image du titre
   choisi remplit la page, les titres sont très grands, la sélection est ivoire. Nouvelle police.
 - Page TV refaite : groupes en ligne, chaînes en grandes lignes, petit écran et programme en cours à droite.
@@ -45,6 +52,11 @@ partout et les identifiants circulent moins.
 - Réglages n'affiche plus l'identifiant du compte.
 
 ### Corrigé
+- Touches involontaires : un appui commencé sur un autre écran, un second OK trop rapproché ou des répétitions en retard
+  ne font plus rien ; maintenir Retour ne quitte plus l'appli ; Gauche n'ouvre le menu que par un appui à part ; la
+  touche qui passe l'ouverture n'agit plus sur la page ; Haut et Bas ne zappent plus pendant l'arrivée en plein écran.
+- Droite sur la dernière affiche d'une ligne reste en place au lieu de descendre dans la ligne du dessous.
+- Accueil, Films et Séries : les affiches ne passent plus sous les icônes du menu, et tout s'aligne à gauche.
 - Direct : après avoir fermé le petit écran, la sélection reste sur la chaîne au lieu de sauter sur Guide.
 - Fiche série : descendre depuis « Regarder » ou remonter des épisodes ne change plus de saison.
 - Guide : une catégorie vide n'affiche plus le programme de la précédente ; l'initiale de la chaîne choisie reste lisible.

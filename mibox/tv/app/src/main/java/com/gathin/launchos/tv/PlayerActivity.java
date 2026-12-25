@@ -364,7 +364,7 @@ public final class PlayerActivity extends GuardedActivity {
     }
 
     @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
+    boolean remote(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN && error.getVisibility() == View.VISIBLE) {
             int k = event.getKeyCode();
             if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) {
@@ -374,6 +374,6 @@ public final class PlayerActivity extends GuardedActivity {
             }
         }
         if (osd != null && error.getVisibility() != View.VISIBLE && osd.key(event)) return true;
-        return super.dispatchKeyEvent(event);
+        return super.remote(event);
     }
 }

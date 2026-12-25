@@ -8,28 +8,10 @@
     android:layout_height="match_parent"
     android:background="@color/page">
 
-    <ImageView
-        android:id="@+id/backdrop_a"
+    <com.gathin.launchos.tv.Backdrop
+        android:id="@+id/backdrop"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:alpha="0"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
-
-    <ImageView
-        android:id="@+id/backdrop_b"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:alpha="0"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/page_scrim" />
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -94,20 +76,20 @@
                 android:orientation="horizontal"
                 android:visibility="invisible">
 
-                <TextView
+                <com.gathin.launchos.tv.LiveButton
                     android:id="@+id/play"
                     style="@style/Button.Glass"
                     android:drawableStart="@drawable/ic_play"
                     android:text="@string/hero_play" />
 
-                <TextView
+                <com.gathin.launchos.tv.LiveButton
                     android:id="@+id/star"
                     style="@style/Button.Glass"
                     android:layout_marginStart="10dp"
                     android:drawableStart="@drawable/ic_star_line"
                     android:text="@string/saved_add" />
 
-                <TextView
+                <com.gathin.launchos.tv.LiveButton
                     android:id="@+id/trailer"
                     style="@style/Button.Glass"
                     android:layout_marginStart="10dp"
@@ -162,7 +144,7 @@
                     android:textColor="@color/lo_text_2"
                     android:textSize="@dimen/lo_text_body" />
 
-                <TextView
+                <com.gathin.launchos.tv.LiveButton
                     android:id="@+id/retry"
                     style="@style/Button"
                     android:layout_marginTop="@dimen/lo_space_4"

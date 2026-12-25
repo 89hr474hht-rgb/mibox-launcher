@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A shelf of cards (Accueil, Films, Séries): its title and count, then the cards side by side. -->
+<!-- A module of Accueil, Films or Séries (HubPage): its title and count, then its cards side by side. Its height
+     follows the shape of its cards. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/row_height"
+    android:layout_height="wrap_content"
     android:clipChildren="false"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="bottom"
+        android:layout_height="28dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/page_start">
+        android:paddingStart="@dimen/row_title_start">
 
         <TextView
             android:id="@+id/row_title"
@@ -37,10 +38,10 @@
         android:id="@+id/row_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="9dp"
         android:layout_weight="1"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingStart="@dimen/page_row_start"
-        android:paddingTop="14dp"
+        android:paddingStart="@dimen/row_cards_start"
         android:paddingEnd="@dimen/lo_page_x" />
 </LinearLayout>

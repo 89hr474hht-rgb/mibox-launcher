@@ -1,662 +1,230 @@
 package com.gathin.launchos.tv;
 
 import android.content.Intent;
-import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
 import com.gathin.launchos.design.Focus;
-import com.gathin.launchos.design.Motion;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * Films or Séries. On top, the spotlight: the newest titles (Regarder, Plus d'infos, and Right after them for the next
- * title), or, once the focus is in the rows, the focused title; its picture fills the page. Nothing moves by itself. Underneath, the rows:
- * Reprendre, the newest, then each group in the order chosen in Réglages, each ending with Tout voir. Up and Down go
- * from row to row through {@link ShelfNavigator}. Main thread only.
+ * Films or Séries. The shortcuts go straight to a module (Nouveautés, Genres, Ma liste, Mieux notés), to every title
+ * or to the search; only those that lead somewhere are there. The title is the newest one, or any well rated one with
+ * "Surprise". The modules: Reprendre, a top 10, the newest, the genres, Favoris, the best rated, the decades, what is
+ * in 4K, then the provider's own groups in the order chosen in Réglages, each ending with Tout voir. Main thread only.
  */
-final class BrowsePage {
-    private static final int HERO_COUNT = 7;
-    private static final long SPOT_DELAY_MS = 160, PICTURE_DELAY_MS = 420, INFO_DELAY_MS = 550;
+final class BrowsePage extends HubPage {
     private static final int ROW_ITEMS = 40;
-    /** How far the rows sit under the spotlight while it shows. */
-    private static final int ROWS_SHIFT_DP = 112;
-    /** How far the text goes up with the rows, into the room the buttons leave. */
-    private static final int TEXT_RISE_DP = 38;
 
-    private enum RowKind { CONTINUE, RECENT, GROUP }
-
-    private static final class Row {
-        final RowKind kind;
-        final String title;
-        final Xtream.Category category;
-        List<Item> items;
-        int total;
-
-        Row(RowKind kind, String title, Xtream.Category category, List<Item> items, int total) {
-            this.kind = kind;
-            this.title = title;
-            this.category = category;
-            this.items = items;
-            this.total = total;
-        }
-
-        String key() {
-            return kind == RowKind.GROUP ? "g:" + category.id : kind.name();
-        }
-    }
-
-    private final MainActivity activity;
-    final View root;
     final Xtream.Section section;
     private final boolean movies;
-    private final Backdrop backdrop;
-    private final View spotlight, heroButtons, topActions;
-    private final TextView badge;
-    private final TextView label, title, meta, plot, heroPlay, browseStatus;
-    private final View statusBox, retry;
-    private final LinearLayout dots;
-    private final RecyclerView rowsView;
-    private final LinearLayoutManager rowsLayout;
-    private final RowAdapter rowAdapter = new RowAdapter();
-    private final RecyclerView.RecycledViewPool pool = new RecyclerView.RecycledViewPool();
-    /** Where each row was left, so coming back to it lands on the same card. */
-    private final Map<String, Integer> rowPositions = new HashMap<>();
-    private final ShelfNavigator shelves;
+    private final Map<Kind, View> chips = new HashMap<>();
+    private final View forYou;
+    /** What may be shown, as it was last worked out: Surprise picks from it. */
+    private List<Item> all = new ArrayList<>();
+    private int shownGeneration = -1, shownGroups = -1, shownHistory = -1, shownSaved = -1;
+    private int work;
 
-    private Xtream api;
-    private List<Item> hero = new ArrayList<>();
-    /** When the focus was put on Rechercher because the lists were not there yet. */
-    private long waitedAt;
-    private static final long WAIT_MS = 4000;
-    private int heroIndex;
-    private boolean heroMode = true;
-    private Item spotItem;
-    private int shownGeneration = -1, shownGroups = -1, shownHistory = -1;
-    private Item pendingSpot;
-    private final Runnable spotNow = () -> spot(pendingSpot);
-    private final Runnable pictureNow = () -> picture(pendingSpot);
-    private final Runnable infoNow = () -> fetchInfo(pendingSpot);
-
-    BrowsePage(MainActivity activity, View root, Xtream.Section section) {
-        this.activity = activity;
-        this.root = root;
-        this.section = section;
-        movies = section == Xtream.Section.MOVIES;
-        backdrop = new Backdrop(root.findViewById(R.id.backdrop_a), root.findViewById(R.id.backdrop_b));
-        spotlight = root.findViewById(R.id.spotlight);
-        heroButtons = root.findViewById(R.id.hero_buttons);
-        topActions = root.findViewById(R.id.top_actions);
-        badge = root.findViewById(R.id.hero_badge);
-        label = root.findViewById(R.id.spot_label);
-        title = root.findViewById(R.id.spot_title);
-        meta = root.findViewById(R.id.spot_meta);
-        plot = root.findViewById(R.id.spot_plot);
-        dots = root.findViewById(R.id.hero_dots);
-        heroPlay = root.findViewById(R.id.hero_play);
-        browseStatus = root.findViewById(R.id.browse_status);
-        statusBox = root.findViewById(R.id.browse_status_box);
-        retry = root.findViewById(R.id.retry);
-        retry.setOnClickListener(v -> {
-            retry.setVisibility(View.GONE);
-            show(this.api);
-        });
-        Focus.lift(retry);
-        Focus.lift(heroPlay);
-        Focus.lift(root.findViewById(R.id.hero_info));
-
-        rowsView = root.findViewById(R.id.rows);
-        rowsLayout = ShelfNavigator.layout(activity);
-        rowsView.setLayoutManager(rowsLayout);
-        rowsView.setAdapter(rowAdapter);
-        rowsView.setItemAnimator(null);
-        shelves = new ShelfNavigator(rowsView, rowsLayout, rowPositions, h -> {
-            Row r = ((RowAdapter.Holder) h).row;
-            return r == null ? null : r.key();
-        });
-        TextView search = root.findViewById(R.id.action_search);
-        TextView all = root.findViewById(R.id.action_all);
-        search.setText(movies ? R.string.browse_search_movies : R.string.browse_search_series);
-        all.setText(movies ? R.string.browse_all_movies : R.string.browse_all_series);
-        search.setOnClickListener(v -> activity.startActivity(new Intent(activity, SearchActivity.class)
-                .putExtra(SearchActivity.EXTRA_SECTION, section.name())));
-        all.setOnClickListener(v -> openGrid(null, all.getText().toString()));
-        Focus.lift(search);
-        Focus.lift(all);
-        heroPlay.setOnClickListener(v -> {
-            Item i = heroItem();
-            if (i != null) play(i);
-        });
-        root.findViewById(R.id.hero_info).setOnClickListener(v -> {
-            Item i = heroItem();
-            if (i != null) open(i);
-        });
-        heroPlay.setText(movies ? R.string.hero_play : R.string.hero_play);
-        rowsView.setTranslationY(heroShift());
+    /** What the other thread hands back. */
+    private static final class Built {
+        List<Item> all = new ArrayList<>();
+        final List<Row> rows = new ArrayList<>();
+        Item newest;
     }
 
-    private float heroShift() {
-        return Ui.dp(activity, ROWS_SHIFT_DP);
+    BrowsePage(MainActivity activity, View root, Xtream.Section section) {
+        super(activity, root, 74);
+        this.section = section;
+        movies = section == Xtream.Section.MOVIES;
+        forYou = chip(R.string.hub_for_you, 0, v -> {
+            View to = defaultFocus();
+            if (to != v) to.requestFocus();
+        });
+        forYou.setActivated(true);
+        Ui.anchorLeft(forYou);
+        chips.put(Kind.NEW, chip(R.string.home_new, 0, v -> jump(Kind.NEW)));
+        chips.put(Kind.GENRES, chip(R.string.hub_genres, 0, v -> jump(Kind.GENRES)));
+        chips.put(Kind.SAVED, chip(R.string.hub_saved, 0, v -> jump(Kind.SAVED)));
+        chips.put(Kind.BEST, chip(R.string.sort_rating, 0, v -> jump(Kind.BEST)));
+        for (View v : chips.values()) v.setVisibility(View.GONE);
+        int name = movies ? R.string.browse_all_movies : R.string.browse_all_series;
+        chip(name, 0, v -> grid(activity.getString(name), null, null, null));
+        chip(R.string.nav_search, R.drawable.ic_search, v -> activity.startActivity(new Intent(activity, SearchActivity.class)
+                .putExtra(SearchActivity.EXTRA_SECTION, section.name())));
+        retry.setOnClickListener(v -> {
+            status(activity.getString(R.string.loading_section), false);
+            forYou.requestFocus();
+            show(api);
+        });
+        surprise.setVisibility(View.VISIBLE);
+        surprise.setOnClickListener(v -> surprise());
+    }
+
+    private View chip(int text, int icon, View.OnClickListener click) {
+        TextView t = (TextView) LayoutInflater.from(activity).inflate(R.layout.item_hub_chip, top, false);
+        t.setText(text);
+        if (icon != 0) t.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+        t.setOnClickListener(click);
+        Focus.lift(t);
+        top.addView(t);
+        return t;
     }
 
     // ---- showing ----
 
+    @Override
     void show(Xtream api) {
         this.api = api;
         Library lib = Library.of(section);
-        if (api == null) {
-            rowAdapter.set(new ArrayList<>());
-            return;
-        }
-        if (lib.ready() && shownGeneration == Library.generation() && shownGroups == Groups.version()
-                && rowAdapter.getItemCount() > 0) {
-            if (shownHistory != History.version()) refreshContinue();
-            return;
-        }
-        if (!lib.ready()) {
-            status(activity.getString(R.string.loading_section));
-            spotlight.setVisibility(View.INVISIBLE);
-        }
+        if (api == null) return;
+        if (lib.ready() && !empty() && shownGeneration == Library.generation() && shownGroups == Groups.version()
+                && shownHistory == History.version() && shownSaved == Saved.version()) return;
+        if (!lib.ready() && empty()) status(activity.getString(R.string.loading_section), false);
         lib.load(api, () -> {
             if (activity.isDestroyed()) return;
-            if (lib.error() != null && !lib.ready()) {
-                failed(lib.error().text(activity));
-                return;
-            }
-            build();
+            if (lib.error() != null && !lib.ready()) status(lib.error().text(activity), true);
+            else build();
         });
     }
 
-    private void status(String text) {
-        browseStatus.setText(text);
-        statusBox.setVisibility(View.VISIBLE);
-        retry.setVisibility(View.GONE);
+    @Override
+    void starred() {
+        build();
     }
 
-    /** The list could not be read: the reason, and Réessayer, which takes the focus unless the bar has it. */
-    private void failed(String text) {
-        status(text);
-        retry.setVisibility(View.VISIBLE);
-        if (activity.showing(this) && !activity.inBar()) retry.requestFocus();
-    }
-
+    /** Takes here what only the main thread may read, then works the modules out on another one. */
     private void build() {
-        Library lib = Library.of(section);
-        Groups g = Groups.get(activity);
         shownGeneration = Library.generation();
         shownGroups = Groups.version();
         shownHistory = History.version();
-        statusBox.setVisibility(View.GONE);
-        spotlight.setVisibility(View.VISIBLE);
-
+        shownSaved = Saved.version();
+        Library lib = Library.of(section);
+        Groups g = Groups.get(activity);
         Access access = Access.of(activity);
         List<Xtream.Category> cats = lib.categories() == null ? new ArrayList<>() : lib.categories();
-        List<Item> recent = access.recent(section);
-
-        hero = new ArrayList<>();
-        for (Item i : recent) {
-            if (hero.size() >= HERO_COUNT) break;
-            if (!i.image.isEmpty() || !i.backdrop.isEmpty()) hero.add(i);
-        }
-        heroIndex = 0;
-        buildDots();
-
-        List<Row> rows = new ArrayList<>();
-        Row cont = continueRow();
-        if (cont != null) rows.add(cont);
-        if (!recent.isEmpty()) {
-            rows.add(new Row(RowKind.RECENT, activity.getString(movies ? R.string.row_recent_movies : R.string.row_recent_series),
-                    null, cap(recent), -1));
-        }
-        for (Xtream.Category c : g == null ? cats : g.ordered(section, cats, false)) {
-            List<Item> items = access.items(section, c.id);
-            if (!lib.partial() && (items == null || items.isEmpty())) continue;
-            String name = g == null ? Groups.panelName(section, c) : g.name(section, c);
-            rows.add(new Row(RowKind.GROUP, name, c, items == null ? null : newestFirst(items),
-                    items == null ? 0 : items.size()));
-        }
-        rowAdapter.set(rows);
-        if (rows.isEmpty()) status(activity.getString(R.string.empty));
-        rowsLayout.scrollToPositionWithOffset(0, 0);
-        if (heroMode || hero.isEmpty()) showHero(false);
-        // Entered before the lists came: the focus waited on Rechercher, it goes to Regarder now.
-        View search = root.findViewById(R.id.action_search);
-        if (!hero.isEmpty() && search.isFocused() && SystemClock.uptimeMillis() - waitedAt < WAIT_MS) {
-            setHeroMode(true);
-            heroPlay.requestFocus();
-        }
-        waitedAt = 0;
-    }
-
-    private Row continueRow() {
-        History h = History.get(activity);
-        if (h == null) return null;
-        List<Item> stored = new ArrayList<>();
-        if (movies) for (History.Entry e : h.films(20)) stored.add(e.film());
-        else stored.addAll(h.recentSeries(20));
-        List<Item> items = Access.of(activity).remembered(stored);
-        return items.isEmpty() ? null
-                : new Row(RowKind.CONTINUE, activity.getString(R.string.row_continue), null, items, -1);
-    }
-
-    /** After a film was watched: only Reprendre changes. */
-    private void refreshContinue() {
-        shownHistory = History.version();
-        Row cont = continueRow();
-        List<Row> rows = new ArrayList<>(rowAdapter.rows);
-        boolean had = !rows.isEmpty() && rows.get(0).kind == RowKind.CONTINUE;
-        if (had && cont != null) {
-            rows.set(0, cont);
-            rowAdapter.rows = rows;
-            rowAdapter.notifyItemChanged(0);
-        } else if (had) {
-            rows.remove(0);
-            rowAdapter.rows = rows;
-            rowAdapter.notifyItemRemoved(0);
-        } else if (cont != null) {
-            rows.add(0, cont);
-            rowAdapter.rows = rows;
-            rowAdapter.notifyItemInserted(0);
-        }
-    }
-
-    private static List<Item> cap(List<Item> l) {
-        return l.size() > ROW_ITEMS ? new ArrayList<>(l.subList(0, ROW_ITEMS)) : l;
-    }
-
-    /** A group's row: its newest first (panels list them oldest first more often than not). */
-    private static List<Item> newestFirst(List<Item> items) {
-        List<Item> l = new ArrayList<>(items);
-        boolean dated = false;
-        for (Item i : l) if (i.added > 0) dated = true;
-        if (dated) l.sort((a, b) -> Long.compare(b.added, a.added));
-        return cap(l);
-    }
-
-    // ---- the hero ----
-
-    private Item heroItem() {
-        return hero.isEmpty() ? null : hero.get(Math.min(heroIndex, hero.size() - 1));
-    }
-
-    private void buildDots() {
-        dots.removeAllViews();
-        dots.setVisibility(hero.size() > 1 ? View.VISIBLE : View.GONE);
-        for (int i = 0; i < hero.size(); i++) {
-            View d = new View(activity);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(activity, 6), Ui.dp(activity, 6));
-            lp.setMarginEnd(Ui.dp(activity, 6));
-            d.setLayoutParams(lp);
-            dots.addView(d);
-        }
-    }
-
-    private void markDots() {
-        for (int i = 0; i < dots.getChildCount(); i++) {
-            View d = dots.getChildAt(i);
-            boolean on = i == heroIndex;
-            d.setBackgroundResource(on ? R.drawable.dot_on : R.drawable.dot_off);
-            ViewGroup.LayoutParams lp = d.getLayoutParams();
-            lp.width = Ui.dp(activity, on ? 20 : 6);
-            d.setLayoutParams(lp);
-        }
-    }
-
-    private void showHero(boolean fade) {
-        Item i = heroItem();
-        heroButtons.setVisibility(i == null ? View.GONE : View.VISIBLE);
-        if (i == null) {
-            label.setText("");
-            title.setText(movies ? R.string.nav_movies : R.string.nav_series);
-            meta.setText("");
-            plot.setText("");
-            backdrop.clear();
-            return;
-        }
-        markDots();
-        Runnable fill = () -> {
-            label.setText(movies ? R.string.hero_label_movies : R.string.hero_label_series);
-            fillText(i);
-            History h = History.get(activity);
-            boolean resume = movies && h != null && h.position(Item.Kind.MOVIE, i.id) > 0;
-            heroPlay.setText(resume ? R.string.hero_resume : R.string.hero_play);
-        };
-        if (fade) crossfadeText(fill);
-        else fill.run();
-        picture(i);
-        fetchInfo(i);
-        // The next one's picture, so the fade is ready in time.
-        if (hero.size() > 1) {
-            Item next = hero.get((heroIndex + 1) % hero.size());
-            Xtream.VodInfo vi = movies ? Details.cached(next.id) : null;
-            Images.get(activity, vi != null && !vi.backdrop.isEmpty() ? vi.backdrop
-                    : !next.backdrop.isEmpty() ? next.backdrop : next.image, activity.getResources().getDisplayMetrics().widthPixels / 2, b -> {
-            });
-            if (movies) Details.get(api, next.id, x -> {
-            });
-        }
-    }
-
-    private void crossfadeText(Runnable change) {
-        if (!Motion.on()) {
-            change.run();
-            return;
-        }
-        spotlight.animate().cancel();
-        spotlight.animate().alpha(0f).translationX(-Ui.dp(activity, 12)).setDuration(180).withEndAction(() -> {
-            change.run();
-            spotlight.setTranslationX(Ui.dp(activity, 16));
-            spotlight.animate().alpha(1f).translationX(0).setDuration(380)
-                    .setInterpolator(new DecelerateInterpolator()).start();
-        }).start();
-    }
-
-    /** Title, the line under it and the summary, from what is known now (a film's sheet comes later). */
-    private void fillText(Item i) {
-        title.setText(i.title);
-        badge(i);
-        Xtream.VodInfo vi = movies ? Details.cached(i.id) : null;
-        String genre = vi != null && !vi.genre.isEmpty() ? vi.genre : i.genre;
-        int year = i.year != 0 ? i.year : vi != null ? vi.year : 0;
-        float rating = i.rating > 0 ? i.rating : vi != null ? vi.rating : 0;
-        String length = vi != null && vi.seconds > 0 ? Players.duration(vi.seconds * 1000L) : "";
-        meta.setText(Ui.meta(year > 0 ? String.valueOf(year) : "", length, firstGenre(genre), Ui.rating(rating), i.tag));
-        String p = vi != null && !vi.plot.isEmpty() ? vi.plot : i.plot;
-        boolean appears = plot.getVisibility() != View.VISIBLE && !p.isEmpty();
-        plot.setText(p);
-        plot.setVisibility(p.isEmpty() ? View.INVISIBLE : View.VISIBLE);
-        // A film's summary often comes a moment later, with its sheet: it fades in instead of popping up.
-        if (appears) {
-            plot.setAlpha(0f);
-            plot.animate().alpha(1f).setDuration(240).start();
-        }
-    }
-
-    private static String firstGenre(String genre) {
-        if (genre == null) return "";
-        String[] parts = genre.split("[,/|]");
-        return parts.length == 0 ? "" : parts[0].trim();
-    }
-
-    private void picture(Item i) {
-        if (i == null) return;
-        Xtream.VodInfo vi = movies ? Details.cached(i.id) : null;
-        backdrop.of(i.title, vi != null ? vi.backdrop : "", i.backdrop, vi != null ? vi.poster : "", i.image);
-    }
-
-    private void fetchInfo(Item i) {
-        if (i == null || !movies || Details.cached(i.id) != null) return;
-        Details.get(api, i.id, info -> {
-            if (info == null || activity.isDestroyed()) return;
-            Item showing = heroMode ? heroItem() : spotItem;
-            if (showing != null && showing.id.equals(i.id)) {
-                fillText(i);
-                picture(i);
+        List<Xtream.Category> ordered = g == null ? cats : g.ordered(section, cats, false);
+        Map<String, String> names = new HashMap<>(), panel = new HashMap<>();
+        for (Xtream.Category c : cats) panel.put(c.id, c.name);
+        for (Xtream.Category c : ordered) names.put(c.id, g == null ? Groups.panelName(section, c) : g.name(section, c));
+        List<Item> resume = resume(access), saved = saved(access);
+        Access.Shown shown = access.snapshot(section);
+        List<Item> known = shown == null ? access.recent(section) : null;
+        int mine = ++work;
+        Bg.run(() -> {
+            Built b = new Built();
+            b.all = shown == null ? known : shown.items();
+            List<Item> recent = Hub.newest(b.all, 200);
+            for (Item i : recent) {
+                if (b.newest == null && !(i.image.isEmpty() && i.backdrop.isEmpty())) b.newest = i;
             }
+            add(b, Kind.RESUME, R.string.row_continue, CardView.Shape.WIDE, resume);
+            add(b, Kind.TOP, R.string.hub_top, CardView.Shape.RANK, Hub.top(b.all));
+            List<Item> fresh = Hub.once(recent);
+            add(b, Kind.NEW, movies ? R.string.row_recent_movies : R.string.row_recent_series, CardView.Shape.POSTER,
+                    new ArrayList<>(fresh.subList(0, Math.min(SHELF, fresh.size()))));
+            List<Hub.Tile> genres = Hub.genres(b.all, new Hub.Genres(panel));
+            if (!genres.isEmpty()) b.rows.add(Row.tiles(Kind.GENRES, activity.getString(R.string.hub_genres), genres));
+            add(b, Kind.SAVED, R.string.hub_saved, CardView.Shape.POSTER, saved);
+            add(b, Kind.BEST, R.string.sort_rating, CardView.Shape.POSTER, Hub.best(b.all, SHELF));
+            List<Hub.Tile> decades = Hub.decades(b.all);
+            if (!decades.isEmpty()) b.rows.add(Row.tiles(Kind.DECADES, activity.getString(R.string.hub_decades), decades));
+            add(b, Kind.UHD, R.string.hub_uhd, CardView.Shape.POSTER, Hub.uhd(b.all, SHELF));
+            Map<String, List<Item>> groups = Hub.byGroup(b.all);
+            for (Xtream.Category c : ordered) {
+                List<Item> l = groups.get(c.id);
+                if (shown == null) b.rows.add(Row.group(c, names.get(c.id), null, -1));
+                else if (l != null) b.rows.add(Row.group(c, names.get(c.id), Hub.newest(l, ROW_ITEMS), l.size()));
+            }
+            return b;
+        }, (b, error) -> {
+            if (mine != work || activity.isDestroyed()) return;
+            if (b == null) {
+                status(error.text(activity), true);
+                return;
+            }
+            all = b.all;
+            for (Map.Entry<Kind, View> c : chips.entrySet()) {
+                boolean there = false;
+                for (Row r : b.rows) there |= r.kind == c.getKey();
+                c.getValue().setVisibility(there ? View.VISIBLE : View.GONE);
+            }
+            put(b.rows, b.newest, activity.getString(movies ? R.string.hero_label_movies : R.string.hero_label_series), false);
         });
     }
 
-    // ---- modes ----
-
-    /** The focus moved somewhere on this page. */
-    void focusChanged(View now) {
-        boolean inRows = Root.inside(now, rowsView);
-        if (inRows && heroMode) setHeroMode(false);
-        else if (!inRows && (Root.inside(now, heroButtons) || Root.inside(now, topActions)) && !heroMode) setHeroMode(true);
+    private void add(Built b, Kind kind, int title, CardView.Shape shape, List<Item> items) {
+        if (!items.isEmpty()) b.rows.add(new Row(kind, activity.getString(title), shape, items));
     }
 
-    private void setHeroMode(boolean on) {
-        heroMode = on;
-        rowsView.animate().translationY(on ? heroShift() : 0).setDuration(320)
-                .setInterpolator(new DecelerateInterpolator(1.4f)).start();
-        badge.animate().alpha(on ? 1f : 0f).setDuration(200).start();
-        // The buttons fade in their place: the text above them only glides.
-        heroButtons.animate().alpha(on ? 1f : 0f).setDuration(200).start();
-        dots.animate().alpha(on ? 1f : 0f).setDuration(200).start();
-        android.animation.ObjectAnimator glide = android.animation.ObjectAnimator.ofFloat(spotlight, View.TRANSLATION_Y,
-                on ? 0f : -Ui.dp(activity, TEXT_RISE_DP));
-        glide.setDuration(320).setInterpolator(new DecelerateInterpolator(1.4f));
-        glide.start();
-        topActions.animate().alpha(on ? 1f : 0f).setDuration(200).start();
-        if (on) {
-            crossfadeText(() -> {
-                Item i = heroItem();
-                if (i == null) return;
-                label.setText(movies ? R.string.hero_label_movies : R.string.hero_label_series);
-                fillText(i);
-            });
-            picture(heroItem());
-        }
-    }
-
-    /**
-     * The badge at the right of the page: how recent the title is ("Ajouté il y a 3 jours", for a series when it last
-     * changed), up to a month; nothing when the panel does not say.
-     */
-    private void badge(Item i) {
-        long days = i == null || i.added <= 0 ? -1
-                : (System.currentTimeMillis() / 1000 - i.added) / 86_400;
-        if (days < 0 || days > 30) {
-            badge.setVisibility(View.GONE);
-            return;
-        }
-        int n = (int) days;
-        String text = n == 0 ? activity.getString(movies ? R.string.badge_added_today : R.string.badge_updated_today)
-                : n == 1 ? activity.getString(movies ? R.string.badge_added_yesterday : R.string.badge_updated_yesterday)
-                : activity.getResources().getQuantityString(movies ? R.plurals.badge_added_days
-                        : R.plurals.badge_updated_days, n, n);
-        badge.setText(text);
-        badge.setVisibility(View.VISIBLE);
-    }
-
-    /** A card got the focus: the spotlight follows it, its picture a little later (fast scrolling stays light). */
-    private void cardFocused(Row row, Item item) {
-        pendingSpot = item;
-        spotItem = item;
-        root.removeCallbacks(spotNow);
-        root.removeCallbacks(pictureNow);
-        root.removeCallbacks(infoNow);
-        root.postDelayed(spotNow, SPOT_DELAY_MS);
-        if (item != null) {
-            root.postDelayed(pictureNow, PICTURE_DELAY_MS);
-            root.postDelayed(infoNow, INFO_DELAY_MS);
-        }
-        label.setText(row.title);
-    }
-
-    private void spot(Item i) {
-        if (heroMode) return;
-        if (i == null) {
-            title.setText(R.string.row_more);
-            meta.setText("");
-            plot.setText("");
-            return;
-        }
-        fillText(i);
-    }
-
-    // ---- opening ----
-
-    private void open(Item i) {
-        if (i.kind == Item.Kind.SERIES) {
-            activity.startActivity(SeriesActivity.intent(activity, i, false));
-        } else {
-            activity.startActivity(MovieActivity.intent(activity, i));
-        }
-    }
-
-    private void play(Item i) {
-        if (i.kind == Item.Kind.SERIES) {
-            activity.startActivity(SeriesActivity.intent(activity, i, true));
-            return;
-        }
-        if (api == null) return;
+    private List<Item> resume(Access access) {
         History h = History.get(activity);
-        long at = h == null ? 0 : h.position(Item.Kind.MOVIE, i.id);
-        activity.startActivity(PlayerActivity.film(activity, i, at));
+        List<Item> stored = new ArrayList<>();
+        if (h != null && movies) for (History.Entry e : h.films(20)) stored.add(e.film());
+        else if (h != null) stored.addAll(h.recentSeries(20));
+        return access.remembered(stored);
     }
 
-    private void openGrid(Xtream.Category c, String name) {
+    private List<Item> saved(Access access) {
+        Saved saved = Saved.get(activity);
+        List<Item> out = new ArrayList<>();
+        if (saved == null) return out;
+        for (Item i : access.remembered(saved.all())) if ((i.kind == Item.Kind.MOVIE) == movies) out.add(i);
+        return out;
+    }
+
+    /** A group read on its own, for a panel that refuses its whole list. */
+    @Override
+    void fetch(Row r) {
+        Library.of(section).loadCategory(api, r.category.id, () -> {
+            List<Item> items = Access.of(activity).items(section, r.category.id);
+            r.items = items == null ? new ArrayList<>() : Hub.newest(items, ROW_ITEMS);
+            r.total = items == null ? -1 : items.size();
+            root.post(() -> fetched(r));
+        });
+    }
+
+    // ---- actions ----
+
+    /** Any well rated title takes the page; again for another. */
+    private void surprise() {
+        List<Item> from = all;
+        String not = heroItem == null ? "" : heroItem.id;
+        long seed = System.nanoTime();
+        Bg.run(() -> Hub.surprise(from, not, seed), (i, error) -> {
+            if (i == null || activity.isDestroyed() || !Access.of(activity).shown(i)) return;
+            hero(i, activity.getString(R.string.hub_surprise));
+        });
+    }
+
+    @Override
+    void rowShown(Row row) {
+        View now = row == null || row.kind == Kind.RESUME || row.kind == Kind.TOP ? forYou : chips.get(row.kind);
+        forYou.setActivated(now == forYou);
+        for (View v : chips.values()) v.setActivated(v == now);
+    }
+
+    @Override
+    void more(Row row) {
+        if (row.kind == Kind.GROUP) grid(row.title, row.category.id, null, null);
+    }
+
+    @Override
+    void tile(Row row, Hub.Tile tile, String name) {
+        boolean genre = row.kind == Kind.GENRES;
+        grid(name, null, genre ? tile.key : null, genre ? null : tile.key);
+    }
+
+    private void grid(String title, String category, String genre, String decade) {
         activity.startActivity(new Intent(activity, GridActivity.class)
                 .putExtra(GridActivity.EXTRA_SECTION, section.name())
-                .putExtra(GridActivity.EXTRA_CATEGORY, c == null ? null : c.id)
-                .putExtra(GridActivity.EXTRA_TITLE, name));
-    }
-
-    // ---- focus ----
-
-    View defaultFocus() {
-        if (retry.getVisibility() == View.VISIBLE && statusBox.getVisibility() == View.VISIBLE) return retry;
-        if (!hero.isEmpty()) return heroPlay;
-        View card = shelves.cardIn(0, -1);
-        if (card != null) return card;
-        waitedAt = SystemClock.uptimeMillis();
-        return root.findViewById(R.id.action_search);
-    }
-
-    /** Where an arrow goes inside the page; null hands it to the main screen (Left: the rail; else nothing moves). */
-    View route(View focused, int direction, View proposed) {
-        boolean inRows = Root.inside(focused, rowsView);
-        boolean inHero = Root.inside(focused, heroButtons);
-        boolean inTop = Root.inside(focused, topActions);
-        if (inRows) {
-            RecyclerView.ViewHolder rowHolder = rowsView.findContainingViewHolder(focused);
-            int row = rowHolder == null ? 0 : rowHolder.getBindingAdapterPosition();
-            if (direction == View.FOCUS_UP) {
-                if (row <= 0) {
-                    View up = !hero.isEmpty() ? heroPlay : root.findViewById(R.id.action_search);
-                    setHeroMode(true);
-                    return up;
-                }
-                return shelves.move(focused, row - 1, -1);
-            }
-            if (direction == View.FOCUS_DOWN) {
-                if (row >= rowAdapter.getItemCount() - 1) return focused;
-                return shelves.move(focused, row + 1, 1);
-            }
-            // Left and Right stay in the row.
-            if (proposed != null && rowHolder != null && Root.inside(proposed, rowHolder.itemView)) return proposed;
-            return direction == View.FOCUS_LEFT ? null : focused;
-        }
-        if (inHero) {
-            if (direction == View.FOCUS_DOWN) {
-                View card = shelves.cardIn(0, -1);
-                return card != null ? card : focused;
-            }
-            if (direction == View.FOCUS_UP) return root.findViewById(R.id.action_search);
-            if (direction == View.FOCUS_LEFT) {
-                return Root.inside(proposed, heroButtons) ? proposed : null;
-            }
-            if (direction == View.FOCUS_RIGHT) {
-                if (Root.inside(proposed, heroButtons)) return proposed;
-                // Right after the last button: the next title.
-                if (hero.size() > 1) {
-                    heroIndex = (heroIndex + 1) % hero.size();
-                    showHero(true);
-                }
-                return focused;
-            }
-        }
-        if (inTop) {
-            if (direction == View.FOCUS_DOWN) return !hero.isEmpty() ? heroPlay : shelves.cardIn(0, -1);
-            if (direction == View.FOCUS_UP) return focused;
-            if (direction == View.FOCUS_LEFT) return Root.inside(proposed, topActions) ? proposed : null;
-            if (direction == View.FOCUS_RIGHT) return Root.inside(proposed, topActions) ? proposed : focused;
-        }
-        return proposed;
-    }
-
-    // ---- rows ----
-
-    private final class RowAdapter extends RecyclerView.Adapter<RowAdapter.Holder> {
-        List<Row> rows = new ArrayList<>();
-
-        final class Holder extends RecyclerView.ViewHolder {
-            final TextView title, count;
-            final RecyclerView list;
-            Row row;
-            final Cards.Adapter cards;
-
-            Holder(View v) {
-                super(v);
-                title = v.findViewById(R.id.row_title);
-                count = v.findViewById(R.id.row_count);
-                list = v.findViewById(R.id.row_list);
-                list.setLayoutManager(new LinearLayoutManager(activity, LinearLayoutManager.HORIZONTAL, false));
-                list.setRecycledViewPool(pool);
-                list.setItemAnimator(null);
-                cards = new Cards.Adapter(Cards.Shape.POSTER, new Cards.Listener() {
-                    @Override
-                    public void focused(Item item) {
-                        if (row == null) return;
-                        rowPositions.put(row.key(), cards.lastPosition());
-                        cardFocused(row, item);
-                    }
-
-                    @Override
-                    public void clicked(Item item, int position) {
-                        open(item);
-                    }
-
-                    @Override
-                    public void more() {
-                        if (row != null && row.kind == RowKind.GROUP) openGrid(row.category, row.title);
-                    }
-                });
-                cards.bare();
-                list.setAdapter(cards);
-            }
-        }
-
-        @SuppressWarnings("NotifyDataSetChanged") // the whole list changes
-        void set(List<Row> list) {
-            rows = list;
-            notifyDataSetChanged();
-        }
-
-        @Override
-        public Holder onCreateViewHolder(ViewGroup parent, int type) {
-            return new Holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_row, parent, false));
-        }
-
-        @Override
-        public void onBindViewHolder(Holder h, int position) {
-            Row r = rows.get(position);
-            h.row = r;
-            h.title.setText(r.title);
-            h.count.setText(r.total > 0 ? String.format(Locale.FRANCE, "%d", r.total) : "");
-            if (r.items == null && r.kind == RowKind.GROUP) {
-                h.cards.set(new ArrayList<>(), -1);
-                h.count.setText(R.string.row_loading);
-                Library.of(section).loadCategory(api, r.category.id, () -> {
-                    List<Item> items = Access.of(activity).items(section, r.category.id);
-                    r.items = items == null ? new ArrayList<>() : newestFirst(items);
-                    r.total = items == null ? 0 : items.size();
-                    int p = rows.indexOf(r);
-                    if (p >= 0) notifyItemChanged(p);
-                });
-                return;
-            }
-            h.cards.set(r.items, r.kind == RowKind.GROUP ? r.total : -1);
-            Integer left = rowPositions.get(r.key());
-            ((LinearLayoutManager) h.list.getLayoutManager()).scrollToPositionWithOffset(left == null ? 0 : left, 0);
-        }
-
-        @Override
-        public int getItemCount() {
-            return rows.size();
-        }
+                .putExtra(GridActivity.EXTRA_CATEGORY, category)
+                .putExtra(GridActivity.EXTRA_GENRE, genre)
+                .putExtra(GridActivity.EXTRA_DECADE, decade)
+                .putExtra(GridActivity.EXTRA_TITLE, title));
     }
 }

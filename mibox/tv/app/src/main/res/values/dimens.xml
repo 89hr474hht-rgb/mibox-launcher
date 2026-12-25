@@ -3,27 +3,19 @@
     <!-- The rail along the left edge of the main screen: its width at rest, and open with its names. -->
     <dimen name="rail_width">76dp</dimen>
     <dimen name="rail_open">232dp</dimen>
-    <!-- Where a main page's text starts, right of the rail; and a row's first card, so its picture lines up with it. -->
+    <!-- Accueil, Films and Séries: the one line everything starts on, right of the rail; where the modules' lists start
+         (beside the rail), and from there a module's title and its first card, so their edges fall on that line. -->
     <dimen name="page_start">104dp</dimen>
-    <dimen name="page_row_start">94dp</dimen>
-    <!-- The same first card on the screens without the rail. -->
+    <dimen name="rows_start">72dp</dimen>
+    <dimen name="row_title_start">32dp</dimen>
+    <dimen name="row_cards_start">22dp</dimen>
+    <!-- A list's first card on the screens without the rail: its picture lines up with the page's margin. -->
     <dimen name="row_start">38dp</dimen>
     <!-- TV's preview, 16:9: the channel in the window, or its logo. -->
     <dimen name="pip_width">344dp</dimen>
     <dimen name="pip_height">194dp</dimen>
-    <!-- Accueil, Films and Séries: the size of the title shown. -->
+    <!-- A film's or a series' own page: the size of its title. -->
     <dimen name="hero_title">46sp</dimen>
-    <!-- A shelf of low cards (Reprendre, Direct), with the page's margin under it; the shelves' area; a shelf of posters. -->
-    <dimen name="low_row_height">206dp</dimen>
-    <dimen name="rows_height">274dp</dimen>
-    <dimen name="row_height">262dp</dimen>
-    <!-- The cards, with the 5 dp their ring takes on each side. -->
-    <dimen name="poster_width">138dp</dimen>
-    <dimen name="poster_height">202dp</dimen>
-    <dimen name="logo_width">186dp</dimen>
-    <dimen name="logo_height">114dp</dimen>
-    <dimen name="wide_width">250dp</dimen>
-    <dimen name="wide_height">145dp</dimen>
     <!-- The one-column secondary screens (Mises à jour, the groups, the hidden channels): one column, at the same place. -->
     <dimen name="screen_width">680dp</dimen>
     <dimen name="screen_top">40dp</dimen>

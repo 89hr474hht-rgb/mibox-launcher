@@ -150,6 +150,11 @@ final class Library {
         return byCategory.get(categoryId);
     }
 
+    /** The groups the items say they are in, whether or not the panel lists them. */
+    java.util.Set<String> groupIds() {
+        return byCategory.keySet();
+    }
+
     Item find(String id) {
         return byId.get(id);
     }

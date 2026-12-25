@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of the app's places at the top of Accueil: its icon, its name and what it holds. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="192dp"
+    android:layout_height="56dp"
+    android:layout_marginEnd="@dimen/lo_space_3"
+    android:background="@drawable/place_bg"
+    android:baselineAligned="false"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/lo_space_4"
+    android:paddingEnd="@dimen/lo_space_3">
+
+    <com.gathin.launchos.design.LiveIcon
+        android:id="@+id/place_icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no"
+        android:tint="@color/place_icon" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:duplicateParentState="true"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/place_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:fontFamily="@font/launchos_bold"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="@color/lo_text_on_focus"
+            android:textSize="@dimen/lo_text_body" />
+
+        <TextView
+            android:id="@+id/place_count"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:duplicateParentState="true"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:textColor="@color/lo_text_2_on_focus"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

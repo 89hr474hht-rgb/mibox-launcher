@@ -50,7 +50,7 @@ public final class MovieActivity extends GuardedActivity {
             film = Item.movie(in.getStringExtra(EXTRA_ID), in.getStringExtra(EXTRA_NAME), in.getStringExtra(EXTRA_IMAGE),
                     in.getStringExtra(EXTRA_EXT), in.getStringExtra(EXTRA_CATEGORY), in.getBooleanExtra(EXTRA_ADULT, false));
         }
-        backdrop = new Backdrop(findViewById(R.id.backdrop_a), findViewById(R.id.backdrop_b));
+        backdrop = findViewById(R.id.backdrop);
         star = findViewById(R.id.star);
         plotSkeleton = findViewById(R.id.plot_skeleton);
         trailer = findViewById(R.id.trailer);
@@ -69,6 +69,7 @@ public final class MovieActivity extends GuardedActivity {
         restart.setOnClickListener(v -> start(0));
         trailer.setOnClickListener(v -> Trailers.open(this, trailerUrl));
         Focus.lift(play);
+        Ui.anchorLeft(play);
         Focus.lift(restart);
         Focus.lift(trailer);
         Focus.lift(star);

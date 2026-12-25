@@ -558,6 +558,7 @@ public final class SettingsActivity extends Activity implements SyncStore.Listen
         cacheClear.setText(R.string.cache_clearing);
         skeleton(R.id.cache_images_skeleton, R.id.cache_images_value);
         Images.clearMemory();
+        Backdrop.clearMemory();
         Epg.clear();
         Bg.run(() -> {
             long before = Images.diskBytes(this);

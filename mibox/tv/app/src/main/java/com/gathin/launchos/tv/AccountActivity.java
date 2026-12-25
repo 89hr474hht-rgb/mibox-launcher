@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -27,7 +26,7 @@ import java.util.Locale;
  * account the server accepts is kept (AccountStore), and the button then says Continuer. Supprimer le compte asks a
  * second OK ({@link Confirm}), then deletes the account and everything kept for it (AccountStore.forget).
  */
-public final class AccountActivity extends Activity {
+public final class AccountActivity extends RemoteActivity {
     private EditText server, user, password;
     private TextView result, saveLabel;
     private View saveSpinner;

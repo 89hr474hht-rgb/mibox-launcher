@@ -11,8 +11,8 @@ import com.gathin.launchos.design.Motion;
 import java.util.Map;
 
 /**
- * Up and Down between shelves of cards (item_row: a title over a horizontal list), the same on Accueil and on Films
- * and Séries. The shelf moved to goes to the top of the shelves' area with a short slide, and the focus lands on its
+ * Up and Down between shelves of cards (item_row: a title over a horizontal list) on Accueil, Films and Séries
+ * ({@link HubPage}). The shelf moved to goes to the top of the shelves' area with a short slide, and the focus lands on its
  * card under the one that had it (or where that shelf was left). When that shelf's cards are not attached yet, the
  * focus waits on the shelf's list and moves to the card after the next layout passes, so it is never lost.
  * Main thread only.
@@ -53,19 +53,19 @@ final class ShelfNavigator {
     }
 
     /**
-     * The shelves' vertical layout. Up and Down are handed to the screen's router. Android scrolls a list to show a
+     * The shelves' vertical layout. Every arrow that leaves a shelf is handed to the screen's router. Android scrolls a list to show a
      * newly focused child; here it only does so when the top of the shelf holding the focus is off screen (focus given
      * back after another screen, for instance), since the navigator places every shelf it moves to itself.
      */
     static LinearLayoutManager layout(android.content.Context c) {
         return new LinearLayoutManager(c) {
             /**
-             * Up and Down go to the screen's router (and so to {@link #move}) instead of to whatever card the list
-             * finds next on its own, which it would then scroll to by just enough to show.
+             * An arrow that found nothing in its own shelf goes to the screen's router (Up and Down so reach
+             * {@link #move}) instead of to whatever card the list finds next on its own: Right after a shelf's last
+             * card went down to the shelf below, and Left before a short first card could do the same.
              */
             @Override
             public View onInterceptFocusSearch(View focused, int direction) {
-                if (direction != View.FOCUS_UP && direction != View.FOCUS_DOWN) return null;
                 for (View v = focused; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
                     if (v instanceof RecyclerView && ((RecyclerView) v).getLayoutManager() == this) {
                         android.view.ViewParent up = v.getParent();
@@ -103,6 +103,13 @@ final class ShelfNavigator {
         // The card (or the shelf's list) that took the focus; handing back the old card would take it away again.
         View now = rows.getRootView().findFocus();
         return now != null && now.isAttachedToWindow() ? now : focused;
+    }
+
+    /** Straight to a shelf, onto the card it was left at (else its first one), whatever was between. */
+    void jump(int target) {
+        rows.invalidateItemDecorations();
+        layout.scrollToPositionWithOffset(target, 0);
+        focusWhenLaid(target, -1);
     }
 
     /** Focuses shelf row's card nearest to screen x as soon as it is laid out. */
@@ -158,11 +165,13 @@ final class ShelfNavigator {
         View best = null;
         int bestDistance = Integer.MAX_VALUE;
         int[] at = new int[2];
+        list.getLocationOnScreen(at);
+        int edge = at[0] + list.getPaddingLeft();   // further left a card is under the rail
         for (int i = 0; i < list.getChildCount(); i++) {
             View c = list.getChildAt(i);
             if (!c.isFocusable()) continue;
             c.getLocationOnScreen(at);
-            if (at[0] < 0) continue;
+            if (at[0] + c.getWidth() / 2 < edge) continue;
             int d = x < 0 ? at[0] : Math.abs(at[0] + c.getWidth() / 2 - x);
             if (d < bestDistance) {
                 bestDistance = d;

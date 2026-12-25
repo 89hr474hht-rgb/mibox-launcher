@@ -6,7 +6,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/page"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:orientation="vertical"
@@ -44,7 +43,7 @@
             android:textColor="@color/lo_text_3"
             android:textSize="@dimen/lo_text_small" />
 
-        <TextView
+        <com.gathin.launchos.tv.LiveButton
             android:id="@+id/tab_guide"
             style="@style/Chip"
             android:drawableStart="@drawable/ic_guide"
@@ -103,7 +102,7 @@
                     android:textSize="@dimen/lo_text_body"
                     android:visibility="gone" />
 
-                <TextView
+                <com.gathin.launchos.tv.LiveButton
                     android:id="@+id/retry"
                     style="@style/Button"
                     android:layout_marginTop="@dimen/lo_space_4"

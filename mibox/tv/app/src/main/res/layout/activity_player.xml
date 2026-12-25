@@ -154,13 +154,13 @@
                     android:clipChildren="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_back"
                         style="@style/OsdButton"
                         android:contentDescription="@string/osd_back"
                         android:src="@drawable/ic_replay10" />
 
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_play"
                         style="@style/OsdButton"
                         android:layout_width="60dp"
@@ -171,13 +171,13 @@
                         android:padding="17dp"
                         android:src="@drawable/ic_pause" />
 
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_forward"
                         style="@style/OsdButton"
                         android:contentDescription="@string/osd_forward"
                         android:src="@drawable/ic_forward30" />
 
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_next"
                         style="@style/OsdButton"
                         android:layout_marginStart="12dp"
@@ -192,27 +192,27 @@
                     android:layout_gravity="end|center_vertical"
                     android:clipChildren="false"
                     android:orientation="horizontal">
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_audio"
                         style="@style/OsdButton"
                         android:contentDescription="@string/osd_audio"
                         android:src="@drawable/ic_audio" />
 
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_subs"
                         style="@style/OsdButton"
                         android:layout_marginStart="10dp"
                         android:contentDescription="@string/osd_subs"
                         android:src="@drawable/ic_subtitles" />
 
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_sleep"
                         style="@style/OsdButton"
                         android:layout_marginStart="10dp"
                         android:contentDescription="@string/sleep"
                         android:src="@drawable/ic_moon" />
 
-                    <ImageView
+                    <com.gathin.launchos.tv.RoundButton
                         android:id="@+id/osd_pip"
                         style="@style/OsdButton"
                         android:layout_marginStart="10dp"

@@ -94,6 +94,47 @@ final class Access {
         return allShown.get(s);
     }
 
+    /**
+     * A whole section and what may be shown of it, judged group by group on the main thread, so that going through a
+     * long list can be done on another one.
+     */
+    static final class Shown {
+        private final List<Item> list;
+        /** The groups kept out: for ordinary items, and for those marked for adults. */
+        private final Set<String> plain, adult;
+        private final Set<String> channels;
+
+        Shown(List<Item> list, Set<String> plain, Set<String> adult, Set<String> channels) {
+            this.list = list;
+            this.plain = plain;
+            this.adult = adult;
+            this.channels = channels;
+        }
+
+        /** Any thread. */
+        List<Item> items() {
+            List<Item> out = new ArrayList<>(list.size());
+            for (Item i : list) {
+                if ((i.adult ? adult : plain).contains(i.categoryId)) continue;
+                if (i.kind != Item.Kind.LIVE || !channels.contains(i.id)) out.add(i);
+            }
+            return out;
+        }
+    }
+
+    /** The section as it is now, to go through on another thread; null when only some categories could be read. */
+    Shown snapshot(Xtream.Section s) {
+        Library lib = Library.of(s);
+        List<Item> list = lib.all();
+        if (list == null) return null;
+        Set<String> plain = new java.util.HashSet<>(), adult = new java.util.HashSet<>();
+        for (String id : lib.groupIds()) {
+            if (hiddenIn(s, id, false, true)) plain.add(id);
+            if (hiddenIn(s, id, true, true)) adult.add(id);
+        }
+        return new Shown(list, plain, adult, hiddenChannels);
+    }
+
     /** Every item read so far that may be shown: the whole list, or the categories read one by one. */
     List<Item> known(Xtream.Section s) {
         List<Item> all = all(s);

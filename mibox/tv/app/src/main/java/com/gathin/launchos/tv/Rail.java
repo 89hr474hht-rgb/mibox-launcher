@@ -28,6 +28,8 @@ public final class Rail extends LinearLayout {
 
     void setShade(View v) {
         shade = v;
+        v.forceHasOverlappingRendering(false);   // one plain gradient: faded without a layer of its own
+        apply(at);
     }
 
     @Override
@@ -41,24 +43,31 @@ public final class Rail extends LinearLayout {
         if (on == out) return;
         out = on;
         if (move != null) move.cancel();
+        width(on ? open : closed);
         if (!Motion.on()) {
             apply(on ? 1 : 0);
             return;
         }
-        move = ValueAnimator.ofFloat(at, on ? 1 : 0).setDuration(on ? 300 : 200);
+        move = ValueAnimator.ofFloat(at, on ? 1 : 0).setDuration(on ? 260 : 160);
         move.setInterpolator(Motion.ENTER);
         move.addUpdateListener(a -> apply((float) a.getAnimatedValue()));
         move.start();
     }
 
+    /** Its size changes once, at the start: a size that changed at every step laid the whole screen out each time. */
+    private void width(int px) {
+        ViewGroup.LayoutParams lp = getLayoutParams();
+        if (lp == null || lp.width == px) return;
+        lp.width = px;
+        setLayoutParams(lp);
+    }
+
     private void apply(float p) {
         at = p;
-        ViewGroup.LayoutParams lp = getLayoutParams();
-        if (lp != null) {
-            lp.width = Math.round(closed + (open - closed) * p);
-            setLayoutParams(lp);
+        if (shade != null) {
+            shade.setAlpha(p);
+            shade.setVisibility(p > 0 ? VISIBLE : INVISIBLE);
         }
-        if (shade != null) shade.setAlpha(p);
         int n = 0;
         for (int i = 0; i < getChildCount(); i++) {
             if (!(getChildAt(i) instanceof LinearLayout)) continue;

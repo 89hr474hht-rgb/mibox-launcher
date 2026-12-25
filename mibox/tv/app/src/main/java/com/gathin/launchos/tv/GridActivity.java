@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -17,14 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A whole group, or every film or series, as a grid of posters: Récents, A → Z, Mieux notés or Année, and the most
- * common genres as filters. The header stays at the top; the grid has as many columns as the screen holds.
+ * A whole group, a genre, a decade, or every film or series, as a grid of posters: Récents, A → Z, Mieux notés or
+ * Année, and the most common genres as filters. The header stays at the top; the grid has as many columns as the
+ * screen holds. Filtering and sorting are done on another thread: there can be tens of thousands of titles.
  */
-public final class GridActivity extends Activity {
+public final class GridActivity extends RemoteActivity {
     static final String EXTRA_SECTION = "section", EXTRA_CATEGORY = "category", EXTRA_TITLE = "title";
+    /** A genre as {@link Hub} names them, chosen from the start; or a decade ("1990"), the only one shown. */
+    static final String EXTRA_GENRE = "genre", EXTRA_DECADE = "decade";
     private static final String PREFS = "grid";
-    /** At most this many genre filters, the most common first. */
-    private static final int GENRES = 10;
 
     private enum Sort { RECENT, AZ, RATING, YEAR }
 
@@ -33,13 +33,16 @@ public final class GridActivity extends Activity {
     private List<Item> items = new ArrayList<>();
     private Sort sort = Sort.RECENT;
     private RecyclerView grid;
-    private TextView status, count;
+    private TextView title, status, count;
     private final TextView[] sortViews = new TextView[Sort.values().length];
     private Cards.Adapter adapter;
     private int columns;
     /** The genre filter in use, or null for all. */
     private String genre;
     private final List<TextView> genreViews = new ArrayList<>();
+    private Hub.Genres genres;
+    private int decade, work;
+    private boolean shown;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -47,7 +50,10 @@ public final class GridActivity extends Activity {
         setContentView(R.layout.activity_grid);
         section = Xtream.Section.valueOf(getIntent().getStringExtra(EXTRA_SECTION));
         categoryId = getIntent().getStringExtra(EXTRA_CATEGORY);
-        ((TextView) findViewById(R.id.title)).setText(getIntent().getStringExtra(EXTRA_TITLE));
+        genre = state == null ? getIntent().getStringExtra(EXTRA_GENRE) : state.getString(EXTRA_GENRE);
+        String d = getIntent().getStringExtra(EXTRA_DECADE);
+        decade = d == null ? 0 : Integer.parseInt(d);
+        title = findViewById(R.id.title);
         status = findViewById(R.id.status);
         count = findViewById(R.id.count);
         grid = findViewById(R.id.grid);
@@ -61,7 +67,7 @@ public final class GridActivity extends Activity {
             }
         });
         grid.setItemAnimator(null);
-        adapter = new Cards.Adapter(Cards.Shape.POSTER, new Cards.Listener() {
+        adapter = new Cards.Adapter(CardView.Shape.POSTER, new Cards.Listener() {
             @Override
             public void focused(Item item) {
             }
@@ -96,6 +102,12 @@ public final class GridActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString(EXTRA_GENRE, genre);
+    }
+
     /** The titles, read again when what may be shown changed while the grid was away (the parental code, a refresh). */
     @Override
     protected void onStart() {
@@ -110,18 +122,41 @@ public final class GridActivity extends Activity {
         lib.load(a == null ? null : new Xtream(a), () -> {
             if (isDestroyed()) return;
             if (categoryId == null) {
-                items = new ArrayList<>(Access.of(this).known(section));
-                genres();
-                apply();
+                Access.Shown whole = Access.of(this).snapshot(section);
+                read(whole, whole == null ? Access.of(this).known(section) : null);
             } else {
                 lib.loadCategory(a == null ? null : new Xtream(a), categoryId, () -> {
-                    if (isDestroyed()) return;
-                    List<Item> l = Access.of(this).items(section, categoryId);
-                    items = l == null ? new ArrayList<>() : new ArrayList<>(l);
-                    genres();
-                    apply();
+                    if (!isDestroyed()) read(null, Access.of(this).items(section, categoryId));
                 });
             }
+        });
+    }
+
+    /** Takes the titles (whole: still to go through), and works out their genres. */
+    private void read(Access.Shown whole, List<Item> some) {
+        java.util.Map<String, String> groups = new java.util.HashMap<>();
+        List<Xtream.Category> cats = Library.of(section).categories();
+        if (cats != null) for (Xtream.Category c : cats) groups.put(c.id, c.name);
+        int mine = ++work;
+        Bg.run(() -> {
+            List<Item> l = new ArrayList<>();
+            for (Item i : whole != null ? whole.items() : some == null ? l : some) {
+                if (decade == 0 || Hub.decade(i.year) == decade) l.add(i);
+            }
+            Hub.Genres g = new Hub.Genres(groups);
+            return new Object[]{l, g, Hub.genres(l, g)};
+        }, (r, error) -> {
+            if (mine != work || isDestroyed()) return;
+            if (r == null) {
+                status.setText(error.text(this));
+                return;
+            }
+            @SuppressWarnings("unchecked") List<Item> l = (List<Item>) r[0];
+            @SuppressWarnings("unchecked") List<Hub.Tile> tiles = (List<Hub.Tile>) r[2];
+            items = l;
+            genres = (Hub.Genres) r[1];
+            pills(tiles);
+            apply();
         });
     }
 
@@ -129,20 +164,15 @@ public final class GridActivity extends Activity {
     private int columns() {
         float density = getResources().getDisplayMetrics().density;
         float widthDp = getResources().getDisplayMetrics().widthPixels / density - 86;
-        float cardDp = getResources().getDimension(R.dimen.poster_width) / density + 12;
+        float cardDp = CardView.width(CardView.Shape.POSTER) + 10;
         return Math.max(3, (int) (widthDp / cardDp));
     }
 
-    /** The most common genres among the titles, as filter pills (none when the panel gives no genres). */
-    private void genres() {
-        java.util.Map<String, Integer> counts = new java.util.HashMap<>();
-        for (Item i : items) {
-            String g = Smart.firstGenre(i.genre);
-            if (!g.isEmpty()) counts.merge(g, 1, Integer::sum);
-        }
-        List<String> top = new ArrayList<>(counts.keySet());
-        top.sort((a, b) -> counts.get(b).equals(counts.get(a)) ? a.compareTo(b) : counts.get(b) - counts.get(a));
-        if (top.size() > GENRES) top = top.subList(0, GENRES);
+    /** The most common genres among the titles, as filter pills (none when nothing says their genres). */
+    private void pills(List<Hub.Tile> tiles) {
+        List<String> top = new ArrayList<>();
+        for (Hub.Tile t : tiles) top.add(t.key);
+        if (genre != null && !top.contains(genre)) top.add(0, genre);
         LinearLayout row = findViewById(R.id.genres);
         row.removeAllViews();
         genreViews.clear();
@@ -173,8 +203,22 @@ public final class GridActivity extends Activity {
             t.setSelected(on);
             t.setActivated(on);
         }
+        title.setText(genre == null ? getIntent().getStringExtra(EXTRA_TITLE) : genre);
+        List<Item> from = items;
+        Hub.Genres told = genres;
+        String only = genre;
+        Sort by = sort;
+        int mine = ++work;
+        Bg.run(() -> arrange(from, told, only, by), (l, error) -> {
+            if (mine == work && !isDestroyed() && l != null) put(l);
+        });
+    }
+
+    private static List<Item> arrange(List<Item> items, Hub.Genres genres, String genre, Sort sort) {
         List<Item> l = new ArrayList<>();
-        for (Item i : items) if (genre == null || genre.equals(Smart.firstGenre(i.genre))) l.add(i);
+        synchronized (genres) {
+            for (Item i : items) if (genre == null || genres.of(i).contains(genre)) l.add(i);
+        }
         switch (sort) {
             case RECENT:
                 l.sort((x, y) -> Long.compare(y.added, x.added));
@@ -183,28 +227,35 @@ public final class GridActivity extends Activity {
                 l.sort((x, y) -> x.key.compareTo(y.key));
                 break;
             case RATING:
-                l.sort((x, y) -> Float.compare(y.rating, x.rating));
+                l.sort((x, y) -> Float.compare(y.rating > Hub.TOO_GOOD ? 0 : y.rating, x.rating > Hub.TOO_GOOD ? 0 : x.rating));
                 break;
             case YEAR:
                 l.sort((x, y) -> y.year != x.year ? Integer.compare(y.year, x.year) : Long.compare(y.added, x.added));
                 break;
         }
+        return l;
+    }
+
+    private void put(List<Item> l) {
         adapter.set(l, -1);
         count.setText(getResources().getQuantityString(R.plurals.count_titles, l.size(), l.size()));
         status.setVisibility(l.isEmpty() ? View.VISIBLE : View.GONE);
         status.setText(R.string.empty);
         grid.scrollToPosition(0);
-        if (getCurrentFocus() == null || !Root.inside(getCurrentFocus(), findViewById(R.id.header))) {
+        // Android puts the first focus on the header while the titles are read: they take it, unless the remote was used.
+        boolean first = !shown && guard.presses() == 0;
+        shown = true;
+        if (first || getCurrentFocus() == null || !Root.inside(getCurrentFocus(), findViewById(R.id.header))) {
             grid.post(() -> {
-                View first = grid.getLayoutManager() == null ? null : grid.getLayoutManager().findViewByPosition(0);
-                if (first != null) first.requestFocus();
+                View poster = grid.getLayoutManager() == null ? null : grid.getLayoutManager().findViewByPosition(0);
+                if (poster != null) poster.requestFocus();
                 else sortViews[sort.ordinal()].requestFocus();
             });
         }
     }
 
     @Override
-    public boolean dispatchKeyEvent(KeyEvent e) {
+    boolean remote(KeyEvent e) {
         // Up from the first line of posters goes to the order buttons, onto the one in use.
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
             View f = getCurrentFocus();
@@ -218,6 +269,6 @@ public final class GridActivity extends Activity {
                 }
             }
         }
-        return super.dispatchKeyEvent(e);
+        return super.remote(e);
     }
 }

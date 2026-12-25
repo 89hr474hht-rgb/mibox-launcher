@@ -3,6 +3,8 @@ package com.gathin.launchos.tv;
 import android.content.Context;
 import android.view.View;
 
+import androidx.recyclerview.widget.LinearLayoutManager;
+
 /** Small helpers for the views: dp, initials for a card without a picture, the meta line. Pure, any thread. */
 final class Ui {
     private Ui() {
@@ -47,6 +49,27 @@ final class Ui {
 
     static String rating(float r) {
         return r <= 0 ? "" : String.format(java.util.Locale.FRANCE, "★ %.1f", r);
+    }
+
+    /** A view at the left edge of a page grows to its right when focused: its edge stays on the page's line. */
+    static void anchorLeft(View v) {
+        v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
+            x.setPivotX(0);
+            x.setPivotY((b - t) / 2f);
+        });
+    }
+
+    /** A horizontal line of cards: Left on the first and Right on the last stay there, instead of going to a line near by. */
+    static LinearLayoutManager line(Context c) {
+        return new LinearLayoutManager(c, LinearLayoutManager.HORIZONTAL, false) {
+            @Override
+            public View onInterceptFocusSearch(View focused, int direction) {
+                if (direction != View.FOCUS_LEFT && direction != View.FOCUS_RIGHT) return null;
+                View card = findContainingItemView(focused);
+                if (card == null) return null;
+                return getPosition(card) == (direction == View.FOCUS_LEFT ? 0 : getItemCount() - 1) ? focused : null;
+            }
+        };
     }
 
     /** Images are cut to their frame's rounded corners. */

@@ -6,31 +6,12 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/page"
     android:clipChildren="false">
 
-    <ImageView
-        android:id="@+id/backdrop_a"
+    <com.gathin.launchos.tv.Backdrop
+        android:id="@+id/backdrop"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:alpha="0"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
-
-    <ImageView
-        android:id="@+id/backdrop_b"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:alpha="0"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/page_scrim" />
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:layout_width="600dp"
@@ -107,13 +88,13 @@
             android:clipChildren="false"
             android:orientation="horizontal">
 
-            <TextView
+            <com.gathin.launchos.tv.LiveButton
                 android:id="@+id/play"
                 style="@style/Button.Glass"
                 android:drawableStart="@drawable/ic_play"
                 android:text="@string/detail_play" />
 
-            <TextView
+            <com.gathin.launchos.tv.LiveButton
                 android:id="@+id/restart"
                 style="@style/Button.Glass"
                 android:layout_marginStart="10dp"
@@ -121,7 +102,7 @@
                 android:text="@string/detail_restart"
                 android:visibility="gone" />
 
-            <TextView
+            <com.gathin.launchos.tv.LiveButton
                 android:id="@+id/trailer"
                 style="@style/Button.Glass"
                 android:layout_marginStart="10dp"
@@ -129,7 +110,7 @@
                 android:text="@string/detail_trailer"
                 android:visibility="gone" />
 
-            <ImageView
+            <com.gathin.launchos.tv.RoundButton
                 android:id="@+id/star"
                 style="@style/IconGlass"
                 android:src="@drawable/ic_star_line" />

@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.app.Dialog;
 import android.view.View;
 
@@ -9,7 +8,7 @@ import android.view.View;
  * code is not needed for it; when it is, nothing of it shows until the code is given, and Back leaves the screen. So
  * a film for adults left open is guarded again once the app has left the screen.
  */
-abstract class GuardedActivity extends Activity {
+abstract class GuardedActivity extends RemoteActivity {
     private Dialog asking;
 
     /** What the screen shows or plays (the series, for an episode); null when it is closing for want of it. */

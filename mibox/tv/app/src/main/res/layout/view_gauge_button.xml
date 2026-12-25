@@ -18,7 +18,7 @@
         android:orientation="vertical"
         android:padding="@dimen/lo_space_3">
 
-        <ImageView
+        <com.gathin.launchos.design.LiveIcon
             android:id="@+id/gauge_icon"
             android:layout_width="@dimen/lo_set_icon"
             android:layout_height="@dimen/lo_set_icon"

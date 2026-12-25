@@ -62,13 +62,11 @@
     <string name="open_none">Ce titre n’est pas disponible</string>
 
     <!-- Accueil and the sheets of films and series. -->
-    <string name="home_direct">Direct</string>
     <string name="home_new">Nouveautés</string>
-    <string name="home_saved">Favoris</string>
     <string name="saved_add">Ajouter</string>
     <string name="saved_on">Ajouté</string>
-    <string name="saved_add_long">Ajouter aux favoris</string>
-    <string name="saved_remove_long">Retirer des favoris</string>
+    <string name="saved_add_long">Ajouter à ma liste</string>
+    <string name="saved_remove_long">Retirer de ma liste</string>
     <string name="episode_seen">Vu</string>
     <string name="episode_left">Il reste %1$s</string>
     <string name="season_seen">%1$s, vue</string>

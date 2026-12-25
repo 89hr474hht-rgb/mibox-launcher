@@ -1,6 +1,5 @@
 package com.gathin.launchos.tv;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -40,7 +39,7 @@ import java.util.Set;
  * <p>Lines are recycled with their programme blocks: a bind reuses the blocks a line already has, and moving the
  * window of hours rebinds only the blocks ({@link RowAdapter#STRIP}), never the channel part. Main thread only.
  */
-public final class GuideActivity extends Activity {
+public final class GuideActivity extends RemoteActivity {
     private static final int WINDOW_MIN = 120;
     /** How far ahead the window may go. */
     private static final int AHEAD_MIN = 6 * 60;
@@ -509,8 +508,8 @@ public final class GuideActivity extends Activity {
     }
 
     @Override
-    public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
+    boolean remote(KeyEvent e) {
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return super.remote(e);
         firstOnChannel = false;   // a key pressed: the focus is the family's now, not the first one put there
         View f = getCurrentFocus();
         int k = e.getKeyCode();
@@ -536,7 +535,7 @@ public final class GuideActivity extends Activity {
                 if (right) return true;
             }
         }
-        return super.dispatchKeyEvent(e);
+        return super.remote(e);
     }
 
     // ---- lines ----
