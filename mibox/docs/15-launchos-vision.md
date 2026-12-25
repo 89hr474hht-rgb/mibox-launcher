@@ -75,8 +75,13 @@ Demandée après les photos : l'heure, la barre de volume et LaunchOS TV ne plai
 - **Volume** : barre fine et blanche dans une pastille sombre, sans dégradé, avec le nombre et le nom de l'enceinte.
 - **Réglages** : page à trois colonnes, lignes en groupes arrondis, aperçu en direct, explication de la ligne choisie, vrais
   interrupteurs. « Bluetooth et réseau » s'appelle « Connexions ». Musique, mises à jour et boutons prennent le même fond.
-- **Démarrage** : un point de lumière devient un trait, le nom en sort lettre par lettre, le trait se referme (2,6 s). Son
-  léger refait, coupé de 22 h à 7 h.
+- **Démarrage** : une étoile s'étire en horizon, bleu d'un côté et orange de l'autre ; sa lumière gagne le nom depuis le milieu
+  pendant que les lettres se resserrent, le nom se reflète au sol, un dernier éclat le traverse (3,4 s). Son refait : des notes
+  pures sans souffle, un accord large et une fin douce, coupé de 22 h à 7 h. L'accueil se prépare derrière le noir (1,5 s au
+  plus) puis ne bouge plus, pour laisser la box à l'animation. À la fin, le nom s'efface, le noir se lève, l'heure et les
+  boutons arrivent, les applis montent l'une après l'autre, et le fond animé démarre en dernier.
+- **Icône de LaunchOS TV** : un écran cerné de la même lumière, avec le bouton lecture, sur un fond bleu nuit et braise. Elle
+  sert aussi à la bannière, au menu, au compte et à l'ouverture de l'appli.
 - **LaunchOS TV** : menu vertical à gauche, grands titres, page TV refaite (groupes en ligne, chaînes, petit écran et programme),
   guide, grille, recherche, fiches, lecteurs sans panneau, réglages en groupes, compte en deux moitiés, ouverture assortie.
 - Corrigé au passage : après avoir fermé le petit écran d'une chaîne, la sélection reste sur cette chaîne.

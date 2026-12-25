@@ -633,7 +633,7 @@ Vérifié sur l'émulateur Android TV (1920 × 1080) avec l'APK de release sign�
 | VIS-05 | Barre et JBL | Volume + et − sur la JBL | Seule la barre LaunchOS s'affiche, avec le nom de l'enceinte | MANUEL | Non testé |
 | VIS-06 | Barre et TV | Volume + et −, son sur la Samsung | La barre de la Samsung s'affiche, comme avant | MANUEL | Non testé |
 | VIS-07 | SFR TV | Ouvrir SFR TV, changer le volume | SFR TV marche, sans barre LaunchOS | MANUEL | Non testé |
-| VIS-08 | Ouverture | Redémarrer la box en journée | Animation puis accueil, son cinématographique au bon volume | MANUEL | Test partiel (émulateur, sans le son) |
+| VIS-08 | Ouverture | Redémarrer la box en journée | Animation fluide, puis fondu et arrivée des applis une par une, son cinématographique au bon volume | MANUEL | Test partiel (émulateur, sans le son ; fluidité à juger sur la box) |
 | VIS-09 | Minuterie | 15 min, attendre la fin | Le son descend pendant 30 s, veille, puis volume d'avant au réveil | MANUEL | Test partiel (émulateur : 7 à 0 en 30 s, volume rendu, y compris en quittant l'écran pendant le fondu) |
 | VIS-10 | Veille | Laisser la box jusqu'à l'écran de veille | L'ambiance choisie s'affiche ; une touche ramène là où tu étais | MANUEL | Test partiel (émulateur, aperçu) |
 | VIS-11 | Textes et alignements | Depuis le canapé : accueil, centre de contrôle, Réglages, puis Accueil, Direct, Films et Réglages de LaunchOS TV | Tout se lit sans se pencher, rien de coupé, bords gauches alignés | MANUEL | Test partiel (émulateur, écrans revus un par un) |
