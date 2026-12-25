@@ -77,6 +77,7 @@ public final class NowPlaying extends NotificationListenerService {
             t.title = p.track().title;
             t.artist = p.track().artist;
             t.playing = p.isPlaying();
+            t.art = MusicCovers.get(c).peek(p.track());
             return t;
         }
         if (!allowed(c)) return null;

@@ -61,4 +61,43 @@ public class MusicLibraryTest {
         counts.put("Best of", 3);
         assertEquals("Best of", MusicLibrary.mostOf(counts));   // a tie goes to the first in order
     }
+
+    @Test
+    public void aTagThatCannotBeReadGivesWayToTheFileName() {
+        assertEquals("Été", MusicLibrary.title("\u4DCD\uFFFD", "12 - Été.mp3"));
+    }
+
+    private static MusicLibrary.Track track(String title, String artist, String album, String path) {
+        return new MusicLibrary.Track(null, title, artist, album, path.substring(path.lastIndexOf('/') + 1), path, 60_000, 0);
+    }
+
+    @Test
+    public void artistsGatherTheirTracksFromEveryFolder() {
+        List<MusicLibrary.Collection> folders = Arrays.asList(
+                new MusicLibrary.Collection("1", "One", "", Arrays.asList(
+                        track("a", "Zoé", "One", "/m/One/a.mp3"), track("b", "Zoe feat. Bob", "One", "/m/One/b.mp3"))),
+                new MusicLibrary.Collection("2", "Two", "", Arrays.asList(
+                        track("c", "Bob", "Two", "/m/Two/c.mp3"), track("d", "ZOÉ", "Two", "/m/Two/d.mp3"), track("e", "", "", "/m/Two/e.mp3"))));
+        List<MusicLibrary.Collection> by = MusicLibrary.byArtist(folders);
+        assertEquals(2, by.size());
+        assertEquals("Bob", by.get(0).name);
+        assertEquals("Zoé", by.get(1).name);
+        assertEquals(3, by.get(1).tracks.size());
+        assertEquals("AC/DC", MusicLibrary.mainArtist("AC/DC"));
+        assertEquals("Featherweight", MusicLibrary.mainArtist("Featherweight"));
+    }
+
+    @Test
+    public void aCollectionNamesItsArtistOnlyWhenMostTracksAgree() {
+        assertEquals("A", new MusicLibrary.Collection("1", "x", "", Arrays.asList(
+                track("a", "A", "", "/m/x/a.mp3"), track("b", "A", "", "/m/x/b.mp3"), track("c", "B", "", "/m/x/c.mp3"))).artist());
+        assertEquals("", new MusicLibrary.Collection("1", "x", "", Arrays.asList(
+                track("a", "A", "", "/m/x/a.mp3"), track("b", "B", "", "/m/x/b.mp3"))).artist());
+    }
+
+    @Test
+    public void aTrackWithoutAnAlbumSaysItsFolder() {
+        assertEquals("Tapes", track("a", "", "", "/m/Tapes/a.mp3").record());
+        assertEquals("Live", track("a", "", "Live", "/m/Tapes/a.mp3").record());
+    }
 }

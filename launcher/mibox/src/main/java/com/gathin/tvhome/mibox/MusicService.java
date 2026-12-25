@@ -41,7 +41,7 @@ public final class MusicService extends Service {
         }
         MusicPlayer p = MusicPlayer.get(this);
         MusicLibrary.Track t = p.track();
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MusicActivity.class)
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MusicActivity.class).putExtra(MusicActivity.NOW, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.mibox_ic_music)

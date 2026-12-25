@@ -60,6 +60,8 @@ final class Tabs extends LinearLayout {
     private final android.view.ViewTreeObserver.OnGlobalFocusChangeListener moved = (was, now) -> {
         View c = getFocusedChild();
         if (hasFocus() && c != null) on = c;
+        // Passed over on the way to somewhere else: back under the one chosen.
+        else for (int i = 0; i < getChildCount(); i++) if (getChildAt(i).isSelected()) on = getChildAt(i);
         go();
     };
 

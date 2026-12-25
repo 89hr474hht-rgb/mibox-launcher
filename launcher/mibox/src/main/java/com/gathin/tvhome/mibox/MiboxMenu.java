@@ -148,7 +148,9 @@ final class MiboxMenu {
             panel.measure(View.MeasureSpec.makeMeasureSpec(Math.round(WIDTH_DP * density), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
             int[] at = new int[2];
             anchor.getLocationInWindow(at);
-            popup.showAtLocation(anchor, Gravity.TOP | Gravity.START, at[0], Math.max(0, at[1] - panel.getMeasuredHeight() - Math.round(8 * density)));
+            // Under a wide line, on its right side, as the menu that drops below is.
+            int x = anchor.getWidth() > 2 * WIDTH_DP * density ? at[0] + anchor.getWidth() - Math.round(WIDTH_DP * density) : at[0];
+            popup.showAtLocation(anchor, Gravity.TOP | Gravity.START, x, Math.max(0, at[1] - panel.getMeasuredHeight() - Math.round(8 * density)));
         } else {
             popup.showAsDropDown(anchor, 0, Math.round(10 * density), Gravity.END);
         }

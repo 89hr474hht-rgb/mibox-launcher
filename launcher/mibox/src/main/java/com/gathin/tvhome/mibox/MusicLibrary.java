@@ -31,7 +31,8 @@ import java.util.concurrent.Executors;
  * The music found on the box's storage: the internal storage and any USB drive. Android's media index is read, and
  * every folder that holds audio files becomes a collection named after the folder, its tracks in file name order
  * (so "001 …", "002 …" play in order). A drive plugged in or taken out, or files added, update it on their own.
- * Reading needs the audio permission, asked for from the player.
+ * Artists and the list of every title are made from the same tracks. Reading needs the audio permission, asked for from
+ * the player.
  */
 final class MusicLibrary {
     /**
@@ -40,20 +41,32 @@ final class MusicLibrary {
      */
     static final class Track {
         final Uri uri;
-        final String title, artist, fileName, path;
-        final long durationMs;
+        final String title, artist, album, fileName, path;
+        final long durationMs, added;
         final String sortKey, searchKey, favoriteKey;
 
         Track(Uri uri, String title, String artist, String fileName, String path, long durationMs) {
+            this(uri, title, artist, "", fileName, path, durationMs, 0);
+        }
+
+        Track(Uri uri, String title, String artist, String album, String fileName, String path, long durationMs, long added) {
             this.uri = uri;
             this.title = title;
             this.artist = artist;
+            this.album = album;
+            this.added = added;
             this.fileName = fileName;
             this.path = path;
             this.durationMs = durationMs;
             sortKey = fold(fileName);
-            searchKey = fold(title) + " " + sortKey;
+            searchKey = fold(title) + " " + sortKey + (artist.isEmpty() ? "" : " " + fold(artist));
             favoriteKey = MusicLibrary.favoriteKey(path);
+        }
+
+        /** The album its tag names, else the folder it is in. */
+        String record() {
+            String folder = path == null || album.length() > 0 ? null : new File(path).getParentFile() == null ? null : new File(path).getParentFile().getName();
+            return folder == null ? album : folder;
         }
 
         @Override
@@ -87,6 +100,30 @@ final class MusicLibrary {
             this.tracks = tracks;
         }
 
+        /** The one artist most of its tracks name, or "" when they are by several. */
+        String artist() {
+            if (artist != null) return artist;
+            Map<String, Integer> n = new java.util.HashMap<>();
+            for (Track t : tracks) if (!t.artist.isEmpty()) n.merge(t.artist, 1, Integer::sum);
+            String most = mostOf(n);
+            return artist = !most.isEmpty() && n.get(most) * 2 > tracks.size() ? most : "";
+        }
+
+        private String artist;
+
+        long durationMs() {
+            long d = 0;
+            for (Track t : tracks) d += t.durationMs;
+            return d;
+        }
+
+        /** When its latest track came onto the box. */
+        long added() {
+            long d = 0;
+            for (Track t : tracks) d = Math.max(d, t.added);
+            return d;
+        }
+
         int indexOf(Uri uri) {
             for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).uri.equals(uri)) return i;
             return -1;
@@ -115,7 +152,7 @@ final class MusicLibrary {
     }
 
     /** The key of the Favoris collection: never a folder's path. */
-    static final String FAVORITES = "\u2605favorites";
+    static final String FAVORITES = "\u2605favorites", ALL = "\u2605all", ARTIST = "\u2605artist:";
 
     /** Holds the application context only, never an activity. */
     @android.annotation.SuppressLint("StaticFieldLeak")
@@ -126,6 +163,8 @@ final class MusicLibrary {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final List<Listener> listeners = new ArrayList<>();
     private volatile List<Collection> collections = Collections.emptyList();
+    private volatile List<Collection> artists = Collections.emptyList();
+    private volatile Collection titles = new Collection(ALL, "Tous les titres", "", Collections.emptyList());
     private volatile List<Volume> volumes = Collections.emptyList();
     private boolean scanned, scanning, again;
     private final Runnable rescan = this::refresh;
@@ -169,6 +208,32 @@ final class MusicLibrary {
         return collections;
     }
 
+    List<Collection> artists() {
+        return artists;
+    }
+
+    /** Every track of the box, by title. */
+    Collection titles() {
+        return titles;
+    }
+
+    /** The collections last played, the latest first. */
+    List<Collection> recent() {
+        List<Collection> out = new ArrayList<>();
+        for (String key : HomeApps.split(MusicPrefs.get(app).getString(MusicPrefs.RECENT, ""))) {
+            Collection c = find(key);
+            if (c != null) out.add(c);
+        }
+        return out;
+    }
+
+    void played(Collection c) {
+        List<String> keys = HomeApps.split(MusicPrefs.get(app).getString(MusicPrefs.RECENT, ""));
+        keys.remove(c.key);
+        keys.add(0, c.key);
+        MusicPrefs.get(app).edit().putString(MusicPrefs.RECENT, HomeApps.join(keys.subList(0, Math.min(10, keys.size())))).apply();
+    }
+
     List<Volume> volumes() {
         return volumes;
     }
@@ -182,7 +247,8 @@ final class MusicLibrary {
             Collection f = favorites();
             return f.tracks.isEmpty() ? null : f;
         }
-        for (Collection c : collections) if (c.key.equals(key)) return c;
+        if (ALL.equals(key)) return titles.tracks.isEmpty() ? null : titles;
+        for (Collection c : key != null && key.startsWith(ARTIST) ? artists : collections) if (c.key.equals(key)) return c;
         return null;
     }
 
@@ -263,12 +329,17 @@ final class MusicLibrary {
         worker.execute(() -> {
             List<Volume> vols = readVolumes();
             List<Collection> found = canRead(app) ? scan(vols) : Collections.emptyList();
+            List<Collection> by = byArtist(found);
+            Collection every = everything(found);
             main.post(() -> {
                 volumes = vols;
+                artists = by;
+                titles = every;
                 collections = found;
                 scanned = true;
                 scanning = false;
                 favoritesCache = null;
+                MusicCovers.get(app).forget();
                 for (Listener l : new ArrayList<>(listeners)) l.libraryChanged();
                 MusicPlayer player = MusicPlayer.peek();
                 if (player != null) player.libraryRead(this);
@@ -307,7 +378,7 @@ final class MusicLibrary {
                 : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String[] cols = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.DURATION, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.DATA,
-                MediaStore.Audio.Media.ALBUM};
+                MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.DATE_ADDED};
         Map<String, List<Track>> byFolder = new LinkedHashMap<>();
         Map<String, Map<String, Integer>> albums = new java.util.HashMap<>();
         try (Cursor c = app.getContentResolver().query(uri, cols, null, null, null)) {
@@ -319,10 +390,11 @@ final class MusicLibrary {
                 if (data == null || file == null) continue;
                 File parent = new File(data).getParentFile();
                 if (parent == null) continue;
-                Track t = new Track(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id),
-                        title(c.getString(1), file), clean(c.getString(2)), file, data, c.getLong(3));
-                byFolder.computeIfAbsent(parent.getPath(), k -> new ArrayList<>()).add(t);
                 String album = clean(c.getString(6));
+                if (album.equals(parent.getName())) album = "";   // the index's own guess
+                Track t = new Track(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id),
+                        title(c.getString(1), file), clean(c.getString(2)), album, file, data, c.getLong(3), c.getLong(7));
+                byFolder.computeIfAbsent(parent.getPath(), k -> new ArrayList<>()).add(t);
                 if (!album.isEmpty()) albums.computeIfAbsent(parent.getPath(), k -> new java.util.HashMap<>()).merge(album, 1, Integer::sum);
             }
         } catch (RuntimeException e) {
@@ -343,6 +415,40 @@ final class MusicLibrary {
         }
         out.sort((a, b) -> naturalCompare(a.name, b.name));
         return Collections.unmodifiableList(out);
+    }
+
+    /** One collection for each artist, by name; "A feat. B" goes with A. */
+    static List<Collection> byArtist(List<Collection> folders) {
+        Map<String, List<Track>> by = new LinkedHashMap<>();
+        Map<String, String> names = new java.util.HashMap<>();
+        for (Collection c : folders) {
+            for (Track t : c.tracks) {
+                String name = mainArtist(t.artist);
+                if (name.isEmpty()) continue;
+                String key = ARTIST + fold(name);
+                names.putIfAbsent(key, name);
+                by.computeIfAbsent(key, k -> new ArrayList<>()).add(t);
+            }
+        }
+        List<Collection> out = new ArrayList<>();
+        for (Map.Entry<String, List<Track>> e : by.entrySet()) {
+            out.add(new Collection(e.getKey(), names.get(e.getKey()), "", Collections.unmodifiableList(e.getValue())));
+        }
+        out.sort((a, b) -> naturalCompare(a.name, b.name));
+        return Collections.unmodifiableList(out);
+    }
+
+    static String mainArtist(String artist) {
+        return artist.split("(?i)\\s+(feat\\.?|ft\\.?|featuring)\\s+|\\s*;\\s*", 2)[0].trim();
+    }
+
+    private static Collection everything(List<Collection> folders) {
+        List<Track> all = new ArrayList<>();
+        for (Collection c : folders) all.addAll(c.tracks);
+        Map<Track, String> keys = new java.util.HashMap<>();
+        for (Track t : all) keys.put(t, fold(t.title));
+        all.sort((a, b) -> naturalCompareFolded(keys.get(a), keys.get(b)));
+        return new Collection(ALL, "Tous les titres", "", Collections.unmodifiableList(all));
     }
 
     private String volumeOf(String path, List<Volume> vols) {
@@ -381,7 +487,8 @@ final class MusicLibrary {
     private static String clean(String s) {
         if (s == null) return "";
         s = s.trim();
-        return s.equals("<unknown>") ? "" : s;
+        // A tag Android could not decode is worse than none: the file's name says more.
+        return s.equals("<unknown>") || s.indexOf('\uFFFD') >= 0 ? "" : s;
     }
 
     /** "2" before "10", case and accents ignored: the order people expect in a folder. */

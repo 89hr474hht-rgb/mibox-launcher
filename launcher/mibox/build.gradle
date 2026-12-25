@@ -1,6 +1,6 @@
 // mibox-launcher fork: the Mi Box edition (LaunchOS) as a library merged into the launcher's release build: updater,
-// settings panes, home screen extras, sleep screen, music player. Plain Java and the platform's own APIs, no library,
-// so the APK stays small on a 2 GB box.
+// settings panes, home screen extras, sleep screen, music player. Plain Java and the platform's own APIs, so the APK stays small on a 2 GB box; the
+// one library is the RecyclerView the launcher already carries, at the same version.
 plugins {
     id 'com.android.library'
 }
@@ -46,6 +46,7 @@ tasks.withType(Test).configureEach {
 }
 
 dependencies {
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
     testImplementation 'junit:junit:4.13.2'
     // android.jar's org.json is a stub in plain JVM tests; the real one is test-only.
     testImplementation 'org.json:json:20240303'

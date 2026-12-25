@@ -160,26 +160,19 @@
 
     <!-- Music player -->
     <string name="mibox_music_title">Music</string>
-    <string name="mibox_music_search">Search</string>
     <string name="mibox_music_allow">Allow access</string>
     <string name="mibox_music_need_access">LaunchOS needs to read the audio files on this box and its USB drives. Only audio: nothing else is read.</string>
-    <string name="mibox_music_nothing">No music found. Plug in a USB drive with a folder of audio files: each folder becomes a collection, its tracks in file name order.</string>
+    <string name="mibox_music_nothing">No music found. Plug in a USB drive with a folder of audio files: each folder becomes an album, its tracks in file name order.</string>
     <string name="mibox_music_searching">Looking for music…</string>
-    <string name="mibox_music_none">Nothing playing</string>
-    <string name="mibox_music_pick">Pick a track on the left</string>
     <string name="mibox_music_no_lyrics">No synced lyrics for this track. Put an .lrc file of the same name beside it, or lyrics inside the MP3.</string>
     <string name="mibox_music_play">Play</string>
     <string name="mibox_music_pause">Pause</string>
     <string name="mibox_music_prev">Previous</string>
     <string name="mibox_music_next">Next</string>
     <string name="mibox_music_seek">Position in the track</string>
-    <string name="mibox_music_resume">Resume · %1$s</string>
     <string name="mibox_music_card_access">Allow access to audio files</string>
     <string name="mibox_music_card_nothing">Plug in a USB drive with music</string>
     <string name="mibox_music_favorites">Favourites</string>
-    <string name="mibox_music_hub_no_favorites">None yet</string>
-    <string name="mibox_music_hub_search">By title or number</string>
-    <string name="mibox_music_hub_lyrics">Size, translation, word by word, timing</string>
     <string name="mibox_music_menu_now">Now playing</string>
     <string name="mibox_music_menu_lyrics">Lyrics</string>
     <string name="mibox_music_favorites_empty">No favourites yet. While a track plays, the heart adds it; a long press on a track does too.</string>
@@ -190,8 +183,6 @@
     <string name="mibox_music_opt_size">Text size</string>
     <string name="mibox_music_opt_translation">Translation</string>
     <string name="mibox_music_opt_words">Word by word</string>
-    <string name="mibox_music_opt_offset">Lyrics timing</string>
-    <string name="mibox_music_opt_hint">Lyrics early or late? A Bluetooth speaker delays the sound: move them with Left and Right on Lyrics timing, OK sets it back.</string>
     <string name="mibox_music_size_small">Small</string>
     <string name="mibox_music_size_medium">Medium</string>
     <string name="mibox_music_size_large">Large</string>
@@ -199,7 +190,6 @@
     <string name="mibox_music_hidden">Hidden</string>
     <string name="mibox_music_on">On</string>
     <string name="mibox_music_off">Off</string>
-    <string name="mibox_music_option_value" translatable="false">‹  %1$s  ›</string>
     <string name="mibox_music_card_playing">Now playing</string>
     <string name="mibox_music_card_paused">Paused</string>
     <string name="mibox_music_card_resume">Resume</string>
@@ -223,7 +213,7 @@
     <string name="mibox_music_access_on">Allowed: the player reads the box and its USB drives.</string>
     <string name="mibox_music_access_off">Not allowed yet: OK asks Android.</string>
     <string name="mibox_music_storage">Storage</string>
-    <string name="mibox_music_storage_hint">A drive plugged in is read on its own. Each folder of audio files becomes a collection in the player.</string>
+    <string name="mibox_music_storage_hint">A drive plugged in is read on its own. Each folder of audio files becomes an album in the player.</string>
     <string name="mibox_music_volume_space">%1$s free of %2$s</string>
     <string name="mibox_music_volume_usb">USB drive</string>
     <string name="mibox_music_volume_internal">Internal storage</string>

@@ -289,6 +289,11 @@ final class VisionHome extends FrameLayout {
         capsule();
         load();
         widgets();
+        MusicPlayer m = MusicPlayer.peek();
+        if (m != null) {
+            song = song(m);
+            m.addListener(music);
+        }
         wallpaper();
         String told = SafetyNet.message(home);
         if (told != null) Toast.makeText(home, told, Toast.LENGTH_LONG).show();
@@ -305,6 +310,7 @@ final class VisionHome extends FrameLayout {
         pausedAt = SystemClock.elapsedRealtime();
         home.unregisterReceiver(ticks);
         home.unregisterReceiver(packages);
+        if (MusicPlayer.peek() != null) MusicPlayer.peek().removeListener(music);
         AudioManager am = home.getSystemService(AudioManager.class);
         if (am != null) am.unregisterAudioDeviceCallback(audio);
         if (center != null) center.dismiss();
@@ -532,6 +538,29 @@ final class VisionHome extends FrameLayout {
 
     // ---- what can be picked up again ----
 
+    /** What the music's card shows, so that it is made again when that changes and at no other word from the player. */
+    private String song = "";
+    private final MusicPlayer.Listener music = this::songChanged;
+
+    private void songChanged() {
+        String now = song(MusicPlayer.peek());
+        if (!resumed || now.equals(song)) return;
+        song = now;
+        widgets();
+    }
+
+    private String song(MusicPlayer m) {
+        MusicLibrary.Track t = m.track();
+        if (t == null) return "";
+        boolean seen = MusicCovers.get(home).peek(t) != null;
+        if (!seen && !MusicCovers.get(home).hasNone(t)) {
+            MusicCovers.get(home).load(t, b -> {
+                if (b != null) songChanged();
+            });
+        }
+        return t.uri + "|" + m.isPlaying() + "|" + seen;
+    }
+
     private void widgets() {
         boolean tv = Vision.on(home, Vision.RESUME);
         WORK.execute(() -> {
@@ -560,9 +589,9 @@ final class VisionHome extends FrameLayout {
         if (t != null) {
             View w = widget(t.art, t.playing ? R.drawable.mibox_ic_pause : R.drawable.mibox_ic_play, t.title, t.artist, 0, v -> {
                 t.toggle(home);
-                main.postDelayed(this::widgets, 400);
+                if (!t.own) main.postDelayed(this::widgets, 400);   // our own player says so itself
             });
-            if (t.own) w.setOnLongClickListener(v -> startActivitySafe(new Intent(home, MusicActivity.class)));
+            if (t.own) w.setOnLongClickListener(v -> startActivitySafe(new Intent(home, MusicActivity.class).putExtra(MusicActivity.NOW, true)));
             widgets.addView(w);
         }
         widgets.setVisibility(widgets.getChildCount() == 0 ? GONE : VISIBLE);

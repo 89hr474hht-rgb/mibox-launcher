@@ -73,7 +73,7 @@ final class MusicCard implements MusicPlayer.Listener, MusicLibrary.Listener {
         card.setAlpha(0f);
         card.setVisibility(View.INVISIBLE);
         root.addView(card, lp);
-        card.setOnClickListener(v -> home.startActivity(new Intent(home, MusicActivity.class)));
+        card.setOnClickListener(v -> home.startActivity(new Intent(home, MusicActivity.class).putExtra(MusicActivity.NOW, true)));
         card.setOnKeyListener((v, code, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {

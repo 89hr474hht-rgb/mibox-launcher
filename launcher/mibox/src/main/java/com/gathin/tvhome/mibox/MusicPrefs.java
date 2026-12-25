@@ -23,6 +23,11 @@ final class MusicPrefs {
     static final String LAST_URI = "uri";
     static final String LAST_TITLE = "title";
     static final String LAST_POSITION = "position";
+    static final String LAST_ARTIST = "artist";
+    static final String SHUFFLE = "shuffle";
+    static final String REPEAT = "repeat";
+    // The collections last played, one key a line
+    static final String RECENT = "recent";
 
     private MusicPrefs() {
     }

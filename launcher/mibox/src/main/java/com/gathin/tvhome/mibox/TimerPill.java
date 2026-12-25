@@ -86,13 +86,20 @@ final class TimerPill {
             menu.dismiss();
             return;
         }
-        menu = new MiboxMenu(home, view, R.string.mibox_timer_title);
+        menu = menu(home, view, this::refresh);
+        menu.show();
+    }
+
+    /** The sleep timer's menu, for whichever button opens it; the caller shows it. */
+    static MiboxMenu menu(Activity home, View anchor, Runnable changed) {
+        MiboxMenu menu = new MiboxMenu(home, anchor, R.string.mibox_timer_title);
         if (SleepTimer.active(home)) {
             String at = DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(SleepTimer.endAt(home)));
             menu.setState(home.getString(R.string.mibox_timer_at, at));
             menu.addAction(R.drawable.mibox_ic_block, home.getString(R.string.mibox_timer_stop), () -> {
                 SleepTimer.cancel(home);
-                done();
+                menu.dismiss();
+                changed.run();
             });
         } else {
             menu.setState(home.getString(R.string.mibox_timer_off));
@@ -101,14 +108,10 @@ final class TimerPill {
             String d = SleepTimer.duration(minutes * 60_000L);
             menu.addAction(R.drawable.mibox_ic_timer, home.getString(R.string.mibox_timer_set, d), () -> {
                 SleepTimer.start(home, minutes * 60_000L);
-                done();
+                menu.dismiss();
+                changed.run();
             });
         }
-        menu.show();
-    }
-
-    private void done() {
-        menu.dismiss();
-        refresh();
+        return menu;
     }
 }

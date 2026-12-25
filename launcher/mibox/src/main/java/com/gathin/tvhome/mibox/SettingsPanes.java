@@ -112,7 +112,7 @@ final class SettingsPanes {
             // Every page opens at its title; again after the layout pass, which may have scrolled to a focused row.
             scroll.scrollTo(0, 0);
             scroll.post(() -> {
-                if (!LyricsOptionsPanel.inside(activity.getCurrentFocus(), scroll)) scroll.scrollTo(0, 0);
+                if (!scroll.hasFocus()) scroll.scrollTo(0, 0);
             });
         }
         ViewGroup pane = panes[index];

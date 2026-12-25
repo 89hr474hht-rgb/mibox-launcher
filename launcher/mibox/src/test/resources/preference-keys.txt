@@ -6,6 +6,7 @@ accessibility_helpers
 advanced_effects
 analog
 animations
+artist
 available
 boot
 bubble
@@ -69,11 +70,14 @@ position
 previous
 probe_boot
 radial
+recent
+repeat
 rows_below_dock
 screensaver_activate_on_sleep
 screensaver_components
 screensaver_enabled
 settings_revision
+shuffle
 sleep_timeout
 snoozed_until
 snoozed_version

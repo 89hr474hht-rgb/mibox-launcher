@@ -30,9 +30,9 @@ import java.util.concurrent.Executors;
 
 /**
  * LaunchOS's music player: plays a collection's tracks one after the other with Android's own MediaPlayer, and finds
- * each track's synced lyrics (an .lrc file beside it, or the lyrics inside the MP3). One per process, so the home
- * screen's card, the player screen and the sleep screen all show the same thing. A media session lets the remote's
- * play/pause keys work anywhere; another app taking the sound (a film) pauses it, and so does the box going to sleep.
+ * each track's synced lyrics (an .lrc file beside it, or the lyrics inside the MP3). What comes next, shuffled or repeated,
+ * is MusicQueue's. One per process, so the home screen's card, the player screen and the sleep screen all show the same
+ * thing. A media session lets the remote's play/pause keys work anywhere; another app taking the sound (a film) pauses it, and so does the box going to sleep.
  * While it plays, {@link MusicService} keeps the process in the foreground. The last track and position are kept, so
  * the card can offer to resume after a restart.
  */
@@ -55,7 +55,7 @@ final class MusicPlayer {
     private AudioFocusRequest focus;
     private MediaPlayer player;
     private MusicLibrary.Collection collection;
-    private int index = -1;
+    private final MusicQueue<MusicLibrary.Track> queue = new MusicQueue<>(new java.util.Random());
     private boolean prepared, playing, wantPlay;
     private long startAt;
     private Lrc lyrics;
@@ -97,6 +97,8 @@ final class MusicPlayer {
     private MusicPlayer(Context app) {
         this.app = app;
         lyricsOffset = LyricsStyle.offset(app);
+        queue.shuffle(prefs().getBoolean(MusicPrefs.SHUFFLE, false));
+        queue.repeat(prefs().getInt(MusicPrefs.REPEAT, MusicQueue.OFF));
         audio = app.getSystemService(AudioManager.class);
         session = new MediaSession(app, "LaunchOS");
         session.setCallback(new MediaSession.Callback() {
@@ -161,7 +163,7 @@ final class MusicPlayer {
     }
 
     MusicLibrary.Track track() {
-        return collection == null || index < 0 || index >= collection.tracks.size() ? null : collection.tracks.get(index);
+        return collection == null ? null : queue.now();
     }
 
     /** The current track's synced lyrics, or null (none, or still being read). */
@@ -230,9 +232,20 @@ final class MusicPlayer {
         return t == null ? 0 : t.durationMs;
     }
 
+    String lastArtist() {
+        return prefs().getString(MusicPrefs.LAST_ARTIST, "");
+    }
+
     /** The track kept from last time, when nothing has been played in this process yet. */
     String lastTitle() {
         return prefs().getString(MusicPrefs.LAST_TITLE, null);
+    }
+
+    /** That track in the library, or null: not read yet, or its drive is out. */
+    MusicLibrary.Track lastTrack() {
+        MusicLibrary.Collection c = MusicLibrary.get(app).find(prefs().getString(MusicPrefs.LAST_COLLECTION, ""));
+        int i = c == null ? -1 : c.indexOf(Uri.parse(prefs().getString(MusicPrefs.LAST_URI, "")));
+        return i < 0 ? null : c.tracks.get(i);
     }
 
     String lastCollectionName() {
@@ -248,7 +261,61 @@ final class MusicPlayer {
     private void play(MusicLibrary.Collection c, int i, long at) {
         if (c == null || i < 0 || i >= c.tracks.size()) return;
         collection = c;
-        index = i;
+        queue.set(c.tracks, i);
+        MusicLibrary.get(app).played(c);
+        load(at);
+    }
+
+    /** All of it, in any order. */
+    void playShuffled(MusicLibrary.Collection c) {
+        if (c == null || c.tracks.isEmpty()) return;
+        setShuffle(true);
+        play(c, new java.util.Random().nextInt(c.tracks.size()));
+    }
+
+    /** What comes after the track playing. */
+    List<MusicLibrary.Track> coming() {
+        return queue.coming();
+    }
+
+    /** Straight to a track of the queue. */
+    void go(MusicLibrary.Track t) {
+        if (queue.go(t)) load(0);
+    }
+
+    /** After the track playing, or at the end; with nothing in the queue, it plays. */
+    void queue(MusicLibrary.Track t, boolean next, MusicLibrary.Collection from) {
+        if (track() == null) {
+            play(from, from.tracks.indexOf(t));
+            return;
+        }
+        if (next) queue.next(t);
+        else queue.last(t);
+        changed();
+    }
+
+    boolean shuffled() {
+        return queue.shuffled();
+    }
+
+    void setShuffle(boolean on) {
+        queue.shuffle(on);
+        prefs().edit().putBoolean(MusicPrefs.SHUFFLE, on).apply();
+        changed();
+    }
+
+    int repeat() {
+        return queue.repeat();
+    }
+
+    void setRepeat(int mode) {
+        queue.repeat(mode);
+        prefs().edit().putInt(MusicPrefs.REPEAT, mode).apply();
+        changed();
+    }
+
+    /** Opens the queue's track and plays it. */
+    private void load(long at) {
         startAt = at;
         wantPlay = true;
         release();
@@ -266,8 +333,8 @@ final class MusicPlayer {
         });
         mp.setOnCompletionListener(p -> {
             if (p != player) return;
-            if (collection != null && index + 1 < collection.tracks.size()) {
-                play(collection, index + 1, 0);
+            if (collection != null && queue.over()) {
+                load(0);
             } else {
                 startAt = 0;
                 stopAll(false);
@@ -316,8 +383,8 @@ final class MusicPlayer {
             if (prepared) start();
             return;
         }
-        if (collection != null && index >= 0) {
-            play(collection, index, startAt);
+        if (track() != null) {
+            load(startAt);
             return;
         }
         MusicLibrary library = MusicLibrary.get(app);
@@ -361,12 +428,15 @@ final class MusicPlayer {
         if (collection != null) {
             MusicLibrary.Collection fresh = library.find(collection.key);
             MusicLibrary.Track t = track();
-            if (fresh != null && t != null) {
-                int i = fresh.indexOf(t.uri);
-                if (i >= 0) {
-                    collection = fresh;
-                    index = i;
-                }
+            if (fresh != null && t != null && fresh.indexOf(t.uri) >= 0) {
+                if (!fresh.tracks.equals(collection.tracks)) queue.refresh(fresh.tracks);
+                collection = fresh;
+            } else if (t != null && !playing && !wantPlay && !library.titles().tracks.contains(t)) {
+                // Its drive is out: nothing to offer until it is back.
+                release();
+                collection = null;
+                startAt = 0;
+                changed();
             }
         }
         if (resumeWhenScanned) {
@@ -376,14 +446,14 @@ final class MusicPlayer {
     }
 
     void next() {
-        if (collection != null && index + 1 < collection.tracks.size()) play(collection, index + 1, 0);
+        if (queue.step(1)) load(0);
     }
 
     /** Back to the start of the track, or the one before when it has only just begun. */
     void previous() {
         if (collection == null) return;
-        if (position() > 4000 || index == 0) seekTo(0);
-        else play(collection, index - 1, 0);
+        if (position() > 4000 || !queue.step(-1)) seekTo(0);
+        else load(0);
     }
 
     void seekTo(long ms) {
@@ -533,7 +603,14 @@ final class MusicPlayer {
     private void metadata() {
         MusicLibrary.Track t = track();
         if (t == null) return;
+        android.graphics.Bitmap art = MusicCovers.get(app).peek(t);
+        if (art == null) {
+            MusicCovers.get(app).load(t, b -> {
+                if (b != null && t.equals(track())) metadata();
+            });
+        }
         session.setMetadata(new MediaMetadata.Builder()
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
                 .putString(MediaMetadata.METADATA_KEY_TITLE, t.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, t.artist)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, collection.name)
@@ -542,6 +619,7 @@ final class MusicPlayer {
     }
 
     private void state() {
+        if (track() == null) session.setActive(false);
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                         | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS
@@ -555,7 +633,7 @@ final class MusicPlayer {
         MusicLibrary.Track t = track();
         if (t == null) return;
         prefs().edit().putString(MusicPrefs.LAST_COLLECTION, collection.key).putString(MusicPrefs.LAST_COLLECTION_NAME, collection.name)
-                .putString(MusicPrefs.LAST_URI, t.uri.toString()).putString(MusicPrefs.LAST_TITLE, t.title).putLong(MusicPrefs.LAST_POSITION, position()).apply();
+                .putString(MusicPrefs.LAST_URI, t.uri.toString()).putString(MusicPrefs.LAST_TITLE, t.title).putString(MusicPrefs.LAST_ARTIST, t.artist).putLong(MusicPrefs.LAST_POSITION, position()).apply();
     }
 
     private SharedPreferences prefs() {

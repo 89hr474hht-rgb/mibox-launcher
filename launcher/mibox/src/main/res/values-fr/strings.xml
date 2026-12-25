@@ -159,26 +159,19 @@
 
     <!-- Lecteur de musique -->
     <string name="mibox_music_title">Musique</string>
-    <string name="mibox_music_search">Rechercher</string>
     <string name="mibox_music_allow">Autoriser l’accès</string>
     <string name="mibox_music_need_access">LaunchOS doit pouvoir lire les fichiers audio de la box et de ses clés USB. Seulement l’audio\u00a0: rien d’autre n’est lu.</string>
-    <string name="mibox_music_nothing">Aucune musique trouvée. Branchez une clé USB avec un dossier de fichiers audio\u00a0: chaque dossier devient une collection, ses pistes dans l’ordre des noms de fichiers.</string>
+    <string name="mibox_music_nothing">Aucune musique trouvée. Branchez une clé USB avec un dossier de fichiers audio\u00a0: chaque dossier devient un album, ses titres dans l’ordre des noms de fichiers.</string>
     <string name="mibox_music_searching">Recherche de la musique…</string>
-    <string name="mibox_music_none">Rien en lecture</string>
-    <string name="mibox_music_pick">Choisissez une piste à gauche</string>
     <string name="mibox_music_no_lyrics">Pas de paroles synchronisées pour cette piste. Ajoutez un fichier .lrc du même nom à côté, ou des paroles dans le MP3.</string>
     <string name="mibox_music_play">Lecture</string>
     <string name="mibox_music_pause">Pause</string>
     <string name="mibox_music_prev">Précédent</string>
     <string name="mibox_music_next">Suivant</string>
     <string name="mibox_music_seek">Position dans la piste</string>
-    <string name="mibox_music_resume">Reprendre · %1$s</string>
     <string name="mibox_music_card_access">Autoriser l’accès aux fichiers audio</string>
     <string name="mibox_music_card_nothing">Branchez une clé USB avec de la musique</string>
     <string name="mibox_music_favorites">Favoris</string>
-    <string name="mibox_music_hub_no_favorites">Aucun pour l’instant</string>
-    <string name="mibox_music_hub_search">Par titre ou par numéro</string>
-    <string name="mibox_music_hub_lyrics">Taille, traduction, mot par mot, décalage</string>
     <string name="mibox_music_menu_now">En lecture</string>
     <string name="mibox_music_menu_lyrics">Paroles</string>
     <string name="mibox_music_favorites_empty">Pas encore de favoris. Pendant la lecture, le cœur ajoute la piste\u202f; un appui long sur une piste aussi.</string>
@@ -189,8 +182,6 @@
     <string name="mibox_music_opt_size">Taille du texte</string>
     <string name="mibox_music_opt_translation">Traduction</string>
     <string name="mibox_music_opt_words">Mot par mot</string>
-    <string name="mibox_music_opt_offset">Décalage des paroles</string>
-    <string name="mibox_music_opt_hint">Paroles en avance ou en retard\u202f? Une enceinte Bluetooth retarde le son\u00a0: décalez-les avec Gauche et Droite sur Décalage, OK le remet à zéro.</string>
     <string name="mibox_music_size_small">Petite</string>
     <string name="mibox_music_size_medium">Moyenne</string>
     <string name="mibox_music_size_large">Grande</string>
@@ -222,7 +213,7 @@
     <string name="mibox_music_access_on">Autorisé\u00a0: le lecteur lit la box et ses clés USB.</string>
     <string name="mibox_music_access_off">Pas encore autorisé\u00a0: OK le demande à Android.</string>
     <string name="mibox_music_storage">Espaces de stockage</string>
-    <string name="mibox_music_storage_hint">Une clé branchée est lue toute seule. Chaque dossier de fichiers audio devient une collection dans le lecteur.</string>
+    <string name="mibox_music_storage_hint">Une clé branchée est lue toute seule. Chaque dossier de fichiers audio devient un album dans le lecteur.</string>
     <string name="mibox_music_volume_space">%1$s libres sur %2$s</string>
     <string name="mibox_music_volume_usb">Clé USB</string>
     <string name="mibox_music_volume_internal">Stockage interne</string>
