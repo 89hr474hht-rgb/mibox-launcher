@@ -4,7 +4,12 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -15,8 +20,8 @@ import android.widget.FrameLayout;
 
 /**
  * The start-up screen, shown over the activity's window when the app is opened from the launcher (not when coming
- * back to it). It is LaunchOS's own opening, shorter and without a sound: a point of light opens into a line,
- * "LaunchOS TV" rises out of it, and the line closes. {@link #LENGTH_MS} in all, one animator; MainActivity calls
+ * back to it). It answers LaunchOS's own opening, shorter and without a sound: the app's mark lights up, a horizon
+ * opens under it, and the light spreads over "LaunchOS TV" from its middle. {@link #LENGTH_MS} in all, one animator; MainActivity calls
  * {@link #leave} on any key and lets the key through. With Android's animations off it is shown still, briefly.
  * Main thread only.
  *
@@ -115,10 +120,12 @@ final class StartScreen {
         return v < 0 ? 0 : v > 1 ? 1 : v;
     }
 
-    /** The line and the name, drawn for a moment of the opening (settled until {@link #at} is called). */
+    /** The mark, the horizon and the name, drawn for a moment of the opening (settled until {@link #at} is called). */
     private static final class NameView extends View {
-        private final Drawable word;
-        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Drawable word, mark;
+        private final Paint line = new Paint(), mask = new Paint();
+        private final Matrix m = new Matrix();
+        private final Shader spread;
         private final float dp;
         private float ms = LENGTH_MS;
 
@@ -126,7 +133,13 @@ final class StartScreen {
             super(c);
             dp = c.getResources().getDisplayMetrics().density;
             word = c.getDrawable(R.drawable.wordmark).mutate();
-            line.setColor(c.getColor(R.color.lo_focus));
+            mark = c.getDrawable(R.drawable.tv_mark).mutate();
+            // Both one unit wide, scaled where they are drawn.
+            line.setShader(new LinearGradient(-1, 0, 1, 0, new int[]{0x006FAEFF, 0xFF6FAEFF, 0xFFFFFFFF, 0xFFFF8A55, 0x00FF8A55},
+                    new float[]{0, 0.24f, 0.5f, 0.76f, 1}, Shader.TileMode.CLAMP));
+            spread = new LinearGradient(-1, 0, 1, 0, new int[]{0, 0xFF000000, 0xFF000000, 0}, new float[]{0, 0.35f, 0.65f, 1}, Shader.TileMode.CLAMP);
+            mask.setShader(spread);
+            mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         }
 
         void at(long to) {
@@ -136,23 +149,33 @@ final class StartScreen {
 
         @Override
         protected void onDraw(Canvas c) {
-            float h = 44 * dp, w = h * word.getIntrinsicWidth() / word.getIntrinsicHeight();
-            float cx = getWidth() / 2f, base = getHeight() / 2f + h / 2 + 10 * dp;
-            float open = EASE.getInterpolation(clamp((ms - 60) / 480f)), close = BOTH.getInterpolation(clamp((ms - 860) / 420f));
-            float rise = EASE.getInterpolation(clamp((ms - 330) / 560f));
-            if (rise > 0) {
-                float top = base - 10 * dp - h + (1 - rise) * (h + 10 * dp);
-                int s = c.save();
-                c.clipRect(0, 0, getWidth(), base);
+            float h = 40 * dp, w = h * word.getIntrinsicWidth() / word.getIntrinsicHeight(), cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float born = EASE.getInterpolation(clamp(ms / 520f)), open = EASE.getInterpolation(clamp((ms - 200) / 700f)),
+                    light = EASE.getInterpolation(clamp((ms - 260) / 800f)), out = BOTH.getInterpolation(clamp((ms - 900) / 520f));
+            // The mark's drawing leaves a quarter of its square empty on each side.
+            float side = 150 * dp * (0.92f + 0.08f * born), my = cy - 44 * dp;
+            mark.setBounds(Math.round(cx - side / 2), Math.round(my - side / 2), Math.round(cx + side / 2), Math.round(my + side / 2));
+            mark.setAlpha(Math.round(255 * clamp(ms / 340f)));
+            mark.draw(c);
+
+            float top = cy + 32 * dp;
+            if (light > 0) {
+                int s = c.saveLayer(cx - w / 2, top, cx + w / 2, top + h, null);
                 word.setBounds(Math.round(cx - w / 2), Math.round(top), Math.round(cx + w / 2), Math.round(top + h));
-                word.setAlpha(Math.round(255 * rise));
                 word.draw(c);
+                m.setScale(w * (0.05f + 1.65f * light), 1);
+                m.postTranslate(cx, 0);
+                spread.setLocalMatrix(m);
+                c.drawRect(cx - w / 2, top, cx + w / 2, top + h, mask);
                 c.restoreToCount(s);
             }
-            float half = (2 * dp + (w / 2 + 26 * dp) * open) * (1 - close);
-            if (close < 1) {
-                line.setAlpha(Math.round(255 * clamp(ms / 120f) * (1 - close * close)));
-                c.drawRoundRect(cx - half, base - 1 * dp, cx + half, base + 1 * dp, dp, dp, line);
+            if (open > 0 && out < 1) {
+                int s = c.save();
+                c.translate(cx, top + h + 20 * dp);
+                c.scale((w * 0.75f) * open * (1 - 0.4f * out), 0.9f * dp);
+                line.setAlpha(Math.round(255 * open * (1 - out)));
+                c.drawRect(-1, -1, 1, 1, line);
+                c.restoreToCount(s);
             }
         }
     }

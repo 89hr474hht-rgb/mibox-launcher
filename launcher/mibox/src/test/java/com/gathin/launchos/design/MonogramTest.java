@@ -11,8 +11,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * The "lo" mark exists as Java (its reference shape) and as vectors (icons, banners, logos of
- * both apps). They must stay one shape: every vector carries the line Monogram draws. Runs from launcher/mibox.
+ * The "lo" mark exists as Java (its reference shape) and as vectors (LaunchOS's icon, banner and logo; LaunchOS TV has
+ * a mark of its own). They must stay one shape: every vector carries the line Monogram draws. Runs from launcher/mibox.
  */
 public class MonogramTest {
     private static final Path REPO = Paths.get("../..");
@@ -36,9 +36,6 @@ public class MonogramTest {
                 "launcher/mibox/src/main/res/drawable/mibox_icon_fg.xml",
                 "launcher/mibox/src/main/res/drawable/mibox_logo.xml",
                 "launcher/mibox/app-res/drawable-nodpi/banner.xml",
-                "mibox/tv/app/src/main/res/drawable/ic_launcher_fg.xml",
-                "mibox/tv/app/src/main/res/drawable/logo_mark.xml",
-                "mibox/tv/app/src/main/res/drawable/banner.xml",
         };
         String line = line();
         for (String name : files) {

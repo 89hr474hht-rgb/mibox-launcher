@@ -11,6 +11,6 @@ Both builds add `res/` and `java/` from here to their own sources, so a value ch
 - `res/drawable/lo_focus_*.xml`, `res/color/lo_*_on_focus.xml`: the one focus look. A focused row, button or chip
   turns ivory with dark text; a picture tile gets an ivory ring. `Focus.lift` adds the 1.05 scale.
 - `java/.../Motion.java`: two curves and three durations; `Focus.java`; `Monogram.java`: the reference shape of the "lo"
-  mark, which MonogramTest compares every icon, logo and banner to. `res/drawable/lo_mark.xml` is the same mark as a vector.
+  mark, which MonogramTest compares LaunchOS's icon, logo and banner to (LaunchOS TV has its own: `tv_mark.xml`). `res/drawable/lo_mark.xml` is the same mark as a vector.
 
 Fonts are not referenced here: each app sets Manrope its own way.

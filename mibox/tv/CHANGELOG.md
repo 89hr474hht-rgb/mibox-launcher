@@ -31,7 +31,8 @@ partout et les identifiants circulent moins.
   choisi remplit la page, les titres sont très grands, la sélection est ivoire. Nouvelle police.
 - Page TV refaite : groupes en ligne, chaînes en grandes lignes, petit écran et programme en cours à droite.
 - Lecteurs sans panneau : titre, barre et boutons sont posés sur l'image. Réglages en groupes arrondis. Compte en deux moitiés.
-- Ouverture assortie à celle de LaunchOS.
+- Nouvelle icône : un écran cerné de lumière, du bleu à l'orange, avec le bouton lecture. Nouvelle bannière.
+- Ouverture assortie à celle de LaunchOS, avec la nouvelle icône.
 - Le titre mis en avant dans Films et Séries ne défile plus tout seul. Petits textes agrandis, mêmes marges partout.
 - Un direct figé ou coupé est relancé par essais de plus en plus espacés, une seule connexion à la fois.
 - Numéros TNT de la liste nationale de l'Arcom, de 1 à 26 : France 4 au 4, LCP au 8, Gulli au 12, BFM TV au 13, CNEWS

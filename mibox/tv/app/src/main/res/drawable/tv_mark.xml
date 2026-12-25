@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon's screen alone, without its field: the start-up screen draws it above the name. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M36,29 H72 A11,11 0 0,1 83,40 V59 A11,11 0 0,1 72,70 H36 A11,11 0 0,1 25,59 V40 A11,11 0 0,1 36,29 Z" android:strokeWidth="5.5">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="29" android:endX="54" android:endY="70">
+                <item android:offset="0" android:color="#08FFFFFF" />
+                <item android:offset="1" android:color="#38FF7A45" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="28" android:startY="30" android:endX="80" android:endY="76">
+                <item android:offset="0" android:color="#FF6FAEFF" />
+                <item android:offset="0.42" android:color="#FFF6F4EF" />
+                <item android:offset="0.62" android:color="#FFFFD2B0" />
+                <item android:offset="1" android:color="#FFFF6B3A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M47.5,41.4 Q47.5,36.9 51.4,39.1 L65.8,47.4 Q69.6,49.6 65.8,51.8 L51.4,60.1 Q47.5,62.3 47.5,57.8 Z" android:fillColor="#FFF6F4EF" />
+    <path android:pathData="M45,79.5 H63" android:strokeColor="#FFF6F4EF" android:strokeWidth="4" android:strokeLineCap="round" />
+</vector>
