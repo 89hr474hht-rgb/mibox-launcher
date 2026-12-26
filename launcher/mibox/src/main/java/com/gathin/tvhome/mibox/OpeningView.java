@@ -25,6 +25,8 @@ import android.view.animation.PathInterpolator;
  */
 final class OpeningView extends View {
     static final long LENGTH_MS = 3600;
+    /** Where it starts: the light edition goes straight to the name, without the strings or the glow. */
+    static final float FROM = Light.ON ? 1400f / LENGTH_MS : 0;
     private static final int COLD = 0xFF6FAEFF, WARM = 0xFFFF8A55;
     private static final Interpolator OUT = new PathInterpolator(0.16f, 1f, 0.3f, 1f), BOTH = new PathInterpolator(0.65f, 0f, 0.35f, 1f),
             SOFT = new PathInterpolator(0.33f, 0f, 0.2f, 1f);
@@ -184,7 +186,7 @@ final class OpeningView extends View {
 
         // The glow swells and falls with the chord, cold on one side, warm on the other; a little of it stays.
         float glow = (0.8f * loud + 0.3f * settle) * here;
-        if (glow > 0.01f) {
+        if (glow > 0.01f && !Light.ON) {
             pool(c, cold, cx - 125 * u, cy, 330 * u, 160 * u, glow);
             pool(c, warm2, cx + 125 * u, cy, 330 * u, 160 * u, glow);
         }
@@ -203,7 +205,7 @@ final class OpeningView extends View {
             c.translate(x, y);
             c.drawBitmap(word, 0, 0, text);
             float sweep = BOTH.getInterpolation(span(ms, 2350, 3300));
-            if (sweep > 0 && sweep < 1) {
+            if (sweep > 0 && sweep < 1 && !Light.ON) {
                 m.setScale(90 * u, 90 * u);
                 m.postTranslate(-120 * u + sweep * (word.getWidth() + 240 * u), wordBase - tall / 2);
                 shine.setLocalMatrix(m);
@@ -220,7 +222,7 @@ final class OpeningView extends View {
             c.drawBitmap(name, cx - name.getWidth() / 2f, cy - tall / 2 - (34 - 10 * (1 - title)) * u - nameBase, small);
         }
 
-        for (int i = 0; i < STRINGS; i++) string(c, i, ms, cx, cy, gather, open, reach, here);
+        for (int i = 0; i < STRINGS && !Light.ON; i++) string(c, i, ms, cx, cy, gather, open, reach, here);
         c.restoreToCount(all);
         if (warm) c.drawColor(0xFF000000);
     }

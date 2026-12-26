@@ -2,7 +2,8 @@
 <!-- mibox-launcher fork: merged into the app only in the Mi Box edition (-Pmibox). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- api.github.com and the release asset downloads. Nothing else is contacted. -->
+    <!-- api.github.com and the release asset downloads. Nothing else is contacted outside the box; on the first Mi Box S,
+         its one-time cleaning also talks to the box's own debugging port (LocalAdb). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- PackageInstaller sessions for the launcher's own updates; Android still asks the user every time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -121,6 +122,11 @@
             android:exported="false"
             android:theme="@style/MiboxUpdatesTheme" />
         <!-- The live figures and everything the box says about itself, from the settings. -->
+        <activity
+            android:name=".CareActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:theme="@style/MiboxUpdatesTheme" />
         <activity
             android:name=".MonitorActivity"
             android:exported="false"

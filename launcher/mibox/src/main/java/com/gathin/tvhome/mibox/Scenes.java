@@ -37,7 +37,8 @@ final class Scenes {
         }
     }
 
-    static final Scene[] ALL = {
+    /** Every scene there is, whatever the box. */
+    static final Scene[] EVERY = {
             new Scene("prisme", "Prisme", "Un rayon traverse la lentille et se sépare", true, 0x080B12, 0x2E9BFF, 0xFF6A32, 0xFFFDF8),
             new Scene("aurore", "Aurore", "Des voiles de lumière au-dessus des collines", false, 0x071226, 0x18C48C, 0x7A5CFF, 0xEAFFF4),
             new Scene("maree", "Marée", "La lune sur une mer de nuit", false, 0x050D1E, 0x2A5C96, 0x8FCBFF, 0xFFF6E0),
@@ -52,6 +53,16 @@ final class Scenes {
             new Scene("lignes", "Lignes", "Des lignes lentes sur noir pur", true, 0x05070C, 0x2E9BFF, 0xFF8A5C, 0xFFFFFF),
             new Scene("bulles", "Bulles", "Des anneaux de verre qui se croisent", true, 0x070A10, 0x2E9BFF, 0xFF8A5C, 0xFFFAF0),
     };
+
+    /** The scenes this box offers: the settings, the gallery and the rotation only know these. */
+    static final Scene[] ALL = offered(Light.ON);
+
+    static Scene[] offered(boolean light) {
+        if (!light) return EVERY;
+        Scene[] few = new Scene[Light.SCENES.length];
+        for (int i = 0; i < few.length; i++) for (Scene s : EVERY) if (s.key.equals(Light.SCENES[i])) few[i] = s;
+        return few;
+    }
 
     static final Palette[] PALETTES = {
             new Palette("froid", "Froid", 0x0A1424, 0x1E5FB8, 0x8FCBFF, 0xF6F4EF),

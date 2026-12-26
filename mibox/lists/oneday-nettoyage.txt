@@ -1,0 +1,42 @@
+# Xiaomi Mi Box S 1st gen (MIBOX4, oneday), Android TV 9, build PI.3933: the packages the owner chose to switch off on
+# 2026-11-15, derived from examples/xiaomi-mi-box-s/debloat.txt. LaunchOS's one-time cleaning on that box
+# (launcher/mibox, Care.java) applies this same list, in this order; a unit test keeps the two alike.
+# Everything is DISABLED for user 0, never uninstalled. Undo: tools/restore.sh mibox/lists/oneday-nettoyage.txt
+#
+# Kept on purpose: Chromecast (mediashell), the phone remote (tv.remote.service), Mi TV+ (the Live button), Live
+# Channels (com.google.android.tv, protected by tools/disable.sh), setupwraith, mitv.service, com.droidlogic*.
+
+# Telemetry and ad tracking
+com.miui.tv.analytics
+tv.alphonso.alphonso_eula
+com.google.android.feedback
+com.google.android.tv.bugreportsender
+
+# Xiaomi services: the updater before PatchWall, which it puts back within minutes
+com.xiaomi.mitv.updateservice
+com.mitv.download.service
+com.mitv.tvhome.atv
+com.mitv.tvhome.michannel
+com.xm.webcontent
+android.autoinstalls.config.xioami.mibox3
+
+# Google's home (only once LaunchOS is Home) and screensaver
+com.google.android.tvrecommendations
+com.google.android.tvlauncher
+com.google.android.backdrop
+
+# Preloaded apps
+com.mitv.milinkservice
+com.mitv.videoplayer
+com.google.android.play.games
+com.google.android.videos
+com.android.printspooler
+com.android.camera2
+com.google.android.marvin.talkback
+
+# Voice assistant
+com.google.android.katniss
+com.google.android.speech.pumpkin
+
+# Asked for by the owner on this box only; off by default in the app's page
+# com.netflix.ninja

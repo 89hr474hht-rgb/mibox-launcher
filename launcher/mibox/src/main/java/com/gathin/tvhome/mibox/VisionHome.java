@@ -174,9 +174,11 @@ final class VisionHome extends FrameLayout {
         setBackgroundColor(Vision.BLACK);
         setClipChildren(false);
 
-        View veil = new View(home);
-        veil.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x73000000, 0x1A000000, 0x40000000, 0xD9000000}));
-        addView(veil, match());
+        if (!Light.ON) {   // there it is part of the picture
+            View veil = new View(home);
+            veil.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, Still.VEIL));
+            addView(veil, match());
+        }
 
         float k = Vision.textScale(home);
         int side = Vision.px(home, 48), top = Vision.px(home, 32);
@@ -399,6 +401,18 @@ final class VisionHome extends FrameLayout {
 
     private void wallpaper() {
         main.removeCallbacks(freeScene);
+        if (Light.ON) {
+            WORK.execute(() -> {
+                Drawable d = Still.of(home, true);
+                main.post(() -> {
+                    if (d == null) setBackgroundColor(Vision.BLACK);
+                    else setBackground(d);
+                    sceneIn = true;
+                    ready();
+                });
+            });
+            return;
+        }
         SceneView.Look look = Vision.look(home, tone);
         if (look == null) {
             freeScene.run();
@@ -821,8 +835,12 @@ final class VisionHome extends FrameLayout {
         box.setClickable(true);
         box.setContentDescription(a.name);
         FrameLayout tile = new FrameLayout(home);
-        tile.setBackgroundColor(0xFF171A20);
-        round(tile, ROUND);
+        if (Light.ON) {   // the picture has its round corners in it: nothing to clip, nothing behind it
+            tile.setBackground(Edge.glass(home, ROUND, 0xFF171A20));
+        } else {
+            tile.setBackgroundColor(0xFF171A20);
+            round(tile, ROUND);
+        }
         ImageView img = new ImageView(home);
         tile.addView(img, match());
         FrameLayout frame = new FrameLayout(home);
@@ -898,13 +916,16 @@ final class VisionHome extends FrameLayout {
     }
 
     private void put(Pic p, ImageView img, View tile) {
+        if (Light.ON && p.banner != null) {
+            img.setImageBitmap(p.banner);
+            tile.setBackground(null);
+            return;
+        }
         if (p.banner != null) {
             img.setImageBitmap(p.banner);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         } else {
-            int own = p.tone == 0 ? 0x3A424E : p.tone;
-            tile.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFF000000 | Scenes.mix(0x15181D, own, 0.62f), 0xFF000000 | Scenes.mix(0x101216, own, 0.2f)}));
+            tile.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, ground(p.tone)));
             img.setImageBitmap(p.icon);
             img.setScaleType(ImageView.ScaleType.CENTER);
         }
@@ -936,10 +957,37 @@ final class VisionHome extends FrameLayout {
                 s.getPixels(px, 0, 24, 0, 0, 24, 24);
                 p.tone = HomeApps.tone(px);
             }
+            if (Light.ON && from != null) whole(p);
         } catch (PackageManager.NameNotFoundException | RuntimeException | OutOfMemoryError e) {
             Logs.failed("VisionHome.read", e);
         }
         return p;
+    }
+
+    /** The two colours an app without a banner stands on. */
+    private static int[] ground(int tone) {
+        int own = tone == 0 ? 0x3A424E : tone;
+        return new int[]{0xFF000000 | Scenes.mix(0x15181D, own, 0.62f), 0xFF000000 | Scenes.mix(0x101216, own, 0.2f)};
+    }
+
+    /** The light edition's card: ground, picture and round corners in one bitmap, for the graphics chip to copy as it is. */
+    private void whole(Pic p) {
+        int w = Vision.px(home, CARD), h = Vision.px(home, HIGH);
+        float r = ROUND * Vision.dp(home);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        android.graphics.Shader.TileMode clamp = android.graphics.Shader.TileMode.CLAMP;
+        int[] on = ground(p.tone);
+        ink.setColor(0xFF171A20);
+        c.drawRoundRect(0, 0, w, h, r, r, ink);   // some banners are see-through in places
+        ink.setShader(p.banner != null ? new android.graphics.BitmapShader(p.banner, clamp, clamp)
+                : new android.graphics.LinearGradient(0, 0, w, h, on[0], on[1], clamp));
+        c.drawRoundRect(0, 0, w, h, r, r, ink);
+        if (p.banner == null) c.drawBitmap(p.icon, (w - p.icon.getWidth()) / 2f, (h - p.icon.getHeight()) / 2f, null);
+        b.prepareToDraw();
+        p.banner = b;
+        p.icon = null;
     }
 
     private static Bitmap bitmap(Drawable d, int w, int h) {

@@ -39,7 +39,7 @@ final class Vision {
             "favoris", "Favoris", "recentes", "Récentes", "video", "Vidéo", "musique", "Musique", "toutes", "Toutes");
 
     // Motion
-    static final Option MOTION = Option.choice("motion", "Animations", "Android peut aussi les couper pour toute la box.", "completes",
+    static final Option MOTION = Option.choice("motion", "Animations", "Android peut aussi les couper pour toute la box.", Light.ON ? "reduites" : "completes",
             "completes", "Complètes", "reduites", "Réduites", "aucune", "Aucune");
     static final Option FOCUS = Option.choice("focus_size", "Agrandissement au focus", "La carte choisie grandit un peu.", "9",
             "5", "Léger", "9", "Normal", "12", "Marqué");
@@ -57,7 +57,7 @@ final class Vision {
             "fixe", "Jamais", "jour", "Chaque jour", "heure", "Chaque heure");
 
     // Sound
-    static final Option BAR = Option.toggle("bar", "Barre de volume LaunchOS", "Pour le son de la box et de l’enceinte. Le son de la TV garde la barre de la TV.", true);
+    static final Option BAR = Option.toggle("bar", "Barre de volume LaunchOS", "Pour le son de la box et de l’enceinte. Le son de la TV garde la barre de la TV.", !Light.ON);
     static final Option BAR_COVER = Option.toggle("bar_cover", "Remplacer la barre d’Android", "La barre LaunchOS se pose à droite, exactement par-dessus celle d’Android.", true);
     static final Option BAR_STYLE = Option.choice("bar_style", "Style", "Le mode cinéma prend toujours Filet.", "epure",
             "epure", "Épure", "colonne", "Colonne", "filet", "Filet", "chiffre", "Chiffre");
@@ -80,9 +80,7 @@ final class Vision {
     static final Option NIGHT_TO = Option.choice("night_to", "Fin de la nuit", null, "7", "6", "6 h", "7", "7 h", "8", "8 h", "9", "9 h");
 
     // Sleep screen, start-up
-    static final Option AMBIENT = Option.choice("ambient", "Ambiance", "Presque tout reste noir, et rien ne garde sa place : parfait pour un écran OLED.", "vision",
-            "vision", "Mon fond d’écran", "horloge", "Horloge seule", "noir", "Noir pur", "lecture", "En lecture", "lignes", "Lignes", "bulles", "Verre liquide",
-            "particules", "Particules", "cinema", "Cinéma");
+    static final Option AMBIENT = ambient(Light.ON);
     static final Option FADE = Option.toggle("timer_fade", "Fondu avant la veille", "La minuterie baisse le son pendant les 30 dernières secondes.", true);
     static final Option START_ANIM = Option.toggle("start_anim", "Animation d’ouverture", "Après un vrai redémarrage. Une touche la passe.", true);
     static final Option START_SOUND = Option.toggle("start_sound", "Son d’ouverture", "Muet entre 22 h et 7 h.", true);
@@ -94,12 +92,13 @@ final class Vision {
 
     static final Option[] LOOK = {CLOCK, FACE, TAB, RESUME, TEXT, ACCENT, CAP_NET, CAP_AUDIO, HOME};
     static final Option[] MOTIONS = {MOTION, FOCUS};
-    static final Option[] SCENES = {SCENE, PALETTE, EFFECT, SPEED, LIGHT, TURN};
+    static final Option[] SCENES = Light.ON ? new Option[]{SCENE, LIGHT, TURN} : new Option[]{SCENE, PALETTE, EFFECT, SPEED, LIGHT, TURN};
     static final Option[] SOUND = {BAR, BAR_COVER, BAR_STYLE, BAR_PLACE, BAR_SIZE, BAR_ALPHA, BAR_MOVE, BAR_TIME, BAR_NAME, BAR_TICK};
     static final Option[] NIGHTS = {NIGHT, NIGHT_LEVEL, NIGHT_FROM, NIGHT_TO};
     static final Option[] SLEEP = {AMBIENT, FADE};
     static final Option[] START = {START_ANIM, START_SOUND, START_VOLUME};
-    static final Option[] PERF = {PROFILE};
+    /** What to spend on the wallpaper: the light edition spends nothing, whatever this says. */
+    static final Option[] PERF = Light.ON ? new Option[0] : new Option[]{PROFILE};
 
     private Vision() {
     }
@@ -112,7 +111,15 @@ final class Vision {
             p[2 * i + 2] = Scenes.ALL[i].key;
             p[2 * i + 3] = Scenes.ALL[i].name;
         }
-        return Option.choice("scene", "Thème", "Treize fonds dessinés par LaunchOS.", "prisme", p);
+        return Option.choice("scene", "Thème", Light.ON ? "Trois fonds fixes, choisis pour cette box." : "Treize fonds dessinés par LaunchOS.", "prisme", p);
+    }
+
+    static Option ambient(boolean light) {
+        String label = "Ambiance", hint = "Presque tout reste noir, et rien ne garde sa place : parfait pour un écran OLED.";
+        if (light) return Option.choice("ambient", label, hint, "horloge", "horloge", "Horloge seule", "noir", "Noir pur", "lecture", "En lecture");
+        return Option.choice("ambient", label, hint, "vision",
+                "vision", "Mon fond d’écran", "horloge", "Horloge seule", "noir", "Noir pur", "lecture", "En lecture", "lignes", "Lignes", "bulles", "Verre liquide",
+                "particules", "Particules", "cinema", "Cinéma");
     }
 
     private static Option palettes() {
@@ -132,7 +139,7 @@ final class Vision {
 
     static List<Option> all() {
         List<Option> out = new ArrayList<>();
-        for (Option[] f : new Option[][]{LOOK, MOTIONS, SCENES, SOUND, NIGHTS, SLEEP, START, PERF}) out.addAll(java.util.Arrays.asList(f));
+        for (Option[] f : new Option[][]{LOOK, MOTIONS, {SCENE, PALETTE, EFFECT, SPEED, LIGHT, TURN}, SOUND, NIGHTS, SLEEP, START, {PROFILE}}) out.addAll(java.util.Arrays.asList(f));
         return out;
     }
 
@@ -209,12 +216,20 @@ final class Vision {
 
     // ---- the wallpaper as set ----
 
-    /** The scene to draw now, or null for plain black. */
-    static SceneView.Look look(Context c, int appColor) {
+    /** The scene of this moment: the chosen one, or the one the rotation has come to. */
+    static String sceneNow(Context c) {
         java.util.Calendar now = java.util.Calendar.getInstance();
         long day = (now.getTimeInMillis() + now.get(java.util.Calendar.ZONE_OFFSET) + now.get(java.util.Calendar.DST_OFFSET)) / 86_400_000L;
-        int hour = now.get(java.util.Calendar.HOUR_OF_DAY);
-        return look(c, Scenes.turn(get(c, SCENE), get(c, TURN), day, hour), get(c, PALETTE), get(c, EFFECT), get(c, SPEED), get(c, LIGHT), appColor);
+        return Scenes.turn(get(c, SCENE), get(c, TURN), day, now.get(java.util.Calendar.HOUR_OF_DAY));
+    }
+
+    static float light(String light) {
+        return "discret".equals(light) ? 0.62f : "clair".equals(light) ? 1.2f : 0.9f;
+    }
+
+    /** The scene to draw now, or null for plain black. */
+    static SceneView.Look look(Context c, int appColor) {
+        return look(c, sceneNow(c), get(c, PALETTE), get(c, EFFECT), get(c, SPEED), get(c, LIGHT), appColor);
     }
 
     static SceneView.Look look(Context c, String scene, String palette, String effect, String speed, String light, int appColor) {
@@ -223,9 +238,7 @@ final class Vision {
         String profile = get(c, PROFILE);
         float pace = "vif".equals(speed) ? 1.8f : "normal".equals(speed) ? 1f : "lent".equals(speed) ? 0.5f : 0f;
         if ("performance".equals(profile) || !moves(c) || "reduites".equals(get(c, MOTION))) pace = 0f;
-        float l = "discret".equals(light) ? 0.62f : "clair".equals(light) ? 1.2f : 0.9f;
-        return new SceneView.Look(scene, Scenes.colors(s, palette, appColor, hour()), Scenes.effect(effect), pace, l,
-                30);
+        return new SceneView.Look(scene, Scenes.colors(s, palette, appColor, hour()), Scenes.effect(effect), pace, light(light), 30);
     }
 
     static SceneView sceneView(Context c) {

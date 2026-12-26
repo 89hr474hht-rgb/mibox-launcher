@@ -29,7 +29,7 @@ import com.gathin.launchos.design.Motion;
  * animations off, the finished mark and the name are shown for the same time.
  */
 final class BootSplash extends Dialog {
-    static final long MIN_MS = OpeningView.LENGTH_MS;
+    static final long MIN_MS = Math.round(OpeningView.LENGTH_MS * (1 - OpeningView.FROM));
     private static final String PREFS = "mibox_splash", KEY_BOOT = "boot";
     /** A first run of this version long after the box started (an update, say) is not a boot. */
     private static final long LATE_START_MS = 10 * 60_000L;
@@ -180,10 +180,10 @@ final class BootSplash extends Dialog {
         begun = true;
         count();
         if (sound != null && soundReady) sound.start();
-        clock = ValueAnimator.ofFloat(0f, 1f);
+        clock = ValueAnimator.ofFloat(OpeningView.FROM, 1f);
         clock.setDuration(MIN_MS);
         clock.setInterpolator(null);
-        clock.addUpdateListener(a -> opening.at(a.getAnimatedFraction()));
+        clock.addUpdateListener(a -> opening.at((float) a.getAnimatedValue()));
         clock.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {

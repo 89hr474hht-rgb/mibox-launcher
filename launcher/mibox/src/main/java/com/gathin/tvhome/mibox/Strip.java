@@ -22,7 +22,7 @@ final class Strip extends HorizontalScrollView implements Choreographer.FrameCal
     /** How briskly the selection follows the remote, and how briskly the ring comes and goes. No bounce in either. */
     private static final float PULL = 15f, SHOW = 20f;
     /** How much closer the picture comes than its frame. */
-    private static final float NEAR = 1.05f;
+    private static final float NEAR = Light.ON ? 1f : 1.05f;
 
     private final LinearLayout cards;
     private final View halo, ring;

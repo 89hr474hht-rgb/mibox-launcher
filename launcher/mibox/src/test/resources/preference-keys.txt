@@ -30,6 +30,7 @@ com.netflix.ninja
 config.json
 crashes
 dock_opacity
+done
 end
 failed
 favorites
@@ -53,6 +54,7 @@ lyrics_size
 lyrics_translation
 lyrics_words
 mibox_a11y_pause
+mibox_care
 mibox_dream
 mibox_music
 mibox_remote_keys

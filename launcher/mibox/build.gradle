@@ -16,6 +16,8 @@ android {
         // Read by the updater: the installed edition's SemVer and where its releases are published.
         buildConfigField 'String', 'MIBOX_VERSION', "\"$miboxVersion\""
         buildConfigField 'String', 'RELEASES_REPO', '"89hr474hht-rgb/mibox-launcher"'
+        // -PmiboxLight builds the first Mi Box S's light edition for any device: to try it on an emulator, never to publish.
+        buildConfigField 'boolean', 'FORCE_LIGHT', "${project.hasProperty('miboxLight')}"
         consumerProguardFiles 'consumer-rules.pro'
     }
 

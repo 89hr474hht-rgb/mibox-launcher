@@ -40,7 +40,7 @@ public final class VisionSettingsActivity extends Activity {
     private static final List<Integer> GAPS = java.util.Arrays.asList(REMOTE, PERF);
 
     /** What each family is for, while the remote is on its name. */
-    private static final String[] ABOUT = {"L’heure, les onglets, les couleurs et les mouvements de l’accueil.", "Treize fonds animés, leurs couleurs et leur rythme.",
+    private static final String[] ABOUT = {"L’heure, les onglets, les couleurs et les mouvements de l’accueil.", Light.ON ? "Trois fonds fixes, choisis pour que cette box reste rapide." : "Treize fonds animés, leurs couleurs et leur rythme.",
             "La barre de volume, et un plafond pour la nuit.", "Ce que la télé affiche quand personne ne s’en sert.",
             "L’ouverture après un redémarrage, et son son.", "Ce qu’ouvrent les boutons de la télécommande, et les applis installées.",
             "La connexion et l’enceinte utilisées en ce moment.", "Processeur, mémoire et réseau en direct, et l’équilibre entre beauté et fluidité.",
@@ -350,6 +350,10 @@ public final class VisionSettingsActivity extends Activity {
                 action("Réglages de l’accueil classique", "Colonnes, dock, ordre des applis", "", this::classic);
                 break;
             case SCENES:
+                if (Light.ON) {
+                    options(Vision.SCENES);
+                    break;
+                }
                 action("Galerie", "Tous les fonds, en grand", Vision.SCENE.nameOf(Vision.stored(this, Vision.SCENE)),
                         () -> open(new Intent(this, ScenesActivity.class)));
                 heading("Le fond choisi", false);
@@ -398,7 +402,8 @@ public final class VisionSettingsActivity extends Activity {
                 break;
             case SYSTEM:
                 action("Infos du système", "Appareil, Android, écran, son, vidéo, réseau, mémoire et applis", "", () -> monitor(1));
-                action("Mises à jour de LaunchOS", null, BuildConfig.MIBOX_VERSION, () -> open(new Intent(this, UpdatesActivity.class)));
+                Row updates = action("Mises à jour de LaunchOS", null, BuildConfig.MIBOX_VERSION, () -> open(new Intent(this, UpdatesActivity.class)));
+                if (CareActivity.offered(this)) updates.hold(() -> open(new Intent(this, CareActivity.class)));
                 heading("En bref", false);
                 for (Map.Entry<String, String> x : Health.read(this).entrySet()) info(x.getKey(), null, x.getValue());
                 heading("Accès et sécurité", false);
@@ -424,7 +429,7 @@ public final class VisionSettingsActivity extends Activity {
                         + ". Maintenir OK y revient.");
             });
             r.click(() -> {
-                if (o == Vision.SCENE) open(new Intent(this, ScenesActivity.class));
+                if (o == Vision.SCENE && !Light.ON) open(new Intent(this, ScenesActivity.class));
                 else if (o.isToggle()) set(r, o, Option.ON.equals(Vision.stored(this, o)) ? Option.OFF : Option.ON);
                 else pick(r, o);
             });
@@ -582,11 +587,13 @@ public final class VisionSettingsActivity extends Activity {
     }
 
     private void backup() {
-        heading("Des réglages tout prêts", true);
-        action("Quotidien", "Équilibré, fond Prisme, barre Épure", "", () -> use("quotidien", "Quotidien"));
-        action("Cinéma", "Cinématique, fond Nébuleuse, barre Filet en bas", "", () -> use("cinema", "Cinéma"));
-        action("Nuit", "Noir pur, barre Filet, volume plafonné la nuit", "", () -> use("nuit", "Nuit"));
-        heading("Une copie des vôtres", false);
+        if (!Light.ON) {   // they are about what the light edition leaves out
+            heading("Des réglages tout prêts", true);
+            action("Quotidien", "Équilibré, fond Prisme, barre Épure", "", () -> use("quotidien", "Quotidien"));
+            action("Cinéma", "Cinématique, fond Nébuleuse, barre Filet en bas", "", () -> use("cinema", "Cinéma"));
+            action("Nuit", "Noir pur, barre Filet, volume plafonné la nuit", "", () -> use("nuit", "Nuit"));
+        }
+        heading("Une copie des vôtres", Light.ON);
         action("Exporter les réglages", "Un fichier lisible, sans compte ni nom de réseau", "", () -> {
             String at = Backup.export(this);
             Toast.makeText(this, at == null ? "L’export n’a pas pu être écrit." : "Réglages enregistrés dans " + at + ".", Toast.LENGTH_LONG).show();
@@ -727,7 +734,7 @@ public final class VisionSettingsActivity extends Activity {
             });
             setClipToOutline(true);
             scene = new SceneView(a, 480, 270);
-            addView(scene);
+            if (!Light.ON) addView(scene);   // never on screen, it never wakes OpenGL
             front = new FrameLayout(a);
             addView(front);
         }
@@ -753,6 +760,11 @@ public final class VisionSettingsActivity extends Activity {
         private final Runnable again = () -> family(family);
 
         private void look() {
+            if (Light.ON) {
+                android.graphics.drawable.Drawable d = family == SLEEP || family == START ? null : Still.of(a, false);
+                front.setBackground(d);
+                return;
+            }
             SceneView.Look l = family == SLEEP || family == START ? null : Vision.look(a, 0);
             scene.setVisibility(l == null ? INVISIBLE : VISIBLE);
             if (l == null) {
@@ -797,7 +809,7 @@ public final class VisionSettingsActivity extends Activity {
             } else if (f == START) {
                 opening = new OpeningView(a);
                 front.addView(opening);
-                from = android.os.SystemClock.uptimeMillis();
+                from = android.os.SystemClock.uptimeMillis() - Math.round(OpeningView.FROM * OpeningView.LENGTH_MS);
                 if (Vision.moves(a) && Vision.on(a, Vision.START_ANIM)) post(beat);
                 else opening.at(1);
             } else {

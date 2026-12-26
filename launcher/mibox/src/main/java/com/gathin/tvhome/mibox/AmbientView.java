@@ -45,7 +45,7 @@ final class AmbientView extends FrameLayout {
             addView(new OledClockView(c));
             return;
         }
-        SceneView.Look l = look(c);
+        SceneView.Look l = Light.ON ? null : look(c);
         if (l != null && !"performance".equals(Vision.get(c, Vision.PROFILE))) {
             scene = new SceneView(c, 640, 360);
             scene.show(l);
