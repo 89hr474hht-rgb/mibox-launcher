@@ -42,6 +42,8 @@ public final class MusicActivity extends Activity implements MusicLibrary.Listen
 
     private MusicLibrary library;
     private MusicPlayer player;
+    /** The lines of every list of this screen, passed from one to the other. */
+    final androidx.recyclerview.widget.RecyclerView.RecycledViewPool lines = MusicList.pool();
     private ImageView light;
     private FrameLayout shelf, one;
     private MusicNow now;
@@ -126,6 +128,7 @@ public final class MusicActivity extends Activity implements MusicLibrary.Listen
         libraryChanged();
         playerChanged();
         now.run(front == now);
+        list.warm();
         if (getCurrentFocus() == null) focusPage();
     }
 
@@ -136,6 +139,7 @@ public final class MusicActivity extends Activity implements MusicLibrary.Listen
         player.removeListener(this);
         shelf.removeCallbacks(tick);
         now.run(false);
+        list.rest();
         chipBars.setPlaying(false);
     }
 
@@ -230,7 +234,8 @@ public final class MusicActivity extends Activity implements MusicLibrary.Listen
 
     private FrameLayout shelf() {
         FrameLayout f = page();
-        list = new MusicList(this, COLUMNS, 48, player, library);
+        list = new MusicList(this, COLUMNS, 48, player, library, lines);
+        list.forceHasOverlappingRendering(false);
         f.addView(list, MusicUi.at(this, 0, 76, 960, 464));
         // Lines fade under the tabs rather than being cut.
         View fade = new View(this);
@@ -621,7 +626,7 @@ public final class MusicActivity extends Activity implements MusicLibrary.Listen
         t.addView(playAll, below(16));
         t.addView(mixAll, below(10));
         f.addView(t, MusicUi.at(this, 48, 310, 232, MusicUi.WRAP));
-        tracks = new MusicList(this, 1, 48, player, library);
+        tracks = new MusicList(this, 1, 48, player, library, lines);
         f.addView(tracks, MusicUi.at(this, 278, 0, 682, 540));
         tracks.setPadding(tracks.getPaddingLeft(), Vision.px(this, 48), tracks.getPaddingRight(), Vision.px(this, 48));
         return f;

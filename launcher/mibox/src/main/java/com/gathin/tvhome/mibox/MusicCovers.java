@@ -88,31 +88,56 @@ final class MusicCovers {
             to.cover(b);
             return;
         }
-        List<Got> waiting = asked.get(key);
-        if (waiting != null) {
-            waiting.add(to);
-            return;
-        }
-        waiting = new ArrayList<>();
-        waiting.add(to);
-        asked.put(key, waiting);
+        if (!first(key, to)) return;
         work.execute(() -> {
             Bitmap found = read(t, small ? SMALL : SIDE);
             main.post(() -> {
                 if (found == null) none.add(of);
                 else kept.put(key, found);
-                List<Got> all = asked.remove(key);
-                if (all != null) for (Got g : all) g.cover(found);
+                answer(key, found);
             });
         });
     }
 
-    /** The picture drawn from a name: quick enough to be made on the spot, once. */
-    Bitmap drawn(String key, String name, int icon, int side) {
-        String k = "\u2605" + side + key + "\n" + name;
+    /** The picture drawn from a name, when it has been already. */
+    Bitmap peekDrawn(String key, String name, int side) {
+        return kept.get(drawnKey(key, name, side));
+    }
+
+    /** Draws it away from the main thread: a page shows a dozen at once, just as it comes in. */
+    void draw(String key, String name, int icon, int side, Got to) {
+        String k = drawnKey(key, name, side);
         Bitmap b = kept.get(k);
-        if (b == null) kept.put(k, b = MusicArt.draw(app, key, name, icon, side));
-        return b;
+        if (b != null) {
+            to.cover(b);
+            return;
+        }
+        if (!first(k, to)) return;
+        work.execute(() -> {
+            Bitmap made = MusicArt.draw(app, key, name, icon, side);
+            main.post(() -> {
+                kept.put(k, made);
+                answer(k, made);
+            });
+        });
+    }
+
+    private static String drawnKey(String key, String name, int side) {
+        return "\u2605" + side + key + "\n" + name;
+    }
+
+    /** Notes who waits for a picture; false when it is on its way already. */
+    private boolean first(String key, Got to) {
+        List<Got> waiting = asked.get(key);
+        boolean first = waiting == null;
+        if (first) asked.put(key, waiting = new ArrayList<>());
+        waiting.add(to);
+        return first;
+    }
+
+    private void answer(String key, Bitmap b) {
+        List<Got> all = asked.remove(key);
+        if (all != null) for (Got g : all) g.cover(b);
     }
 
     /** The light a picture gives a page, made away from the main thread. */

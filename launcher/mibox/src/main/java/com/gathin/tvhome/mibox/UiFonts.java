@@ -9,6 +9,9 @@ import android.graphics.Typeface;
  * build): the view keeps Android's font.
  */
 final class UiFonts {
+    /** By name: a page asks for one per text, and each look-up by name goes through the app's whole table. */
+    private static final java.util.Map<String, Typeface> FOUND = new java.util.concurrent.ConcurrentHashMap<>();
+
     private UiFonts() {
     }
 
@@ -90,10 +93,14 @@ final class UiFonts {
 
     @SuppressWarnings("DiscouragedApi")
     private static Typeface get(Context context, String name) {
+        Typeface known = FOUND.get(name);
+        if (known != null) return known;
         int id = context.getResources().getIdentifier(name, "font", context.getPackageName());
         if (id == 0) return null;
         try {
-            return context.getResources().getFont(id);
+            Typeface face = context.getResources().getFont(id);
+            FOUND.put(name, face);
+            return face;
         } catch (RuntimeException e) {
             Logs.failed("UiFonts.get", e);
             return null;

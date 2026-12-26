@@ -62,16 +62,24 @@ final class CoverView extends ImageView {
             put(now, false);
             return;
         }
-        if (t == null || covers.hasNone(t)) {
-            put(covers.drawn(key, name, icon, small ? DRAWN / 2 : DRAWN), false);
+        int side = small ? DRAWN / 2 : DRAWN;
+        boolean drawn = t == null || covers.hasNone(t);
+        if (drawn && (now = covers.peekDrawn(key, name, side)) != null) {
+            put(now, false);
             return;
         }
         animate().cancel();
         setImageDrawable(null);
         Runnable ask = () -> {
             // A line gone by in the meantime does not have its file opened for nothing.
-            if (want.equals(shows)) covers.load(t, small, b -> {
-                if (want.equals(shows)) put(b != null ? b : covers.drawn(key, name, icon, small ? DRAWN / 2 : DRAWN), true);
+            if (!want.equals(shows)) return;
+            MusicCovers.Got late = b -> {
+                if (want.equals(shows)) put(b, true);
+            };
+            if (drawn) covers.draw(key, name, icon, side, late);
+            else covers.load(t, small, b -> {
+                if (b != null) late.cover(b);
+                else if (want.equals(shows)) covers.draw(key, name, icon, side, late);
             });
         };
         if (small) postDelayed(ask, 90);

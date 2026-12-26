@@ -25,7 +25,7 @@ final class MusicNow extends FrameLayout {
     private static final long TICK_MS = 500, REST_MS = 12_000, STEP_MS = 10_000;
     private static final float LEFT = 48, COVER = 252, RIGHT = 356;
 
-    private final Activity home;
+    private final MusicActivity home;
     private final MusicPlayer player;
     private final MusicLibrary library;
     final CoverView cover;
@@ -44,7 +44,7 @@ final class MusicNow extends FrameLayout {
     private Boolean asked;
     private boolean queueShown;
 
-    MusicNow(Activity home, MusicPlayer player, MusicLibrary library) {
+    MusicNow(MusicActivity home, MusicPlayer player, MusicLibrary library) {
         super(home);
         this.home = home;
         this.player = player;
@@ -117,7 +117,7 @@ final class MusicNow extends FrameLayout {
         lyrics.setClock(player::lyricsPosition);
         style();
         addView(lyrics, MusicUi.at(home, RIGHT, 100, 960 - RIGHT - 48, 400));
-        queue = new MusicList(home, 1, 48, player, library);
+        queue = new MusicList(home, 1, 48, player, library, home.lines);
         addView(queue, MusicUi.at(home, RIGHT - 48, 88, 960 - RIGHT + 48, 452));
         queue.setVisibility(GONE);
     }

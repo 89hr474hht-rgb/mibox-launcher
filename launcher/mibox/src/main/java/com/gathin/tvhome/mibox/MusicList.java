@@ -2,6 +2,7 @@ package com.gathin.tvhome.mibox;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.view.FocusFinder;
 import android.view.Gravity;
@@ -28,7 +29,7 @@ import java.util.List;
  */
 @SuppressLint("ViewConstructor")
 final class MusicList extends RecyclerView {
-    private static final int HEAD = 0, CARD = 1, TRACK = 2, OWN = 3;
+    private static final int HEAD = 0, CARD = 1, TRACK = 2, OWN = 3, ROUND = 10;
 
     static final class Item {
         private final int kind;
@@ -89,10 +90,22 @@ final class MusicList extends RecyclerView {
     private final int side;
     private List<Item> items = new ArrayList<>();
     private String last, wanted;
+    /** What {@link #warm} still has to make: rows, pictures, round pictures. About a screen of each. */
+    private int rows = 14, cards = 8, rounds = 15;
+
+    /** The lines put aside when a page changes, enough for a whole screen of any of them. The lists of a screen share it. */
+    static RecycledViewPool pool() {
+        RecycledViewPool p = new RecycledViewPool();
+        p.setMaxRecycledViews(TRACK, 24);
+        p.setMaxRecycledViews(CARD, 20);
+        p.setMaxRecycledViews(ROUND, 20);
+        return p;
+    }
 
     /** {@code sideDp}: the page's margin on both sides, inside the list so that nothing is cut off there. */
-    MusicList(Context c, int columns, float sideDp, MusicPlayer player, MusicLibrary library) {
+    MusicList(Context c, int columns, float sideDp, MusicPlayer player, MusicLibrary library, RecycledViewPool pool) {
         super(c);
+        setRecycledViewPool(pool);
         this.player = player;
         this.library = library;
         side = Vision.px(c, sideDp - 9);
@@ -167,6 +180,34 @@ final class MusicList extends RecyclerView {
             ViewHolder h = getChildViewHolder(getChildAt(i));
             if (h instanceof TrackHolder) ((TrackHolder) h).state();
         }
+    }
+
+    /**
+     * Makes the lines of the pages not opened yet, one at a time while nothing moves, so that the first way into a tab
+     * only has to fill them.
+     */
+    void warm() {
+        removeCallbacks(warm);
+        postDelayed(warm, 500);
+    }
+
+    private final Runnable warm = new Runnable() {
+        @Override
+        public void run() {
+            if (!isAttachedToWindow() || rows + cards + rounds == 0) return;
+            if (getScrollState() == SCROLL_STATE_IDLE && getAlpha() == 1 && getWidth() > 0) {
+                int kind = rows > 0 ? TRACK : rounds > 0 ? ROUND : CARD;
+                if (kind == TRACK) rows--;
+                else if (kind == ROUND) rounds--;
+                else cards--;
+                getRecycledViewPool().putRecycledView(adapter.createViewHolder(MusicList.this, kind));
+            }
+            postDelayed(this, 34);
+        }
+    };
+
+    void rest() {
+        removeCallbacks(warm);
     }
 
     // ---- the remote ----
@@ -288,7 +329,7 @@ final class MusicList extends RecyclerView {
         @Override
         public int getItemViewType(int at) {
             Item i = items.get(at);
-            return i.kind == CARD && i.round ? 10 : i.kind;
+            return i.kind == CARD && i.round ? ROUND : i.kind;
         }
 
         @Override
@@ -304,7 +345,7 @@ final class MusicList extends RecyclerView {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup p, int kind) {
             Context c = getContext();
             if (kind == TRACK) return new TrackHolder(c);
-            if (kind == CARD || kind == 10) return new CardHolder(c, (MusicList.this.getWidth() - 2 * side) / columns - 2 * Vision.px(c, 9), kind == 10);
+            if (kind == CARD || kind == ROUND) return new CardHolder(c, (MusicList.this.getWidth() - 2 * side) / columns - 2 * Vision.px(c, 9), kind == ROUND);
             FrameLayout f = new FrameLayout(c);
             f.setLayoutParams(new RecyclerView.LayoutParams(MusicUi.FILL, MusicUi.WRAP));
             f.setClipChildren(false);
@@ -350,6 +391,7 @@ final class MusicList extends RecyclerView {
     private static final class CardHolder extends ViewHolder {
         private final CoverView cover;
         private final TextView name, sub;
+        private Bitmap picture;
 
         CardHolder(Context c, int width, boolean round) {
             super(new LinearLayout(c));
@@ -371,7 +413,15 @@ final class MusicList extends RecyclerView {
             frame.setBackground(halo);
             frame.setForeground(ring);
             cover = new CoverView(c, corner);
-            cover.tell(b -> halo.tone(MusicArt.tone(b, "", name().getText().toString())));
+            // The halo takes its colour from the picture only once it shows.
+            Runnable tone = () -> {
+                if (picture != null) halo.tone(MusicArt.tone(picture, "", name().getText().toString()));
+                picture = null;
+            };
+            cover.tell(b -> {
+                picture = b;
+                if (itemView.isFocused()) tone.run();
+            });
             frame.addView(cover, new FrameLayout.LayoutParams(MusicUi.FILL, MusicUi.FILL));
             v.addView(frame, new LinearLayout.LayoutParams(MusicUi.FILL, width));
             name = Vision.text(c, "", Vision.BODY, Vision.IVORY, true);
@@ -383,6 +433,7 @@ final class MusicList extends RecyclerView {
             v.addView(name, wide(Vision.px(c, 14)));
             v.addView(sub, wide(Vision.px(c, 3)));
             v.setOnFocusChangeListener((x, f) -> {
+                if (f) tone.run();
                 halo.setAlpha(f ? 255 : 0);
                 ring.setAlpha(f ? 255 : 0);
                 Vision.lift(frame, f, 1.05f);
