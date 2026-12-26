@@ -42,10 +42,14 @@ jobs:
       - name: Android 9
         run: |
           sudo chmod 666 /dev/kvm
+          # Both tools have to agree on where the virtual TV is.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n tv9 -k "system-images;android-28;android-tv;x86" -d tv_1080p
           nohup "$ANDROID_HOME/emulator/emulator" -avd tv9 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+          timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' \
+            || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb shell getprop ro.build.version.sdk
 
       - name: Start, walk around, look for a crash
