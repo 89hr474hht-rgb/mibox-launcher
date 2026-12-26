@@ -674,6 +674,18 @@ lui-même. Détail : [12-lecteur-musique.md](12-lecteur-musique.md).
 | MUS-11 | Accueil | Laisser changer de titre sur l'accueil | La carte change de titre et de pochette | MANUEL | Test partiel (émulateur) |
 | MUS-12 | Fluidité sur la box | Faire défiler Titres et Albums, ouvrir un album | Aucun à-coup | MIXTE | Non testé |
 
+### Mi Box S de 1re génération (LaunchOS 3.0.0)
+
+| ID | Sujet | Étapes | Attendu | Type | Résultat |
+|---|---|---|---|---|---|
+| ONE-01 | Mise à jour | Réglages › Mises à jour, vérifier, installer | 3.0.0 installée, réglages et ordre des applis gardés | MANUEL | Non testé |
+| ONE-02 | Édition légère | Réglages › Fonds d'écran | Trois fonds fixes et Noir pur, aucun autre | MANUEL | Test partiel (émulateur) |
+| ONE-03 | Fluidité | Parcourir l'accueil et les réglages | Aucun à-coup gênant | MANUEL | Non testé |
+| ONE-04 | Redémarrage | Couper et remettre le courant | Ouverture courte, puis LaunchOS | MANUEL | Non testé |
+| ONE-05 | Nettoyage | Maintenir OK sur « Mises à jour de LaunchOS », lancer, accepter | Tout est coupé, la page ne revient plus | MANUEL | Test partiel (émulateur) |
+| ONE-06 | Télécommande | Netflix puis Live | Les applis choisies en novembre s'ouvrent | MANUEL | Non testé |
+| ONE-07 | Débogage | Après « Couper le débogage », essayer de se connecter | Port 5555 fermé | MANUEL | Non testé |
+
 ## D. Applications
 
 La liste est à ajuster après l'audit, selon les applications réellement installées et celles que vous utilisez.

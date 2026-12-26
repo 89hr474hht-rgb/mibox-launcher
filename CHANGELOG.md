@@ -5,6 +5,28 @@ Les changements de CleanYourTV lui-même sont dans son propre historique Git.
 
 ## [Non publié]
 
+## [3.0.0] - 2026-12-26
+
+LaunchOS Vision : un nouvel accueil, et une édition légère pour la Mi Box S de 1re génération.
+
+### Ajouté
+- Accueil Vision : grande horloge, onglets (Favoris, Récentes, Vidéo, Musique, Toutes), carte Reprendre, centre de
+  contrôle. L'ancien accueil reste au choix dans Réglages › Accueil.
+- Treize fonds animés, dessinés par LaunchOS ; écran de veille ; ouverture avec ses cordes de lumière et son son.
+- Réglages refaits en dix familles, avec aperçu et recherche ; moniteur de la box ; sauvegarde des réglages.
+- Barre de volume LaunchOS en six styles.
+- Musique refaite : bibliothèque avec les vraies pochettes, file, aléatoire, répétition, paroles.
+- Mi Box S (1re génération) : édition légère, choisie toute seule. Trois fonds fixes (Prisme, Aurore, Dunes) et Noir
+  pur, ouverture plus courte, animations réduites, veille sur l'heure seule. Le moteur 3D n'y est jamais lancé.
+- Mi Box S (1re génération) : un nettoyage à usage unique. Réglages › Système, maintenir OK sur « Mises à jour de
+  LaunchOS ». Il coupe de nouveau ce qui s'est réactivé, prépare LaunchOS pour le processeur, puis disparaît. Il demande
+  que le débogage USB soit activé, et l'accord donné dans la fenêtre d'Android. Rien n'est désinstallé.
+
+### Modifié
+- Police Manrope partout ; un seul contour de sélection, qui glisse d'une appli à l'autre.
+- Chaque box garde ses propres boutons de télécommande.
+- Les réglages et l'ordre des applis sont conservés ; une copie est gardée avant le premier lancement.
+
 ## [2.4.0] - 2026-12-09
 
 Un nouvel écran de démarrage.

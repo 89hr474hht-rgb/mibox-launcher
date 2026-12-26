@@ -1,6 +1,7 @@
 # LaunchOS Vision : ce qui change dans l'accueil
 
-**Statut (25/12/2026) : installé sur la box, code sur la branche `mise-a-niveau`, aucune version publiée.** Les réglages Vision
+**Statut (26/12/2026) : publié dans la version 3.0.0. Édition légère de la 1re génération :
+[16-mi-box-s-1re-generation.md](16-mi-box-s-1re-generation.md).** Les réglages Vision
 sont dans un fichier à part (`vision`) : les anciens réglages, l'ordre des applis et la clé de signature ne bougent pas.
 
 ## Lot 2 : socle et accueil
