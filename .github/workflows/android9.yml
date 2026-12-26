@@ -53,6 +53,8 @@ jobs:
           adb shell getprop ro.build.version.sdk
 
       - name: Start, walk around, look for a crash
+        env:
+          STOCK_HOME_OFF: 1
         run: bash launcher/mibox/test-android9.sh launcher/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/shots"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

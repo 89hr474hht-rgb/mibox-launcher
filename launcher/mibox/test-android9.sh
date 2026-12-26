@@ -11,6 +11,8 @@ crashes() { adb logcat -d -b crash | grep -A25 "Process: $pkg" || true; }
 adb install -r "$apk"
 adb logcat -c || true
 adb shell cmd package set-home-activity "$pkg/.MainActivity"
+# As on the box itself, where Google's home is off: it would answer the Home key first.
+if [ "${STOCK_HOME_OFF:-}" = 1 ]; then adb shell pm disable-user --user 0 com.google.android.tvlauncher; fi
 keys 3
 shot 1-home 8
 keys 22 22 20 22 19 19 21
@@ -24,8 +26,9 @@ RANDOM=7; some=(19 20 20 21 22 22 23 4)
 adb shell "for k in $(for _ in $(seq 300); do printf '%s ' "${some[RANDOM % 8]}"; done); do input keyevent \$k; done"
 keys 3
 shot 5-after 4
-adb shell dumpsys activity activities | grep -m1 -i resumedactivity || true
+adb shell dumpsys activity activities > "$shots/activities.txt"
+grep -m1 -i resumedactivity "$shots/activities.txt"
 adb logcat -d -s LaunchOS > "$shots/launchos.txt"
 crashes | tee "$shots/crash.txt"
 test ! -s "$shots/crash.txt" || { echo "the launcher crashed"; exit 1; }
-adb shell pidof "$pkg"
+grep -m1 -i resumedactivity "$shots/activities.txt" | grep -q "$pkg/" || { echo "LaunchOS is not the home"; exit 1; }
